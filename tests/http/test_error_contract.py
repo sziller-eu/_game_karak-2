@@ -208,15 +208,23 @@ def test_the_status_mapping_covers_every_runtime_error_class():
     assert status_for(e.Karak2Error("unmapped subclass")) == 500  # fail safe: never guess a client error
 
 
-def test_every_route_document_in_openapi_is_covered_by_this_stage():
+def test_exactly_the_documented_routes_exist():
     paths = local_client().app.openapi()["paths"]
 
     assert {(p, m) for p, ops in paths.items() for m in ops} == {
         ("/api/health", "get"),
         ("/api/games", "post"),
+        ("/api/games/capabilities", "get"),
         ("/api/games/joinable", "get"),
         ("/api/games/join", "post"),
         ("/api/games/{game_id}/state", "get"),
         ("/api/games/{game_id}/leave", "post"),
         ("/api/games/{game_id}/close", "post"),
+        ("/api/games/{game_id}/seats", "post"),
+        ("/api/games/{game_id}/seats/{player_id}", "delete"),
+        ("/api/games/{game_id}/seats/{player_id}/owner", "put"),
+        ("/api/games/{game_id}/seats/{player_id}/owner", "delete"),
+        ("/api/games/{game_id}/start", "post"),
+        ("/api/games/{game_id}/abort", "post"),
+        ("/api/games/{game_id}/commands", "post"),
     }

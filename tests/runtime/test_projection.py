@@ -12,7 +12,7 @@ from karak2.runtime import InvalidCredential, ValidationFailed
 
 ENVELOPE_KEYS = {
     "game_id", "revision", "lifecycle", "participation_mode", "engine_id", "room", "self", "participants",
-    "seats", "seat_limits", "permissions", "start_readiness", "fault", "game", "results",
+    "seats", "seat_limits", "permissions", "available_commands", "start_readiness", "fault", "game", "results",
 }
 PERMISSION_KEYS = {
     "can_add_seat", "can_remove_seat", "can_assign_seat", "can_unassign_seat", "can_start",
@@ -163,3 +163,22 @@ def test_only_members_can_project():
         game.rt.project(RuntimeAccess(game.rt.game_id, "0" * 32))
     with pytest.raises(ValidationFailed):
         game.rt.project(game.ha, since_revision="x")  # type: ignore[arg-type]
+
+
+def test_available_commands_are_offered_only_while_a_game_runs_even_if_the_engine_would_allow_them():
+    """``CounterEngine`` authorises ``reset`` (host) at any time; the runtime must still offer nothing outside IN_GAME.
+
+    ``add`` needs a payload, so it is decided when issued and never listed; ``sealed`` is for nobody.
+    """
+
+    from runtime_helpers import CounterEngine, ready_game
+
+    lobby = ready_game(engine=CounterEngine())
+    assert lobby.rt.project(lobby.ha)["available_commands"] == []
+
+    lobby.rt.start(lobby.ha, lobby.rev)
+    assert lobby.rt.project(lobby.ha)["available_commands"] == ["reset"]
+    assert lobby.rt.project(lobby.guests[0].access)["available_commands"] == []
+
+    lobby.rt.abort(lobby.ha, lobby.rt.revision)
+    assert lobby.rt.project(lobby.ha)["available_commands"] == []

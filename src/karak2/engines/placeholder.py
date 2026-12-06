@@ -99,7 +99,7 @@ class PlaceholderEngine:
         if command == "finish_game":
             self._finished = True
             return {"finished": True}
-        raise CommandRejected(f"Unknown command {command!r}.", code="unknown_command")
+        raise CommandRejected("Unknown command.", code="unknown_command")
 
     # -- state -----------------------------------------------------------------
 

@@ -27,10 +27,17 @@ def test_only_documented_routes_exist():
 
     assert sorted(client.app.openapi()["paths"]) == [
         "/api/games",
+        "/api/games/capabilities",
         "/api/games/join",
         "/api/games/joinable",
+        "/api/games/{game_id}/abort",
         "/api/games/{game_id}/close",
+        "/api/games/{game_id}/commands",
         "/api/games/{game_id}/leave",
+        "/api/games/{game_id}/seats",
+        "/api/games/{game_id}/seats/{player_id}",
+        "/api/games/{game_id}/seats/{player_id}/owner",
+        "/api/games/{game_id}/start",
         "/api/games/{game_id}/state",
         "/api/health",
     ]

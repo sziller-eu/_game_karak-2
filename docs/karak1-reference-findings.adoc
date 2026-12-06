@@ -25,3 +25,45 @@ Details and evidence: `Stage01A-V_Karak2_ArchitectureAudit.adoc` (kept outside b
 |F15 |Development JWT is injected into pages in the shipped LAN profile (documented trust model of that mode). |Must be an explicit opt-in (D3, pending)
 |F16 |Launcher scripts call `os.chdir` at import and set default secrets. |Not carried over
 |===
+
+== Karak 1 frontend (read-only inspection for Stage 01C)
+
+Source: `app/static/js/` and `app/templates/` at commit `7f3338a`. Native HTML/CSS/JS, four phase pages
+(`phase1_bootstrap`, `phase2_lobby`, `phase3_game`, `phase4_results`), each a separate server-rendered page
+that moves to the next with `window.location.href`.
+
+=== Patterns worth keeping
+
+[cols="2,3"]
+|===
+|Karak 1 pattern |Karak 2 use
+
+|One lifecycle value from the server decides the phase (`in_game` -> game page, `results` -> results page, `closed` -> bootstrap, `faulted` -> message). |Same rule, kept in one place: the view shown is a pure function of `state.lifecycle`.
+|`karakPath()` prefixes every URL with the deployment base path. |Keep, defined once (it is copied into five files in Karak 1). Uses the configured public base path, so reverse-proxy mounting works.
+|Poll with `since_revision`, treat 204 as "unchanged", one request in flight, back-off on errors, stop on 401/403/404 and return to bootstrap. |Keep exactly this loop, once, for all phases.
+|Stale-conflict handling: on 409 reload the authoritative state and tell the user. |Keep; the Karak 2 error codes (`revision_conflict`, `lifecycle_conflict`) make the message precise.
+|Participant name entered first, then create / discover / join. |Phase 1 as specified.
+|Escape all server text before inserting it. |Keep; render with `textContent`, never `innerHTML`, for server-supplied strings.
+|===
+
+=== Defects not to inherit (frontend side)
+
+[cols="1,3,3"]
+|===
+|# |Karak 1 behaviour |Karak 2 handling
+
+|FF1 |`mutateLobby` stores `result.revision` from a mutation response as the "last revision" and only then reloads the projection. If the reload fails or is overtaken, the next poll asks `since_revision=<that value>`, receives 204, and the view never updates (finding F2). |Two separate values: `receivedRevision` (highest revision seen in any response) and `appliedRevision` (revision of the state actually rendered). Only an accepted state projection sets `appliedRevision`; polls and refreshes use `appliedRevision`. A mutation response only schedules an immediate refresh.
+|FF2 |Every page keeps its own module-level globals and its own poll loop, and navigates by full page load; state is rebuilt per page and redirects race with polls. |One page, one store, one poll loop, ES modules; phases are views switched by lifecycle. No page loads, no per-phase poll timers.
+|FF3 |Game id and token in `localStorage`, shared by every tab of the browser profile (finding F12), so two participants in one browser overwrite each other. |`sessionStorage`, one entry per tab, so several participants can be tested side by side. A closed tab loses the token; recovery is deferred (A14) and is stated on the bootstrap page.
+|FF4 |Errors are read from `detail` with ad-hoc shapes; messages are shown from whatever the server sent. |One `ApiError` built from the `error.code` envelope; the UI maps codes to its own wording and shows no raw server text except `message`.
+|FF5 |Deployment mode, a JWT and a development token are injected into the HTML by the server. |The page is static; it learns what it may do from `GET /api/games/capabilities` and from `permissions` in the state. No secrets in the page, no policy assumed.
+|FF6 |Gameplay controls enabled from client-side rules. |Controls follow `permissions` and `available_commands` from the server; the client carries no gameplay rules.
+|===
+
+=== Structure adopted for Stage 01C
+
+`static/` served by the package (included in the wheel): `index.html`, `css/`, and ES modules `js/api.js` (fetch + envelope),
+`js/store.js` (received/applied revision, one poll loop), `js/session.js` (tab storage), `js/views/{bootstrap,lobby,game,results}.js`,
+and `js/components/` (participants, seats, readiness, game-info, board-viewport, controls, log). The board viewport is a separate
+component with no gameplay or geometry logic. Shared by Hotseat and Multiplayer; the only difference is data (`participation_mode`,
+`room`), never a code path.

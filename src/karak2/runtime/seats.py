@@ -40,7 +40,7 @@ class SeatTable:
     def require(self, player_id: str) -> Seat:
         seat = self._seats.get(player_id)
         if seat is None:
-            raise NotFound(f"Unknown player seat {player_id!r}.", code="unknown_seat")
+            raise NotFound("Unknown player seat.", code="unknown_seat")
         return seat
 
     def owner_of(self, player_id: str) -> str | None:

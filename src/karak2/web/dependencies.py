@@ -55,11 +55,17 @@ def application_access(request: Request) -> Principal:
     return principal
 
 
+def creation_allowed(request: Request, principal: Principal) -> bool:
+    """Whether the creation policy permits this client. The one place the policy is consulted."""
+
+    client = ClientContext(address=request.client.host if request.client else None, headers=request.headers)
+    return bool(get_services(request).creation_policy.permits(client, principal))
+
+
 def creation_permitted(request: Request, principal: Principal = Depends(application_access)) -> Principal:
     """Game-creation policy. Runs before the request body is validated."""
 
-    client = ClientContext(address=request.client.host if request.client else None, headers=request.headers)
-    if not get_services(request).creation_policy.permits(client, principal):
+    if not creation_allowed(request, principal):
         raise ApiError(403, "creation_not_permitted", "You may not create games on this server.")
     return principal
 

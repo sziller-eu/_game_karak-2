@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -61,3 +61,60 @@ class LeaveResponse(BaseModel):
 class CloseResponse(BaseModel):
     revision: int
     lifecycle: Literal["closed"]
+
+
+# -- lifecycle: seats, start, abort, commands (Stage 01B-3) ------------------------------------
+
+
+class CapabilitiesResponse(BaseModel):
+    """What this client may do, as decided by the server. Clients must not assume a policy."""
+
+    can_create_games: bool
+
+
+class AddSeatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = None
+
+
+class SeatBody(BaseModel):
+    player_id: str
+    display_name: str
+
+
+class SeatResponse(BaseModel):
+    revision: int
+    seat: SeatBody
+
+
+class AssignSeatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    participant_id: str
+    reassign: bool = False
+
+
+class SeatOwnerResponse(BaseModel):
+    revision: int
+    player_id: str
+    previous_owner_participant_id: str | None
+
+
+class LifecycleResponse(BaseModel):
+    revision: int
+    lifecycle: Literal["in_game", "results"]
+
+
+class CommandRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    command: str = Field(min_length=1, max_length=64)
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class CommandResponse(BaseModel):
+    revision: int
+    result: dict[str, Any]
+    finished: bool
+    lifecycle: Literal["in_game", "results"]

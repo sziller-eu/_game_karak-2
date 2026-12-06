@@ -31,6 +31,7 @@ def build_projection(
     owner_of: Callable[[str], str | None],
     seat_limits: tuple[int, int],
     blockers: Sequence[Blocker],
+    available_commands: Sequence[str],
     fault: Mapping[str, Any] | None,
     outcome: Mapping[str, Any] | None,
     project_game: Callable[[ViewerContext], dict[str, Any]],
@@ -84,6 +85,7 @@ def build_projection(
         ],
         "seat_limits": {"minimum": seat_limits[0], "maximum": seat_limits[1]},
         "permissions": permissions,
+        "available_commands": list(available_commands),
         "start_readiness": (
             {"ready": not blockers, "blockers": [asdict(b) for b in blockers]} if in_lobby else None
         ),

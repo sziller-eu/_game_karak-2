@@ -13,7 +13,20 @@ POST …/{id}/leave     yes              **yes**             **yes**
 POST …/{id}/close     yes              **yes**             **yes**
 ====================  ===============  ==================  ===================
 
-Seat management, game start and gameplay commands arrive in later stages.
+Lobby and gameplay operations (Stage 01B-3) all need application authentication, a
+participant token and ``X-Karak2-Expected-Revision``; authority is decided by the runtime:
+
+====================================  =====================================================
+POST   …/{id}/seats                   host, lobby: add a seat (optional name)
+DELETE …/{id}/seats/{player_id}       host, lobby: remove a seat
+PUT    …/{id}/seats/{player_id}/owner host, lobby: assign; ``reassign`` must be explicit
+DELETE …/{id}/seats/{player_id}/owner host, lobby: unassign
+POST   …/{id}/start                   host, lobby: start when the state says it is ready
+POST   …/{id}/abort                   host, running game: end it without results
+POST   …/{id}/commands                issue one gameplay command; the engine says who may
+====================================  =====================================================
+
+``GET …/capabilities`` tells a client whether the server lets it create games.
 """
 
 from __future__ import annotations
@@ -21,26 +34,38 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
 from karak2.auth import Principal
 from karak2.runtime import CREATION_REVISION, ParticipationMode
 from karak2.web.dependencies import (
     GameContext,
     application_access,
+    creation_allowed,
     creation_permitted,
     expected_revision,
     game_context,
     get_services,
 )
 from karak2.web.schemas import (
+    AddSeatRequest,
     AdmissionResponse,
+    AssignSeatRequest,
+    CapabilitiesResponse,
     CloseResponse,
+    CommandRequest,
+    CommandResponse,
     CreateGameRequest,
     JoinableRoomsResponse,
     JoinGameRequest,
     LeaveResponse,
+    LifecycleResponse,
+    SeatOwnerResponse,
+    SeatResponse,
 )
+
+#: Seat identifiers are issued by the runtime; this only bounds what a path may contain.
+SeatId = Path(pattern=r"^[A-Za-z0-9_]{1,32}$")
 
 
 def _participant(admission) -> dict[str, Any]:
@@ -84,6 +109,15 @@ def build_games_router() -> APIRouter:
             "lifecycle": "lobby",
             "revision": CREATION_REVISION,
         }
+
+    @router.get(
+        "/capabilities",
+        response_model=CapabilitiesResponse,
+        summary="What this client may do",
+        description="Server-decided capabilities, so a client never assumes a policy.",
+    )
+    def capabilities(request: Request, principal: Principal = Depends(application_access)) -> dict[str, Any]:
+        return {"can_create_games": creation_allowed(request, principal)}
 
     @router.get(
         "/joinable",
@@ -162,4 +196,122 @@ def build_games_router() -> APIRouter:
         mutation = get_services(request).registry.close_game(context.game_id, context.access, revision)
         return {"revision": mutation.revision, "lifecycle": "closed"}
 
+    # -- lobby: seats -------------------------------------------------------------------
+
+    @router.post(
+        "/{game_id}/seats",
+        status_code=201,
+        response_model=SeatResponse,
+        summary="Add a player seat",
+        description="Host only, lobby only. Hotseat seats belong to the host automatically.",
+    )
+    def add_seat(
+        body: AddSeatRequest | None = None,
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        name = body.display_name if body is not None else None
+        mutation = context.runtime.add_seat(context.access, revision, name)
+        return {"revision": mutation.revision, "seat": _seat(mutation.value)}
+
+    @router.delete(
+        "/{game_id}/seats/{player_id}",
+        response_model=SeatResponse,
+        summary="Remove a player seat",
+        description="Host only, lobby only. The identifier is never reused.",
+    )
+    def remove_seat(
+        player_id: str = SeatId,
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        mutation = context.runtime.remove_seat(context.access, revision, player_id)
+        return {"revision": mutation.revision, "seat": _seat(mutation.value)}
+
+    @router.put(
+        "/{game_id}/seats/{player_id}/owner",
+        response_model=SeatOwnerResponse,
+        summary="Assign or reassign a seat",
+        description="Host only, lobby only. Taking a seat from its owner needs `reassign: true`.",
+    )
+    def assign_seat(
+        body: AssignSeatRequest,
+        player_id: str = SeatId,
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        mutation = context.runtime.assign_seat(
+            context.access, revision, player_id, body.participant_id, reassign=body.reassign
+        )
+        return {"revision": mutation.revision, "player_id": player_id, "previous_owner_participant_id": mutation.value}
+
+    @router.delete(
+        "/{game_id}/seats/{player_id}/owner",
+        response_model=SeatOwnerResponse,
+        summary="Unassign a seat",
+        description="Host only, lobby only.",
+    )
+    def unassign_seat(
+        player_id: str = SeatId,
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        mutation = context.runtime.unassign_seat(context.access, revision, player_id)
+        return {"revision": mutation.revision, "player_id": player_id, "previous_owner_participant_id": mutation.value}
+
+    # -- lifecycle ------------------------------------------------------------------------
+
+    @router.post(
+        "/{game_id}/start",
+        response_model=LifecycleResponse,
+        summary="Start the game",
+        description="Host only. Refused with the readiness blockers' reasons until the state reports ready.",
+    )
+    def start_game(
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        mutation = context.runtime.start(context.access, revision)
+        return {"revision": mutation.revision, "lifecycle": "in_game"}
+
+    @router.post(
+        "/{game_id}/abort",
+        response_model=LifecycleResponse,
+        summary="Abort the running game",
+        description="Host only. The game moves to results with an `aborted` outcome and no engine results.",
+    )
+    def abort_game(
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        mutation = context.runtime.abort(context.access, revision)
+        return {"revision": mutation.revision, "lifecycle": "results"}
+
+    @router.post(
+        "/{game_id}/commands",
+        response_model=CommandResponse,
+        summary="Issue a gameplay command",
+        description=(
+            "The engine declares the commands and who may issue them; the runtime enforces it. "
+            "A game that finishes through a command moves to results in the same revision."
+        ),
+    )
+    def issue_command(
+        body: CommandRequest,
+        context: GameContext = Depends(game_context),
+        revision: int | None = Depends(expected_revision),
+    ) -> dict[str, Any]:
+        mutation = context.runtime.execute_command(context.access, revision, body.command, body.payload)
+        outcome = mutation.value
+        return {
+            "revision": mutation.revision,
+            "result": outcome.result,
+            "finished": outcome.game_finished,
+            "lifecycle": "results" if outcome.game_finished else "in_game",
+        }
+
     return router
+
+
+def _seat(seat) -> dict[str, str]:
+    return {"player_id": seat.player_id, "display_name": seat.display_name}

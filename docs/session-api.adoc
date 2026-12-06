@@ -1,12 +1,18 @@
-= Karak 2 — Stage 01B-2 HTTP Session Layer
+= Karak 2 — HTTP Session and Lifecycle API (Stages 01B-2 and 01B-3)
 :toc:
 
 == Scope
 
-Application authentication, game-creation policy, room codes, joinable-game discovery, runtime creation,
-joining, authenticated state retrieval, leaving, closing, and HTTP error translation. Out of scope: seat
-management over HTTP, a start endpoint, a gameplay-command endpoint, the frontend, SHMC integration and the
-`central_hosted` mode (it stays unavailable until real application authentication exists).
+Stage 01B-2: application authentication, game-creation policy, room codes, joinable-game discovery, runtime
+creation, joining, authenticated state retrieval, leaving, closing, and HTTP error translation.
+
+Stage 01B-3: the rest of the lifecycle needed by the four browser phases (Bootstrap, Lobby, Game, Results):
+seat management, readiness, start, abort, generic gameplay commands, and server-decided capabilities.
+No Karak 2 gameplay exists; the placeholder engine offers only the scaffold commands `pass_turn` (owner of the
+active seat) and `finish_game` (host).
+
+Out of scope: the frontend itself, SHMC integration and `central_hosted` (unavailable until real application
+authentication exists).
 
 == Three independent kinds of authority
 
@@ -37,7 +43,36 @@ including when application authentication is `disabled`.
 |`GET /api/games/{id}/state[?since_revision=N]` (200 or 204) |yes |*yes* |no
 |`POST /api/games/{id}/leave` |yes |*yes* |*yes*
 |`POST /api/games/{id}/close` |yes |*yes* |*yes*
+|`GET /api/games/capabilities` |yes |no |no
+|`POST /api/games/{id}/seats` (201) |yes |*yes* |*yes*
+|`DELETE /api/games/{id}/seats/{player_id}` |yes |*yes* |*yes*
+|`PUT /api/games/{id}/seats/{player_id}/owner` |yes |*yes* |*yes*
+|`DELETE /api/games/{id}/seats/{player_id}/owner` |yes |*yes* |*yes*
+|`POST /api/games/{id}/start` |yes |*yes* |*yes*
+|`POST /api/games/{id}/abort` |yes |*yes* |*yes*
+|`POST /api/games/{id}/commands` |yes |*yes* |*yes*
 |===
+
+Lobby and gameplay operations (01B-3), in short:
+
+* Seats: the host adds (optional name; Hotseat seats belong to the host), removes, assigns, unassigns. Taking a
+  seat from its owner needs `{"participant_id": ..., "reassign": true}` explicitly. Identifiers (`p1`, `p2`, ...)
+  are never reused. Seat changes are lobby-only; after start they are `lifecycle_conflict`.
+* Readiness is not an endpoint: it is `start_readiness` (`ready`, `blockers`) in the canonical state, with
+  `permissions.can_start`. `start` refused as `not_ready` carries the same blockers (only to the verified host).
+* `abort` ends a running game with outcome `aborted`; `close` then ends the game. A running game cannot be closed.
+* `commands` takes `{"command": name, "payload": {...}}`. The engine declares who may issue each command; a game that
+  finishes through a command moves to `results` in the same revision. Response: `revision`, `result`, `finished`, `lifecycle`.
+* The runtime checks the lifecycle before the revision (assumption A9), so `abort` and `commands` in a lobby are
+  `lifecycle_conflict` whatever revision is sent.
+
+== Capabilities and what the state tells a client
+
+Clients never assume a policy or derive rules. `GET /api/games/capabilities` returns `{"can_create_games": bool}`,
+decided by the same creation policy that `POST /api/games` enforces (including the forwarded-header rule), so what
+it promises, creation delivers. In the state, `permissions` (add/remove/assign/unassign seat, start, leave, abort,
+close) and `available_commands` (the commands this viewer may issue right now) are computed by the server.
+`available_commands` is a hint evaluated with an empty payload; the runtime re-checks every command when issued.
 
 Revision preconditions protect authenticated mutations of an existing game. Creating and joining establish a
 membership rather than mutate on a client's view, so they carry none; their responses report the revision
@@ -143,6 +178,6 @@ needs: advance the "applied" revision only when the corresponding state was appl
 
 * Process-local state; one worker; no persistence; no automatic cleanup of abandoned lobbies.
 * No application authentication provider exists yet, so `required` cannot be started.
-* Seat management, game start and gameplay commands cannot yet be reached over HTTP.
+* No gameplay exists beyond the placeholder engine's scaffold commands. A command whose authorisation depends on its payload is not listed in `available_commands` (it is decided when issued).
 * Lost participant tokens cannot be recovered (A14).
 * Behind a reverse proxy `local_operator` creation is effectively disabled by design.

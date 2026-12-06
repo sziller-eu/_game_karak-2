@@ -594,7 +594,7 @@ class GameRuntime:
             assert participant is not None
             spec = self._engine.commands().get(command)
             if spec is None:
-                raise NotFound(f"Unknown command {command!r}.", code="unknown_command")
+                raise NotFound("Unknown command.", code="unknown_command")
             try:
                 validated = spec.validate(dict(payload or {}))
             except ValueError as exc:
@@ -605,9 +605,7 @@ class GameRuntime:
                 is_host=participant.is_host,
                 owned_player_ids=self._seats.owned_by(participant.participant_id),
             ):
-                raise AuthorizationDenied(
-                    f"You may not issue {command!r} now.", code="command_not_allowed"
-                )
+                raise AuthorizationDenied("You may not issue this command now.", code="command_not_allowed")
             try:
                 result = self._engine.apply(command, validated)
             except CommandRejected as exc:
@@ -655,10 +653,32 @@ class GameRuntime:
                 owner_of=self._seats.owner_of,
                 seat_limits=self._engine.seat_limits(),
                 blockers=self._start_blockers() if in_lobby else [],
+                available_commands=self._available_commands(viewer),
                 fault=self._fault_info.to_dict() if self._fault_info else None,
                 outcome=self._outcome.to_dict() if self._outcome else None,
                 project_game=self._engine.project,
             )
+
+    def _available_commands(self, viewer: Participant) -> list[str]:
+        """Commands this viewer may issue right now, as a hint for clients.
+
+        Evaluated with an empty payload, so a command whose authorisation depends on
+        its payload is not listed; it is decided when issued. The runtime re-checks
+        every command on issue, so this list never grants anything.
+        """
+
+        if self._lifecycle is not Lifecycle.IN_GAME:
+            return []
+        owned = self._seats.owned_by(viewer.participant_id)
+        names: list[str] = []
+        for name, spec in sorted(self._engine.commands().items()):
+            try:
+                allowed = self._engine.allowed_actors(name, spec.validate({}))
+            except Exception:  # noqa: BLE001 - needs a payload; a read must never fail because of it
+                continue
+            if is_authorized(allowed, is_host=viewer.is_host, owned_player_ids=owned):
+                names.append(name)
+        return names
 
     def _room_view(self) -> dict[str, Any] | None:
         if self._mode is not ParticipationMode.MULTIPLAYER:
