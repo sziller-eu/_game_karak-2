@@ -1,0 +1,68 @@
+= Karak 2 — Stage 01B-0 Project Foundation
+:toc: left
+:sectnums:
+
+== Scope
+
+Stage 01B-0 establishes packaging, configuration, a command-line entry point, an
+application factory and one health endpoint. It contains no session management
+(runtime, lobby, seats, credentials) and no gameplay. Those begin with Stage 01B-1.
+
+== Approved decisions applied
+
+[cols="2,3"]
+|===
+|Repository |`_game_karak-2`
+|Distribution / import package / command |`karak2-game` / `karak2` / `karak2-server`
+|Environment prefix |`KARAK2_` (only these names are interpreted)
+|SHMC project code |`KARAK2` (reserved; not used until the authentication stage)
+|Licence |MIT, copyright line as in Karak 1 (D8, confirmed)
+|Layout |`src/` layout (D8, confirmed)
+|Python |`>=3.10` (D9, confirmed). Tested on 3.10.12 and 3.14.4
+|===
+
+== Decisions introduced in this stage
+
+[cols="1,4"]
+|===
+|# |Decision
+
+|F-1 |*Application factory only.* `karak2.app:create_app` builds an independent app; no application object exists at import time. Karak 1 builds one at import and a second one when imported by the SHMC adapter.
+|F-2 |*Configuration is pure.* `load_deployment_config(environ, overrides)` takes its inputs as arguments, so every rule is testable without touching the process environment.
+|F-3 |*Typos fail loudly.* An unknown `KARAK2_*` key in a configuration file is an error; an unknown `KARAK2_*` environment name is a warning in the CLI. Non-`KARAK2_*` keys in a file are syntax-checked and ignored (reserved for external integrations).
+|F-4 |*Two deployment modes only:* `standalone_local` (loopback) and `trusted_lan`. `central_hosted` is deliberately not accepted yet, because its safety rules depend on application authentication (decision D3, not yet taken). It cannot be selected by mistake.
+|F-5 |*A non-loopback bind requires `trusted_lan`.* The check is on the resolved host, so it cannot be bypassed by file, environment or option.
+|F-6 |*Exactly one worker.* Game state will be process-local.
+|F-7 |*Origin and mount prefix are separate settings.* `KARAK2_ADVERTISED_ORIGIN` accepts scheme, host and optional port only. `KARAK2_PUBLIC_BASE_PATH` is the browser-visible prefix. The server itself serves at `/`; the prefix is applied by a reverse proxy or mount (not yet implemented here).
+|F-8 |*Interactive API docs pages are disabled* (they load assets from a public CDN, which breaks offline/LAN use). The OpenAPI document remains at `/api/openapi.json`.
+|F-9 |*No development secrets, tokens or default credentials exist.* Nothing authenticated exists yet; `/api/health` is open and exposes no configuration.
+|F-10 |*Constraints file with interpreter markers.* `requirements/constraints.txt` pins exact tested versions; FastAPI 0.163 and later require Python 3.11, so FastAPI, Starlette and Uvicorn differ below 3.11.
+|F-11 |*Tests never walk the route tree* (it broke Karak 1's tests on FastAPI 0.165). They use `app.openapi()` and the test client.
+|===
+
+== Dependencies
+
+[cols="2,2,3"]
+|===
+|Package |Declared range |Role
+
+|`fastapi` |`>=0.115,<1` |HTTP application
+|`uvicorn` |`>=0.30,<1` |Server
+|`pytest` (dev) |`>=8` |Tests
+|`httpx` (dev) |`>=0.27` |Test client transport
+|`build` (dev) |`>=1.2.1` |Wheel build test (1.2.0 is a yanked release)
+|`setuptools` (build backend, dev) |`>=77` |PEP 639 licence metadata; 77.0.0 was never published, 77.0.1 is the first release
+|===
+
+Declared ranges were exercised at their floor (FastAPI 0.115.0, Uvicorn 0.30.0, pytest 8.0.0, httpx 0.27.0, build 1.2.1, setuptools 77.0.1, Python 3.10.12) and at the exact pins of `requirements/constraints.txt`.
+
+== Known limitations
+
+* `httpx` with Starlette's test client emits a deprecation notice on the newest Starlette (it prefers `httpx2`). Harmless today; revisit when the pin moves.
+* Latest FastAPI available to Python 3.10 is 0.162.5, so Python 3.10 users receive an older release than Python 3.11+ users.
+* The `trusted_lan` profile exists but no application-level protection exists yet because nothing sensitive exists yet.
+* Not verified: Windows and macOS, a physical second device on a LAN, reverse-proxy prefix handling.
+
+== Test matrix recorded at completion
+
+See the completion report in the repository history and `README.md` for commands. The suite has 114 tests in three groups: `tests/deployment` (configuration), `tests/http` (factory and health), `tests/packaging` (CLI, source hygiene, wheel build).

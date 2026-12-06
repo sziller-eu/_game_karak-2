@@ -1,0 +1,25 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local runtime data and instance configuration (never commit real instance files)
+.karak2_data/
+*.local.env
+*.secret.env
+config/instances/
+
+# Editors and local tooling
+.idea/
+.vscode/
+.claude/

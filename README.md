@@ -1,3 +1,66 @@
-# _game_karak-2
+# Karak 2
 
-Open Source version of Karak 2 - the strategic boardgame
+Open-source digital implementation of Karak 2 (`_game_karak-2`).
+
+**Status: Stage 01B-0 (project foundation).** The repository currently contains
+application infrastructure only: packaging, configuration, a command-line entry
+point and a health endpoint. There is no lobby, no game and no gameplay
+mechanics yet. Reference implementation for the architecture: `_game_karak-1`
+at commit `7f3338a` (read-only).
+
+## Requirements
+
+Python 3.10 or newer.
+
+## Install (development)
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -c requirements/constraints.txt -e ".[dev]"
+```
+
+`requirements/constraints.txt` pins the exact versions the test suite was last
+run with. Without it, `pip install -e ".[dev]"` uses the ranges in
+`pyproject.toml`.
+
+## Run
+
+```bash
+karak2-server --check-config        # validate configuration, start nothing
+karak2-server                       # http://127.0.0.1:8002/
+karak2-server --config path/to/instance.env --port 8010
+curl http://127.0.0.1:8002/api/health
+```
+
+Settings come from (lowest to highest): built-in defaults, a configuration file,
+`KARAK2_*` environment variables, command-line options. See
+`config/karak2.example.env` and `config/profiles/`.
+
+## Test
+
+```bash
+pytest
+```
+
+## Layout
+
+```
+src/karak2/       importable package (the only top-level module installed)
+  core/           configuration and network policy (no game knowledge)
+  routers/        HTTP routers
+  app.py          application factory (no import-time application)
+  cli.py          karak2-server
+config/           example configuration, never real instance files
+docs/             decisions and findings
+tests/            deployment/, http/, packaging/
+```
+
+## Documentation
+
+- `docs/foundation.adoc`: what Stage 01B-0 established, decisions and test matrix.
+- `docs/karak1-reference-findings.adoc`: issues observed in the Karak 1 reference.
+
+## Licence
+
+MIT. See `LICENSE`.

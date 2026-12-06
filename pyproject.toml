@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "karak2-game"
+version = "0.1.0.dev0"
+description = "Karak 2: open-source digital implementation (application infrastructure)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sziller" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3 :: Only",
+    "Framework :: FastAPI",
+    "Topic :: Games/Entertainment :: Board Games",
+]
+# Runtime dependencies are deliberately minimal. Bounds are verified by the
+# floor/latest test matrix recorded in docs/foundation.adoc.
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "build>=1.2.1",
+    "setuptools>=77",
+]
+
+[project.scripts]
+karak2-server = "karak2.cli:main"
+
+[project.urls]
+Repository = "https://github.com/sziller-eu/_game_karak-2"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "packaging: builds or inspects distribution artefacts",
+]

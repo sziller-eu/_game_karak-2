@@ -1,0 +1,27 @@
+= Karak 1 Reference Findings (for possible future Karak 1 improvement)
+:toc: left
+
+Source: `_game_karak-1`, branch `development`, commit `7f3338a`. These were recorded
+during the Stage 01A-V verification. *No Karak 1 change is authorised.* They are kept
+here so that Karak 2 avoids them and so they can be considered for Karak 1 later.
+Details and evidence: `Stage01A-V_Karak2_ArchitectureAudit.adoc` (kept outside both repositories).
+
+[cols="1,5,3"]
+|===
+|# |Finding |Karak 2 handling
+
+|F1 |`GameLifecycle.RESULTS` is never set; the runtime stays `in_game` after the engine ends the game. Other participants are not redirected to the results page. |Results becomes a real runtime state (decision D4, pending)
+|F2 |Lobby revision race: any successful response carrying `revision` can move the stored revision, in either direction. |Revision only from accepted state projections, monotonic
+|F3 |Closed runtimes are retained indefinitely; nothing reaps abandoned lobbies, games or results. |Retention and expiry (D5, pending)
+|F4 |`close` is lobby-only; once in game the only exit is the host's results/restart endpoint, which has no lifecycle or revision check. |Lifecycle table (D5, pending)
+|F5 |No participant leave in game or results; no host transfer; no token recovery. |To be decided
+|F6 |State shape differs per lifecycle. |One envelope
+|F7 |Seat state in two places (`LobbyService.players`, `SeatOwnership`). |One seat table
+|F8 |`RuntimeGraphProxy` relies on a hard-coded list of mutating method names. |Engine contract, one command boundary
+|F11 |Game start changes lobby and engine without rollback. |Atomic transition
+|F12 |Participant token held in `localStorage`, shared by all tabs of one browser profile. |Distinct keys; storage design in the lobby stage
+|F13 |Unpinned dependencies; tests that walk the route tree fail on FastAPI 0.165. |Constraints file; no route-tree tests (done in 01B-0)
+|F14 |Hard-coded values: login URLs, development secret, CDN-hosted API docs, example LAN IP. |No such values (done in 01B-0)
+|F15 |Development JWT is injected into pages in the shipped LAN profile (documented trust model of that mode). |Must be an explicit opt-in (D3, pending)
+|F16 |Launcher scripts call `os.chdir` at import and set default secrets. |Not carried over
+|===

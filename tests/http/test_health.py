@@ -1,0 +1,57 @@
+"""Application factory and health endpoint."""
+
+from __future__ import annotations
+
+import importlib
+
+from fastapi.testclient import TestClient
+
+from karak2.app import create_app
+from karak2.core.deployment import load_deployment_config
+
+
+def make_client(**overrides: str) -> TestClient:
+    config = load_deployment_config(environ={}, overrides=overrides)
+    return TestClient(create_app(config))
+
+
+def test_health_needs_no_credentials_and_exposes_nothing_sensitive():
+    response = make_client().get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "component": "karak2", "state_model": "process_local"}
+
+
+def test_only_documented_routes_exist():
+    client = make_client()
+
+    assert sorted(client.app.openapi()["paths"]) == ["/api/health"]
+
+
+def test_interactive_docs_pages_are_disabled_to_avoid_cdn_assets():
+    client = make_client()
+
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/redoc").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 200
+
+
+def test_importing_the_module_creates_no_application():
+    module = importlib.import_module("karak2.app")
+
+    assert not hasattr(module, "app")
+
+
+def test_each_application_instance_is_independent():
+    first = create_app(load_deployment_config(environ={}, overrides={"KARAK2_INSTANCE_NAME": "one"}))
+    second = create_app(load_deployment_config(environ={}, overrides={"KARAK2_INSTANCE_NAME": "two"}))
+
+    assert first is not second
+    assert first.state.config.instance_name == "one"
+    assert second.state.config.instance_name == "two"
+
+
+def test_factory_reads_the_process_environment_when_no_config_is_given(monkeypatch):
+    monkeypatch.setenv("KARAK2_INSTANCE_NAME", "from-environment")
+
+    assert create_app().state.config.instance_name == "from-environment"
