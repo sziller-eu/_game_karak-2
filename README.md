@@ -2,10 +2,10 @@
 
 Open-source digital implementation of Karak 2 (`_game_karak-2`).
 
-**Status: Stage 01B-0 (project foundation).** The repository currently contains
-application infrastructure only: packaging, configuration, a command-line entry
-point and a health endpoint. There is no lobby, no game and no gameplay
-mechanics yet. Reference implementation for the architecture: `_game_karak-1`
+**Status: Stage 01B-1 (runtime foundation).** The repository contains application
+infrastructure (packaging, configuration, command line, health endpoint) and a
+pure-Python, game-neutral runtime with a placeholder engine. There is no HTTP
+session API, no frontend and no gameplay mechanics yet. Reference implementation for the architecture: `_game_karak-1`
 at commit `7f3338a` (read-only).
 
 ## Requirements
@@ -51,14 +51,18 @@ src/karak2/       importable package (the only top-level module installed)
   routers/        HTTP routers
   app.py          application factory (no import-time application)
   cli.py          karak2-server
+  runtime/        game-neutral runtime and session management (pure Python)
+  engine/         the only boundary between the runtime and a gameplay engine
+  engines/        engines; currently the placeholder test scaffolding only
 config/           example configuration, never real instance files
 docs/             decisions and findings
-tests/            deployment/, http/, packaging/
+tests/            deployment/, http/, packaging/, runtime/
 ```
 
 ## Documentation
 
 - `docs/foundation.adoc`: what Stage 01B-0 established, decisions and test matrix.
+- `docs/runtime-foundation.adoc`: Stage 01B-1 runtime design, lifecycle, boundary, assumptions.
 - `docs/karak1-reference-findings.adoc`: issues observed in the Karak 1 reference.
 
 ## Licence

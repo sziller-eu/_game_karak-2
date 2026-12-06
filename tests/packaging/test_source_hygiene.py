@@ -16,18 +16,26 @@ KARAK1_NAMES = [
     (re.compile(r"^\s*(from|import)\s+(app|karak_shmc|shmc_routers)\b", re.M), "Karak 1 top-level module"),
 ]
 
+# A name containing password/secret/token assigned a non-trivial string LITERAL.
+# Assigning the result of a call (``token = secrets.token_urlsafe(32)``) is fine.
+SECRET_LITERAL_PY = re.compile(r"""(?i)\b\w*(password|secret|token)\w*\s*(:\s*\w+\s*)?=\s*[rb]?["'][^"'\s]{6,}["']""")
+# KEY=value lines in env-style files where the key names a secret and the value is not empty.
+SECRET_ENV_LINE = re.compile(r"(?im)^\s*(export\s+)?\w*(PASSWORD|SECRET|TOKEN|API_KEY|PRIVATE_KEY)\w*\s*=\s*[^\s#]+")
+
 MACHINE_SPECIFIC = [
     (re.compile(r"\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"), "private IPv4 (10/8)"),
     (re.compile(r"\b192\.168\.\d{1,3}\.\d{1,3}\b"), "private IPv4 (192.168/16)"),
     (re.compile(r"\b172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b"), "private IPv4 (172.16/12)"),
     (re.compile(r"/home/|/Users/|[A-Za-z]:\\\\"), "absolute user path"),
-    (re.compile(r"(?i)(password|secret|token)\s*=\s*[^\s#]+"), "assigned secret-like value"),
+    (SECRET_LITERAL_PY, "hard-coded secret-like string literal"),
 ]
 
 
-def _violations(patterns):
+def _violations(patterns, *, only_suffix: str | None = None):
     found = []
     for path in SCANNED:
+        if only_suffix is not None and path.suffix != only_suffix:
+            continue
         text = path.read_text(encoding="utf-8")
         for pattern, label in patterns:
             if pattern.search(text):
@@ -55,12 +63,41 @@ def test_only_one_top_level_package_exists_in_the_source_tree():
     assert top_level == ["karak2"]
 
 
-def test_core_package_knows_no_game_or_session_concepts():
-    forbidden = re.compile(r"(?i)\b(participant|seat|lobby|dungeon|tile|hero|room_code)\b")
-    hits = [
-        str(path.relative_to(ROOT))
-        for path in (ROOT / "src" / "karak2").rglob("*.py")
-        if forbidden.search(path.read_text(encoding="utf-8"))
+def test_no_secret_values_in_env_style_files():
+    assert _violations([(SECRET_ENV_LINE, "env-style secret-like value")], only_suffix=".env") == []
+
+
+def test_detectors_flag_real_hard_coded_secrets_and_ignore_calls():
+    flagged = [
+        'secret = "hunter2hunter2"',
+        "API_TOKEN: str = 'abcdef123456'",
+        'password="correct horse"'.replace(" ", ""),
     ]
+    ignored = [
+        "token = secrets.token_urlsafe(32)",
+        "token = runtime._credentials.issue(host.participant_id)",
+        'if token is None or token == "":',
+        "participant_token: str | None = None",
+    ]
+
+    assert all(SECRET_LITERAL_PY.search(line) for line in flagged)
+    assert not any(SECRET_LITERAL_PY.search(line) for line in ignored)
+    assert SECRET_ENV_LINE.search("KARAK2_SECRET=abc") and SECRET_ENV_LINE.search("export AUTH_TOKEN=xyz")
+    assert not SECRET_ENV_LINE.search("KARAK2_PORT=8002") and not SECRET_ENV_LINE.search("# TOKEN=commented")
+
+
+def test_application_infrastructure_knows_no_game_or_session_concepts():
+    """Infrastructure (configuration, HTTP shell, CLI) is separate from the runtime and engines."""
+
+    forbidden = re.compile(r"(?i)\b(participant|seat|lobby|dungeon|tile|hero|room_code|lifecycle|engine)\b")
+    package = ROOT / "src" / "karak2"
+    infrastructure = [
+        *sorted((package / "core").rglob("*.py")),
+        *sorted((package / "routers").rglob("*.py")),
+        package / "app.py",
+        package / "cli.py",
+        package / "version.py",
+    ]
+    hits = [str(path.relative_to(ROOT)) for path in infrastructure if forbidden.search(path.read_text(encoding="utf-8"))]
 
     assert hits == []

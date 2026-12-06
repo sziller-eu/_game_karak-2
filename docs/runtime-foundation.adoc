@@ -1,0 +1,120 @@
+= Karak 2 — Stage 01B-1 Runtime Foundation
+:toc: left
+:sectnums:
+
+== Scope
+
+Pure-Python, game-neutral runtime and session management, a game-engine contract and a
+placeholder engine. *No HTTP endpoint, frontend, authentication provider or gameplay rule
+exists at this stage.* Nothing outside `karak2.runtime`, `karak2.engine` and
+`karak2.engines` was changed in behaviour; the application factory does not use them yet.
+
+== Layers and the rules between them
+
+[source,text]
+----
+core/ routers/ app.py cli.py   application infrastructure     knows nothing of runtime or engines
+runtime/                        session management            stdlib + karak2.engine only
+engine/contract.py              the only engine boundary      stdlib only
+engines/placeholder.py          test scaffolding              karak2.engine only
+----
+
+These import rules are enforced by tests that parse the source (`tests/runtime/test_architecture_separation.py`).
+
+== Approved decisions implemented
+
+[cols="1,4"]
+|===
+|D4 |Lifecycle `LOBBY`, `IN_GAME`, `RESULTS`, `CLOSED`, `FAULTED`; bootstrap is not a state; all transitions are server-side, defined in one table (`runtime/lifecycle.py`); game completion enters `RESULTS` inside the same locked operation that finished the game.
+|D5 |Non-host participants may leave a lobby (seats released); the host closes lobbies, results and faulted runtimes; the host may abort an active game; results stay available until closed; closed runtimes are removed from the registry; closing is concurrency-safe and affects no other runtime. Disconnection is not an operation and changes nothing. Deferred as instructed: host migration, player replacement, persistence, results history, automatic cleanup.
+|D6 |One game-neutral dispatch: `GameRuntime.execute_command(access, expected_revision, command, payload)`. Each engine command declares its own payload validator; the engine states who may issue it (`AllowedActors`); the runtime decides. Session operations are separate methods and are not commands. No HTTP endpoint yet.
+|D7 |Player identifiers `p<n>` (string), immutable, never reused within a runtime (monotonic counter), one authoritative `SeatTable`, no implicit link to characters, turn order or participants, the same identifier in the runtime and in the engine.
+|===
+
+== Lifecycle
+
+[cols="2,3,2"]
+|===
+|Transition |Trigger |Authority
+
+|`LOBBY` -> `IN_GAME` |`start`, when ready; engine set up first, then seats locked |host
+|`IN_GAME` -> `RESULTS` |engine reports finished after a command (same lock and revision increment), or `abort` |automatic / host
+|`LOBBY`, `RESULTS`, `FAULTED` -> `CLOSED` |`close`; credentials revoked; registry removes the runtime |host
+|any state but `CLOSED` -> `FAULTED` |unexpected exception inside the boundary or violated invariant |server
+|===
+
+There is deliberately no `IN_GAME` -> `CLOSED`.
+
+== The mutation boundary
+
+Every state change goes through `GameRuntime._mutate`, under the runtime's own non-reentrant lock.
+Fixed order of checks:
+
+. participant credential (`InvalidCredential`)
+. closed / faulted (`RuntimeClosed`, `RuntimeFaulted`)
+. lifecycle (`LifecycleConflict`)
+. expected revision (`RevisionRequired`, `RevisionConflict`)
+. authority (`AuthorizationDenied`)
+. the operation, then the invariant check
+
+A rejection (`Karak2Error`) changes nothing and does not increment the revision. Success increments it
+exactly once. Any other exception faults the runtime (one increment) and propagates. Re-entering the
+runtime from inside an operation raises `ReentrantMutation` instead of deadlocking. Operations validate
+completely before changing state; there is no rollback.
+
+== Errors and their intended HTTP meaning [proposal for Stage 01B-2]
+
+[cols="2,1,3"]
+|===
+|Runtime error |Status |Note
+
+|`ValidationFailed` |400 |malformed input
+|`MissingCredential` |401 |no participant token
+|`InvalidCredential`, `AuthorizationDenied` |403 |unknown/foreign token; known participant without authority
+|`NotFound` |404 |unknown game, seat, participant, command
+|`Conflict`, `LifecycleConflict`, `RuntimeClosed`, `RuntimeFaulted` |409 |state conflicts
+|`RevisionConflict` |409 |body carries `current_revision`
+|`RevisionRequired` |428 |
+|===
+
+== Assumptions to confirm (not yet established decisions)
+
+[cols="1,5"]
+|===
+|# |Assumption
+
+|A1 |Aborting moves `IN_GAME` to `RESULTS` with outcome `aborted` and no engine results; an active game cannot be closed without aborting first.
+|A2 |`close` is allowed from `LOBBY`, `RESULTS` and `FAULTED` only, and is host-only.
+|A3 |Participants may leave only in `LOBBY` (D5 names only the lobby); none can leave results or a running game.
+|A4 |Joining is possible only in `LOBBY` and never in Hotseat; the participant count is capped by the engine's maximum seat count.
+|A5 |Only the host assigns, unassigns and reassigns seats; reassignment must be explicit; Hotseat seats belong to the host automatically; seats are frozen at start.
+|A6 |Start readiness: engine minimum seats, every seat owned, every participant (host included) owns at least one seat, plus engine-specific blockers.
+|A7 |Only `CommandRejected` is an engine rule rejection. Any other exception from an engine, including `ValueError` from `apply`, is a defect and faults the runtime permanently. A faulted runtime is not recoverable; the host can only close it.
+|A8 |A fault increments the revision, so clients polling by revision notice it. Fault information deliberately omits the exception text.
+|A9 |The check order in the previous section, in particular revision conflict is reported before authority denial and lifecycle conflict before revision conflict.
+|A10 |The placeholder engine's seat limits (2 to 8) are scaffolding values, not a rule.
+|A11 |Room codes and joinable-game discovery are not implemented; they are a join-by-HTTP concern for Stage 01B-2.
+|A12 |`AllowedActors` combines its criteria as a union (owner of a listed seat, or host when `host_only`, or anyone).
+|A13 |Display names are trimmed, 1 to 64 characters, free of control characters and unique per game under Unicode normalisation and case folding.
+|A14 |One credential per participant; issuing again replaces it. Recovery of a lost token is deferred.
+|A15 |The 01A-V engine proposal was reduced: no engine configuration, `seat_defaults` or seat attributes yet (they belong to the lobby-configuration stage). `ViewerContext` was added so engines can hide information per viewer.
+|A16 |`GameRuntime.project(access, since_revision)` returns `None` when nothing changed and the full state when the client is ahead of the server.
+|A17 |Credentials are looked up by SHA-256 digest in a dictionary rather than compared one by one; tokens have 256 bits of entropy.
+|A18 |Assigning a seat to its current owner is rejected (no vacuous revision increments).
+|===
+
+== Limitations
+
+* Process-local and in memory; restarting the server loses all games (as intended for now).
+* No time-based expiry: a never-closed lobby lives until restart (automatic cleanup is deferred).
+* The runtime serialises each game with one lock; the engine runs under it, so a slow engine blocks that game's readers.
+* Hidden information is the engine's responsibility; the runtime only passes the viewer's identity.
+* No HTTP, so none of the status mapping above is exercised yet.
+* Not verified: behaviour under a free-threaded Python build.
+
+== Readiness for Stage 01B-2 (HTTP session layer)
+
+Ready: every operation 01B-2 needs exists with typed errors, revision handling and projections.
+Decisions needed before or during 01B-2: D3 (application authentication), room-code design, header names
+(proposed `X-Karak2-Participant-Token`, `X-Karak2-Expected-Revision`), error body shape and whether game
+creation is local-only outside a future central mode.

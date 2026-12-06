@@ -49,6 +49,22 @@ def test_wheel_contains_only_the_karak2_namespace(wheel):
     assert "karak2/app.py" in names and "karak2/cli.py" in names
 
 
+def test_wheel_ships_the_runtime_engine_contract_and_placeholder_engine(wheel):
+    with zipfile.ZipFile(wheel) as archive:
+        names = set(archive.namelist())
+
+    expected = {
+        "karak2/engine/__init__.py", "karak2/engine/contract.py",
+        "karak2/engines/__init__.py", "karak2/engines/placeholder.py",
+        "karak2/runtime/__init__.py", "karak2/runtime/runtime.py", "karak2/runtime/registry.py",
+        "karak2/runtime/lifecycle.py", "karak2/runtime/seats.py", "karak2/runtime/credentials.py",
+        "karak2/runtime/projection.py", "karak2/runtime/commands.py", "karak2/runtime/errors.py",
+        "karak2/runtime/identity.py", "karak2/runtime/participants.py",
+    }
+    assert expected <= names, sorted(expected - names)
+    assert not any(n.startswith(("karak2/runtime/", "karak2/engine")) and "test" in n for n in names)
+
+
 def test_wheel_metadata_declares_minimal_runtime_dependencies(wheel):
     with zipfile.ZipFile(wheel) as archive:
         metadata = archive.read(next(n for n in archive.namelist() if n.endswith("METADATA"))).decode()

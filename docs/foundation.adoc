@@ -65,4 +65,4 @@ Declared ranges were exercised at their floor (FastAPI 0.115.0, Uvicorn 0.30.0, 
 
 == Test matrix recorded at completion
 
-See the completion report in the repository history and `README.md` for commands. The suite has 114 tests in three groups: `tests/deployment` (configuration), `tests/http` (factory and health), `tests/packaging` (CLI, source hygiene, wheel build).
+See the completion report in the repository history and `README.md` for commands. The suite had 114 tests at the end of this stage in three groups: `tests/deployment` (configuration), `tests/http` (factory and health), `tests/packaging` (CLI, source hygiene, wheel build).
