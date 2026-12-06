@@ -18,7 +18,8 @@ KARAK1_NAMES = [
 
 # A name containing password/secret/token assigned a non-trivial string LITERAL.
 # Assigning the result of a call (``token = secrets.token_urlsafe(32)``) is fine.
-SECRET_LITERAL_PY = re.compile(r"""(?i)\b\w*(password|secret|token)\w*\s*(:\s*\w+\s*)?=\s*[rb]?["'][^"'\s]{6,}["']""")
+# Names ending in ``_HEADER`` hold an HTTP header NAME (``PARTICIPANT_TOKEN_HEADER = "X-Karak2-..."``), not a value.
+SECRET_LITERAL_PY = re.compile(r"""(?i)\b(?!\w*_HEADER\b)\w*(password|secret|token)\w*\s*(:\s*\w+\s*)?=\s*[rb]?["'][^"'\s]{6,}["']""")
 # KEY=value lines in env-style files where the key names a secret and the value is not empty.
 SECRET_ENV_LINE = re.compile(r"(?im)^\s*(export\s+)?\w*(PASSWORD|SECRET|TOKEN|API_KEY|PRIVATE_KEY)\w*\s*=\s*[^\s#]+")
 
@@ -72,12 +73,15 @@ def test_detectors_flag_real_hard_coded_secrets_and_ignore_calls():
         'secret = "hunter2hunter2"',
         "API_TOKEN: str = 'abcdef123456'",
         'password="correct horse"'.replace(" ", ""),
+        'TOKEN_SECRET = "abcdef123456"',
+        'HEADER_TOKEN = "abcdef123456"',
     ]
     ignored = [
         "token = secrets.token_urlsafe(32)",
         "token = runtime._credentials.issue(host.participant_id)",
         'if token is None or token == "":',
         "participant_token: str | None = None",
+        'PARTICIPANT_TOKEN_HEADER = "X-Karak2-Participant-Token"',
     ]
 
     assert all(SECRET_LITERAL_PY.search(line) for line in flagged)
@@ -87,17 +91,11 @@ def test_detectors_flag_real_hard_coded_secrets_and_ignore_calls():
 
 
 def test_application_infrastructure_knows_no_game_or_session_concepts():
-    """Infrastructure (configuration, HTTP shell, CLI) is separate from the runtime and engines."""
+    """Configuration, command line and version are separate from the runtime and engines."""
 
     forbidden = re.compile(r"(?i)\b(participant|seat|lobby|dungeon|tile|hero|room_code|lifecycle|engine)\b")
     package = ROOT / "src" / "karak2"
-    infrastructure = [
-        *sorted((package / "core").rglob("*.py")),
-        *sorted((package / "routers").rglob("*.py")),
-        package / "app.py",
-        package / "cli.py",
-        package / "version.py",
-    ]
+    infrastructure = [*sorted((package / "core").rglob("*.py")), package / "cli.py", package / "version.py"]
     hits = [str(path.relative_to(ROOT)) for path in infrastructure if forbidden.search(path.read_text(encoding="utf-8"))]
 
     assert hits == []

@@ -1,0 +1,148 @@
+= Karak 2 — Stage 01B-2 HTTP Session Layer
+:toc:
+
+== Scope
+
+Application authentication, game-creation policy, room codes, joinable-game discovery, runtime creation,
+joining, authenticated state retrieval, leaving, closing, and HTTP error translation. Out of scope: seat
+management over HTTP, a start endpoint, a gameplay-command endpoint, the frontend, SHMC integration and the
+`central_hosted` mode (it stays unavailable until real application authentication exists).
+
+== Three independent kinds of authority
+
+[cols="1,3,3"]
+|===
+|Kind |Question it answers |Where it lives
+
+|Application authentication |May this caller use the application at all? |`karak2.auth`, setting `KARAK2_APP_AUTH`
+|Participant authentication |Is this caller a member of this game? |`runtime/credentials.py`, header `X-Karak2-Participant-Token`
+|Player authority |May this participant do this inside the game? |the runtime (host, seat owner)
+|===
+
+None implies another. Application credentials never open a game; a participant token never replaces
+application authentication; a valid token plus valid application credentials still give no authority the
+participant does not hold. Participant authentication is mandatory for every operation on an existing game,
+including when application authentication is `disabled`.
+
+== Endpoints
+
+[cols="3,2,2,2"]
+|===
+|Endpoint |Application auth |Participant token |`X-Karak2-Expected-Revision`
+
+|`GET /api/health` |no |no |no
+|`POST /api/games` (201) |yes, plus creation policy |no |no
+|`GET /api/games/joinable` |yes |no |no
+|`POST /api/games/join` (201) |yes |no |no
+|`GET /api/games/{id}/state[?since_revision=N]` (200 or 204) |yes |*yes* |no
+|`POST /api/games/{id}/leave` |yes |*yes* |*yes*
+|`POST /api/games/{id}/close` |yes |*yes* |*yes*
+|===
+
+Revision preconditions protect authenticated mutations of an existing game. Creating and joining establish a
+membership rather than mutate on a client's view, so they carry none; their responses report the revision
+that operation actually produced (create: `0`; join: the value from the runtime), so a client never has to
+guess it. Tokens travel only in the header, never in a URL, a discovery listing, a log line or an error
+detail. A token is shown exactly once, in the create or join response.
+
+State responses are the runtime's canonical per-participant projection, unchanged. `since_revision=N`
+returns `204` (empty body) when the game is still at revision `N`.
+
+== Errors
+
+Every error uses one envelope: `{"error": {"code": "...", "message": "...", "details": {...}}}`. `details` is
+optional and is emitted only after the caller's participant credential was verified; join errors never
+carry details. Validation errors name fields and problem kinds, never submitted values or unknown field names.
+All responses carry `Cache-Control: no-store`.
+
+[cols="2,1,3"]
+|===
+|Condition |Status |Code
+
+|Malformed input |400 |`validation_failed` or the domain code (`invalid_display_name`, `invalid_room_code`, `invalid_revision`, `room_not_applicable`)
+|Application credentials missing |401 |`application_authentication_required`
+|Application credentials rejected |403 |`application_access_denied`
+|Authentication provider failed |503 |`authentication_unavailable`
+|Participant token missing |401 |`missing_credential`
+|Wrong token, *or unknown game* |403 |`invalid_credential` (identical for both: no game-existence oracle)
+|Participant lacks authority |403 |e.g. `host_only`
+|Creation not permitted |403 |`creation_not_permitted`
+|Unknown route |404 |`not_found`
+|Unknown, released, closed or racing room code |404 |`room_not_found`
+|Duplicate name, full game, lifecycle, faulted, closed |409 |`duplicate_display_name`, `game_full`, `lifecycle_conflict`, `runtime_faulted`, ...
+|Stale revision |409 |`revision_conflict` (details: `expected_revision`, `current_revision`)
+|Revision missing |428 |`revision_required`
+|Unhandled exception |500 |`internal_error` (never any detail)
+|===
+
+Order of evaluation on game routes: application authentication, then participant token presence, then game
+lookup and token verification, then the runtime's own check order (see `runtime-foundation.adoc`).
+
+== Application authentication
+
+`KARAK2_APP_AUTH` has *no default* and no tolerated spelling other than `disabled` and `required`; an absent,
+empty or invalid value stops start-up. `disabled` is a deliberate choice, documented in the local-PC and
+trusted-LAN examples. `required` needs `KARAK2_APP_AUTH_PROVIDER`; no provider ships yet, so `required`
+currently refuses to start (`ConfigError`), by design: an unusable provider never falls back to open access.
+A provider that fails at request time yields `503`, never a pass. There is no shared development token and no
+embedded signing secret. `central_hosted` stays unavailable.
+
+A provider implements `authenticate(headers) -> Principal`, raising `AuthenticationRequired` or
+`AuthenticationRejected`; it receives headers only. It is registered in `karak2.auth.PROVIDERS` by whoever
+integrates a real one.
+
+== Game-creation policy
+
+Policy is outside the runtime (`karak2.policy`). `KARAK2_GAME_CREATION`:
+
+`local_operator` (default):: a creation request is permitted only from a direct TCP peer that is a loopback IP
+literal *and* that carries no forwarding header of any kind (`X-Forwarded-*`, `Forwarded`, `Via`, `X-Real-IP`,
+`CF-Connecting-IP`, `True-Client-IP`, ...). An unknown peer address is refused. This is for direct access to
+the server machine. It is *not* an authorisation scheme for deployments behind an authenticating reverse
+proxy: there every request arrives from loopback, so loopback alone proves nothing.
+`open`:: any client that reaches the server may create; allowed only with `KARAK2_DEPLOYMENT_MODE=trusted_lan`.
+
+`karak2-server` runs uvicorn with `proxy_headers=False`, so a client-supplied header cannot rewrite the peer
+address. Creation also requires application authentication when that is enabled; the two gates are independent.
+
+== Rooms
+
+* Multiplayer games receive a six-character code from a 32-symbol alphabet without `0 O 1 I`. Input is
+  normalised (case, spaces, hyphens). Hotseat games have no code and are never listed. There is no
+  network-wide discovery.
+* Room names are labels (default "<host>'s game"); they need not be unique and never identify a game.
+* A code is reserved for the whole lobby, including while the lobby is full. A full lobby leaves discovery but
+  keeps its code and reappears under it when a participant leaves. The code is released when the runtime
+  leaves `LOBBY` (start, fault, close) or is removed. Release is eager and lazy; a code held by a runtime that
+  has left the lobby counts as free.
+* Discovery lists code, room name, host display name, participant count and capacity. Nothing else.
+* `join` is refused with `room_not_found` for unknown, released and raced codes alike; the runtime enforces
+  the lobby condition, so a join racing a start or close either is admitted or is told the room is gone.
+* The registry lock is never held while a runtime method runs; runtimes never call the registry.
+
+== Note for the future frontend (out of scope here)
+
+A client must distinguish the latest revision it has *received* from the server from the revision it has
+actually *applied* to client-visible state. The revision in an unrelated response (for example a leave or
+close reply, or a join reply for another participant) must not make the client skip a state update it still
+needs: advance the "applied" revision only when the corresponding state was applied.
+
+== Configuration summary
+
+[cols="2,3"]
+|===
+|Setting |Meaning
+
+|`KARAK2_APP_AUTH` |`disabled` or `required`; mandatory, no default
+|`KARAK2_APP_AUTH_PROVIDER` |provider name; only with `required`
+|`KARAK2_GAME_CREATION` |`local_operator` (default) or `open` (trusted_lan only)
+|`KARAK2_ENGINE` |game module name; `placeholder` is the only one and is test scaffolding
+|===
+
+== Limitations
+
+* Process-local state; one worker; no persistence; no automatic cleanup of abandoned lobbies.
+* No application authentication provider exists yet, so `required` cannot be started.
+* Seat management, game start and gameplay commands cannot yet be reached over HTTP.
+* Lost participant tokens cannot be recovered (A14).
+* Behind a reverse proxy `local_operator` creation is effectively disabled by design.

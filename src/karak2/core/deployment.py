@@ -7,6 +7,8 @@ Precedence, lowest to highest::
     -> process environment variables (KARAK2_*)
     -> explicit overrides            (command-line options)
 
+``KARAK2_APP_AUTH`` has no default and must be set explicitly.
+
 Only ``KARAK2_*`` settings are interpreted. A configuration file may contain
 other keys (reserved for external integrations); they are syntax-checked and
 ignored here. Unknown ``KARAK2_*`` keys in a configuration file are an error so
@@ -41,6 +43,10 @@ KEY_WORKERS = "KARAK2_WORKERS"
 KEY_RELOAD = "KARAK2_RELOAD"
 KEY_ADVERTISED_ORIGIN = "KARAK2_ADVERTISED_ORIGIN"
 KEY_PUBLIC_BASE_PATH = "KARAK2_PUBLIC_BASE_PATH"
+KEY_APP_AUTH = "KARAK2_APP_AUTH"
+KEY_APP_AUTH_PROVIDER = "KARAK2_APP_AUTH_PROVIDER"
+KEY_GAME_CREATION = "KARAK2_GAME_CREATION"
+KEY_ENGINE = "KARAK2_ENGINE"
 
 SETTING_KEYS: tuple[str, ...] = (
     KEY_INSTANCE_NAME,
@@ -51,8 +57,13 @@ SETTING_KEYS: tuple[str, ...] = (
     KEY_RELOAD,
     KEY_ADVERTISED_ORIGIN,
     KEY_PUBLIC_BASE_PATH,
+    KEY_APP_AUTH,
+    KEY_APP_AUTH_PROVIDER,
+    KEY_GAME_CREATION,
+    KEY_ENGINE,
 )
 
+# KEY_APP_AUTH is deliberately absent: application authentication has no default.
 DEFAULTS: dict[str, str] = {
     KEY_INSTANCE_NAME: "karak2-local",
     KEY_DEPLOYMENT_MODE: "standalone_local",
@@ -62,9 +73,13 @@ DEFAULTS: dict[str, str] = {
     KEY_RELOAD: "false",
     KEY_ADVERTISED_ORIGIN: "",
     KEY_PUBLIC_BASE_PATH: "",
+    KEY_APP_AUTH_PROVIDER: "",
+    KEY_GAME_CREATION: "local_operator",
+    KEY_ENGINE: "placeholder",
 }
 
 _INSTANCE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _CONFIG_KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 _FALSE_VALUES = {"0", "false", "no", "off"}
@@ -85,6 +100,24 @@ class DeploymentMode(str, Enum):
     TRUSTED_LAN = "trusted_lan"
 
 
+class AppAuthMode(str, Enum):
+    """Application authentication. Independent of any game-level authentication or authority.
+
+    There is no default: the operator must choose, so that an absent or mistyped
+    setting can never silently leave the application open.
+    """
+
+    DISABLED = "disabled"
+    REQUIRED = "required"
+
+
+class GameCreationMode(str, Enum):
+    """Who may create games. The policy itself lives outside the runtime."""
+
+    LOCAL_OPERATOR = "local_operator"
+    OPEN = "open"
+
+
 @dataclass(frozen=True)
 class DeploymentConfig:
     instance_name: str
@@ -95,6 +128,10 @@ class DeploymentConfig:
     reload: bool
     advertised_origin: str | None
     public_base_path: str
+    app_auth: AppAuthMode
+    app_auth_provider: str | None
+    game_creation: GameCreationMode
+    engine_id: str
 
     @property
     def bind_url(self) -> str:
@@ -125,6 +162,10 @@ class DeploymentConfig:
             "reload": self.reload,
             "advertised_origin": self.advertised_origin,
             "public_base_path": self.public_base_path,
+            "app_auth": self.app_auth.value,
+            "app_auth_provider": self.app_auth_provider,
+            "game_creation": self.game_creation.value,
+            "engine_id": self.engine_id,
         }
 
 
@@ -210,6 +251,16 @@ def validate_deployment_config(config: DeploymentConfig) -> None:
             f"{KEY_HOST}={config.host} accepts non-local connections; this requires "
             f"{KEY_DEPLOYMENT_MODE}={DeploymentMode.TRUSTED_LAN.value}."
         )
+    if config.app_auth is AppAuthMode.DISABLED and config.app_auth_provider is not None:
+        raise ConfigError(
+            f"{KEY_APP_AUTH_PROVIDER} is set but {KEY_APP_AUTH}=disabled; "
+            "refusing a configuration that looks protected but is not."
+        )
+    if config.game_creation is GameCreationMode.OPEN and config.mode is not DeploymentMode.TRUSTED_LAN:
+        raise ConfigError(
+            f"{KEY_GAME_CREATION}=open is an explicit opt-in that requires "
+            f"{KEY_DEPLOYMENT_MODE}={DeploymentMode.TRUSTED_LAN.value}."
+        )
 
 
 def _build_config(values: Mapping[str, str]) -> DeploymentConfig:
@@ -222,7 +273,20 @@ def _build_config(values: Mapping[str, str]) -> DeploymentConfig:
         reload=_parse(KEY_RELOAD, values, _boolean),
         advertised_origin=_parse(KEY_ADVERTISED_ORIGIN, values, _optional_origin),
         public_base_path=_parse(KEY_PUBLIC_BASE_PATH, values, normalize_base_path),
+        app_auth=_parse_app_auth(values),
+        app_auth_provider=_parse(KEY_APP_AUTH_PROVIDER, values, _optional_identifier),
+        game_creation=_parse(KEY_GAME_CREATION, values, _game_creation),
+        engine_id=_parse(KEY_ENGINE, values, _identifier),
     )
+
+
+def _parse_app_auth(values: Mapping[str, str]) -> AppAuthMode:
+    accepted = ", ".join(mode.value for mode in AppAuthMode)
+    if KEY_APP_AUTH not in values:
+        raise ConfigError(
+            f"{KEY_APP_AUTH} must be set explicitly to one of: {accepted}. There is no default."
+        )
+    return _parse(KEY_APP_AUTH, values, _app_auth)
 
 
 def _parse(key: str, values: Mapping[str, str], parser):
@@ -251,6 +315,33 @@ def _deployment_mode(value: str) -> DeploymentMode:
     except ValueError:
         accepted = ", ".join(mode.value for mode in DeploymentMode)
         raise ValueError(f"must be one of: {accepted}.") from None
+
+
+def _app_auth(value: str) -> AppAuthMode:
+    try:
+        return AppAuthMode(value.strip().lower())
+    except ValueError:
+        accepted = ", ".join(mode.value for mode in AppAuthMode)
+        raise ValueError(f"must be one of: {accepted}.") from None
+
+
+def _game_creation(value: str) -> GameCreationMode:
+    try:
+        return GameCreationMode(value.strip().lower())
+    except ValueError:
+        accepted = ", ".join(mode.value for mode in GameCreationMode)
+        raise ValueError(f"must be one of: {accepted}.") from None
+
+
+def _identifier(value: str) -> str:
+    cleaned = value.strip()
+    if not _IDENTIFIER_RE.fullmatch(cleaned):
+        raise ValueError("must be 1-32 characters: lower-case letters, digits and '_', starting with a letter.")
+    return cleaned
+
+
+def _optional_identifier(value: str) -> str | None:
+    return _identifier(value) if value.strip() else None
 
 
 def _positive_int(value: str) -> int:

@@ -27,16 +27,27 @@ def validate_bind_host(value: str) -> str:
     return cleaned
 
 
+def is_loopback_address(value: str) -> bool:
+    """Return whether ``value`` is an IP *literal* on the loopback interface.
+
+    Strict: host names (including ``localhost``) are not accepted, so this is
+    safe for judging the address of a remote peer.
+    """
+
+    try:
+        address = ipaddress.ip_address(value.strip().strip("[]").split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped  # ::ffff:127.0.0.1 is not reported as loopback before Python 3.13
+    return address.is_loopback
+
+
 def is_loopback_host(host: str) -> bool:
     """Return whether a bind host only accepts connections from this machine."""
 
     cleaned = host.strip().strip("[]")
-    if cleaned.lower() == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(cleaned.split("%", 1)[0]).is_loopback
-    except ValueError:
-        return False
+    return cleaned.lower() == "localhost" or is_loopback_address(cleaned)
 
 
 def parse_port(value: str | int) -> int:

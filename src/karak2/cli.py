@@ -10,16 +10,19 @@ from pathlib import Path
 
 from karak2.core.deployment import (
     CONFIG_FILE_KEY,
+    KEY_APP_AUTH,
     KEY_HOST,
     KEY_INSTANCE_NAME,
     KEY_PORT,
     ConfigError,
     DeploymentConfig,
+    AppAuthMode,
     DeploymentMode,
     load_deployment_config,
     unrecognized_environment_keys,
 )
 from karak2.version import get_package_version
+from karak2.web.services import validate_deployment
 
 APP_FACTORY = "karak2.app:create_app"
 
@@ -36,6 +39,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--host", help="Override KARAK2_HOST for this process.")
     parser.add_argument("--port", type=int, help="Override KARAK2_PORT for this process.")
     parser.add_argument("--instance-name", help="Override KARAK2_INSTANCE_NAME (diagnostics label).")
+    parser.add_argument(
+        "--app-auth",
+        choices=[mode.value for mode in AppAuthMode],
+        help="Override KARAK2_APP_AUTH. There is no default: one of the two must be chosen explicitly.",
+    )
     parser.add_argument(
         "--check-config",
         action="store_true",
@@ -56,6 +64,8 @@ def _overrides(args: argparse.Namespace) -> dict[str, str]:
         overrides[KEY_PORT] = str(args.port)
     if args.instance_name:
         overrides[KEY_INSTANCE_NAME] = args.instance_name
+    if args.app_auth:
+        overrides[KEY_APP_AUTH] = args.app_auth
     return overrides
 
 
@@ -69,12 +79,17 @@ def _print_summary(config: DeploymentConfig) -> None:
     print(f"  reload   : {str(config.reload).lower()}", flush=True)
     print(f"  base path: {config.public_base_path or '/'}", flush=True)
     print(f"  advertise: {config.advertised_origin or '(not set)'}", flush=True)
+    print(f"  app auth : {config.app_auth.value}" + (f" ({config.app_auth_provider})" if config.app_auth_provider else ""), flush=True)
+    print(f"  creation : {config.game_creation.value}", flush=True)
+    print(f"  module   : {config.engine_id}", flush=True)
     print(f"  public   : {config.browser_url}/", flush=True)
     if config.public_base_path:
         print("  note     : the server itself serves at '/'; the base path is applied by a reverse proxy or mount", flush=True)
     print("  state    : process-local; games are lost on server restart", flush=True)
     if config.mode is DeploymentMode.TRUSTED_LAN:
         print("  warning  : trusted LAN mode; do not expose to the public internet", flush=True)
+    if config.app_auth is AppAuthMode.DISABLED and config.mode is DeploymentMode.TRUSTED_LAN:
+        print("  warning  : application authentication is disabled; any device that can reach this server may use it", flush=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -87,6 +102,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     overrides = _overrides(args)
     try:
         config = load_deployment_config(overrides=overrides)
+    except ConfigError as exc:
+        print(f"Karak 2 configuration error: {exc}", file=sys.stderr, flush=True)
+        return 2
+
+    try:
+        validate_deployment(config)
     except ConfigError as exc:
         print(f"Karak 2 configuration error: {exc}", file=sys.stderr, flush=True)
         return 2
@@ -113,5 +134,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         port=config.port,
         reload=config.reload,
         workers=config.workers,
+        # The game-creation policy must see the real TCP peer: never let a client-supplied
+        # forwarding header rewrite the peer address.
+        proxy_headers=False,
     )
     return 0

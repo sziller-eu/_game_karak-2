@@ -15,7 +15,8 @@ from karak2.core.network import (
 
 
 def load(**values: str):
-    return load_deployment_config(environ={}, overrides={f"KARAK2_{k.upper()}": v for k, v in values.items()})
+    overrides = {"KARAK2_APP_AUTH": "disabled", **{f"KARAK2_{k.upper()}": v for k, v in values.items()}}
+    return load_deployment_config(environ={}, overrides=overrides)
 
 
 def test_exactly_one_worker_is_allowed():
@@ -162,6 +163,7 @@ def test_safe_dict_lists_every_setting_and_no_extras():
 
     assert set(data) == {
         "instance_name", "mode", "host", "port", "workers", "reload", "advertised_origin", "public_base_path",
+        "app_auth", "app_auth_provider", "game_creation", "engine_id",
     }
 
 

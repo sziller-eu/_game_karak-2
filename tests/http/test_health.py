@@ -11,7 +11,7 @@ from karak2.core.deployment import load_deployment_config
 
 
 def make_client(**overrides: str) -> TestClient:
-    config = load_deployment_config(environ={}, overrides=overrides)
+    config = load_deployment_config(environ={}, overrides={"KARAK2_APP_AUTH": "disabled", **overrides})
     return TestClient(create_app(config))
 
 
@@ -25,7 +25,15 @@ def test_health_needs_no_credentials_and_exposes_nothing_sensitive():
 def test_only_documented_routes_exist():
     client = make_client()
 
-    assert sorted(client.app.openapi()["paths"]) == ["/api/health"]
+    assert sorted(client.app.openapi()["paths"]) == [
+        "/api/games",
+        "/api/games/join",
+        "/api/games/joinable",
+        "/api/games/{game_id}/close",
+        "/api/games/{game_id}/leave",
+        "/api/games/{game_id}/state",
+        "/api/health",
+    ]
 
 
 def test_interactive_docs_pages_are_disabled_to_avoid_cdn_assets():
@@ -43,8 +51,9 @@ def test_importing_the_module_creates_no_application():
 
 
 def test_each_application_instance_is_independent():
-    first = create_app(load_deployment_config(environ={}, overrides={"KARAK2_INSTANCE_NAME": "one"}))
-    second = create_app(load_deployment_config(environ={}, overrides={"KARAK2_INSTANCE_NAME": "two"}))
+    base = {"KARAK2_APP_AUTH": "disabled"}
+    first = create_app(load_deployment_config(environ={}, overrides={**base, "KARAK2_INSTANCE_NAME": "one"}))
+    second = create_app(load_deployment_config(environ={}, overrides={**base, "KARAK2_INSTANCE_NAME": "two"}))
 
     assert first is not second
     assert first.state.config.instance_name == "one"
@@ -53,5 +62,6 @@ def test_each_application_instance_is_independent():
 
 def test_factory_reads_the_process_environment_when_no_config_is_given(monkeypatch):
     monkeypatch.setenv("KARAK2_INSTANCE_NAME", "from-environment")
+    monkeypatch.setenv("KARAK2_APP_AUTH", "disabled")
 
     assert create_app().state.config.instance_name == "from-environment"

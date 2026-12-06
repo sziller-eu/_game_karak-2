@@ -11,7 +11,7 @@ from runtime_helpers import HOT, MULTI, HookedEngine, new_game, ready_game, star
 from karak2.runtime import InvalidCredential, ValidationFailed
 
 ENVELOPE_KEYS = {
-    "game_id", "revision", "lifecycle", "participation_mode", "engine_id", "self", "participants",
+    "game_id", "revision", "lifecycle", "participation_mode", "engine_id", "room", "self", "participants",
     "seats", "seat_limits", "permissions", "start_readiness", "fault", "game", "results",
 }
 PERMISSION_KEYS = {

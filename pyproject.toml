@@ -48,4 +48,5 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "packaging: builds or inspects distribution artefacts",
+    "no_app_auth: the test sets up KARAK2_APP_AUTH itself",
 ]

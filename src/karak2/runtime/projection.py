@@ -24,6 +24,7 @@ def build_projection(
     lifecycle: Lifecycle,
     participation_mode: str,
     engine_id: str,
+    room: Mapping[str, Any] | None,
     viewer: Participant,
     participants: Sequence[Participant],
     seats: Sequence[Seat],
@@ -70,6 +71,7 @@ def build_projection(
         "lifecycle": lifecycle.value,
         "participation_mode": participation_mode,
         "engine_id": engine_id,
+        "room": dict(room) if room is not None else None,
         "self": describe(viewer),
         "participants": [describe(p) for p in participants],
         "seats": [

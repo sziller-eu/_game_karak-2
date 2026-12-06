@@ -13,6 +13,14 @@ from karak2.core.deployment import CONFIG_FILE_KEY
 from karak2.version import get_package_version
 
 
+@pytest.fixture(autouse=True)
+def explicit_app_auth(request, monkeypatch):
+    """Application authentication has no default; tests not about it choose ``disabled``."""
+
+    if "no_app_auth" not in request.keywords:
+        monkeypatch.setenv("KARAK2_APP_AUTH", "disabled")
+
+
 def test_check_config_prints_summary_and_exits_zero(capsys):
     assert main(["--check-config"]) == 0
 
@@ -73,7 +81,7 @@ def test_unrecognized_environment_setting_warns_but_continues(monkeypatch, capsy
 def test_module_entry_point_runs_from_an_unrelated_directory(tmp_path):
     env = {key: value for key, value in os.environ.items() if not key.startswith("KARAK2_")}
     result = subprocess.run(
-        [sys.executable, "-m", "karak2", "--check-config"],
+        [sys.executable, "-m", "karak2", "--check-config", "--app-auth", "disabled"],
         cwd=tmp_path,
         env=env,
         text=True,

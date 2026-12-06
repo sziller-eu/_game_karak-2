@@ -27,8 +27,8 @@ run with. Without it, `pip install -e ".[dev]"` uses the ranges in
 ## Run
 
 ```bash
-karak2-server --check-config        # validate configuration, start nothing
-karak2-server                       # http://127.0.0.1:8002/
+karak2-server --check-config --app-auth disabled   # validate configuration, start nothing
+karak2-server --app-auth disabled                  # http://127.0.0.1:8002/
 karak2-server --config path/to/instance.env --port 8010
 curl http://127.0.0.1:8002/api/health
 ```
@@ -36,6 +36,10 @@ curl http://127.0.0.1:8002/api/health
 Settings come from (lowest to highest): built-in defaults, a configuration file,
 `KARAK2_*` environment variables, command-line options. See
 `config/karak2.example.env` and `config/profiles/`.
+
+`KARAK2_APP_AUTH` (`disabled` or `required`) has **no default**: the server
+refuses to start until one is chosen. `required` needs an authentication
+provider, none of which ships yet.
 
 ## Test
 
@@ -48,7 +52,10 @@ pytest
 ```
 src/karak2/       importable package (the only top-level module installed)
   core/           configuration and network policy (no game knowledge)
-  routers/        HTTP routers
+  routers/        HTTP routers (ops, games)
+  web/            HTTP adapter: error envelope, dependencies, schemas, service wiring
+  auth.py         application authentication abstraction
+  policy.py       game-creation policy
   app.py          application factory (no import-time application)
   cli.py          karak2-server
   runtime/        game-neutral runtime and session management (pure Python)
@@ -63,6 +70,7 @@ tests/            deployment/, http/, packaging/, runtime/
 
 - `docs/foundation.adoc`: what Stage 01B-0 established, decisions and test matrix.
 - `docs/runtime-foundation.adoc`: Stage 01B-1 runtime design, lifecycle, boundary, assumptions.
+- `docs/session-api.adoc`: Stage 01B-2 HTTP session API, authentication, creation policy, rooms, error mapping.
 - `docs/karak1-reference-findings.adoc`: issues observed in the Karak 1 reference.
 
 ## Licence

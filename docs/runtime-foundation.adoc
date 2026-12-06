@@ -62,7 +62,7 @@ exactly once. Any other exception faults the runtime (one increment) and propaga
 runtime from inside an operation raises `ReentrantMutation` instead of deadlocking. Operations validate
 completely before changing state; there is no rollback.
 
-== Errors and their intended HTTP meaning [proposal for Stage 01B-2]
+== Errors and their HTTP meaning (implemented in Stage 01B-2, see `session-api.adoc`)
 
 [cols="2,1,3"]
 |===
@@ -77,30 +77,33 @@ completely before changing state; there is no rollback.
 |`RevisionRequired` |428 |
 |===
 
-== Assumptions to confirm (not yet established decisions)
+== Accepted assumptions
 
-[cols="1,5"]
+All of A1 to A18 were reviewed and accepted by the project owner before Stage 01B-2, with the qualifications
+below. A11 is superseded: room codes and discovery were implemented in Stage 01B-2 (`session-api.adoc`).
+
+[cols="1,4,3"]
 |===
-|# |Assumption
+|# |Assumption |Status and qualification
 
-|A1 |Aborting moves `IN_GAME` to `RESULTS` with outcome `aborted` and no engine results; an active game cannot be closed without aborting first.
-|A2 |`close` is allowed from `LOBBY`, `RESULTS` and `FAULTED` only, and is host-only.
-|A3 |Participants may leave only in `LOBBY` (D5 names only the lobby); none can leave results or a running game.
-|A4 |Joining is possible only in `LOBBY` and never in Hotseat; the participant count is capped by the engine's maximum seat count.
-|A5 |Only the host assigns, unassigns and reassigns seats; reassignment must be explicit; Hotseat seats belong to the host automatically; seats are frozen at start.
-|A6 |Start readiness: engine minimum seats, every seat owned, every participant (host included) owns at least one seat, plus engine-specific blockers.
-|A7 |Only `CommandRejected` is an engine rule rejection. Any other exception from an engine, including `ValueError` from `apply`, is a defect and faults the runtime permanently. A faulted runtime is not recoverable; the host can only close it.
-|A8 |A fault increments the revision, so clients polling by revision notice it. Fault information deliberately omits the exception text.
-|A9 |The check order in the previous section, in particular revision conflict is reported before authority denial and lifecycle conflict before revision conflict.
-|A10 |The placeholder engine's seat limits (2 to 8) are scaffolding values, not a rule.
-|A11 |Room codes and joinable-game discovery are not implemented; they are a join-by-HTTP concern for Stage 01B-2.
-|A12 |`AllowedActors` combines its criteria as a union (owner of a listed seat, or host when `host_only`, or anyone).
-|A13 |Display names are trimmed, 1 to 64 characters, free of control characters and unique per game under Unicode normalisation and case folding.
-|A14 |One credential per participant; issuing again replaces it. Recovery of a lost token is deferred.
-|A15 |The 01A-V engine proposal was reduced: no engine configuration, `seat_defaults` or seat attributes yet (they belong to the lobby-configuration stage). `ViewerContext` was added so engines can hide information per viewer.
-|A16 |`GameRuntime.project(access, since_revision)` returns `None` when nothing changed and the full state when the client is ahead of the server.
-|A17 |Credentials are looked up by SHA-256 digest in a dictionary rather than compared one by one; tokens have 256 bits of entropy.
-|A18 |Assigning a seat to its current owner is rejected (no vacuous revision increments).
+|A1 |Aborting moves `IN_GAME` to `RESULTS` with outcome `aborted` and no engine results; an active game cannot be closed without aborting first. |Accepted. Aborted stays distinguishable from completed.
+|A2 |`close` is allowed from `LOBBY`, `RESULTS` and `FAULTED` only, and is host-only. |Accepted.
+|A3 |Participants may leave only in `LOBBY`; none can leave results or a running game. |Accepted. Disconnection is a different concept from leaving and is not modelled.
+|A4 |Joining is possible only in `LOBBY` and never in Hotseat; the participant count is capped by the engine's maximum seat count. |Accepted.
+|A5 |Only the host assigns, unassigns and reassigns seats; reassignment must be explicit; Hotseat seats belong to the host automatically; seats are frozen at start. |Accepted.
+|A6 |Start readiness: engine minimum seats, every seat owned, every participant (host included) owns at least one seat, plus engine-specific blockers. |Accepted *as an initial readiness policy, not a fundamental invariant*. Future spectators or non-playing hosts are possible, so the rule lives in one place (`GameRuntime._start_blockers`) and nothing else may assume "participant implies seat owner".
+|A7 |Only `CommandRejected` is an engine rule rejection. Any other exception from an engine is a defect and faults the runtime permanently; the host can only close it. |Accepted. A rejection leaves state unchanged.
+|A8 |A fault increments the revision. Fault information omits the exception text. |Accepted. Errors never disclose information to unauthorised callers.
+|A9 |Check order: credential, closed/faulted, lifecycle, revision, authority, operation, invariants. |Accepted.
+|A10 |The placeholder engine's seat limits (2 to 8) are scaffolding values. |Accepted *as scaffolding*: they are neither application-wide limits nor gameplay rules. Capacity shown by discovery comes from the engine, never from a constant in the HTTP layer.
+|A11 |Room codes and discovery not implemented. |*Superseded* by Stage 01B-2.
+|A12 |`AllowedActors` combines its criteria as a union. |Accepted. A future conjunctive authorisation (for example "host and seat owner") must remain expressible; the union is a property of this one type, not of the authorisation model.
+|A13 |Display names: trimmed, 1 to 64 characters, no control characters, unique per game under Unicode normalisation and case folding. |Accepted. Duplicate-name errors do not echo the name.
+|A14 |One credential per participant; issuing again replaces it. |Accepted. *Recovery of a lost credential is deferred* and must not be improvised.
+|A15 |The 01A-V engine proposal was reduced; `ViewerContext` was added. |Accepted.
+|A16 |`project(access, since_revision)` returns `None` when nothing changed and the full state when the client is ahead. |Accepted.
+|A17 |Credentials are looked up by SHA-256 digest; tokens carry 256 bits of entropy. |Accepted.
+|A18 |Assigning a seat to its current owner is rejected. |Accepted.
 |===
 
 == Limitations
@@ -109,12 +112,15 @@ completely before changing state; there is no rollback.
 * No time-based expiry: a never-closed lobby lives until restart (automatic cleanup is deferred).
 * The runtime serialises each game with one lock; the engine runs under it, so a slow engine blocks that game's readers.
 * Hidden information is the engine's responsibility; the runtime only passes the viewer's identity.
-* No HTTP, so none of the status mapping above is exercised yet.
 * Not verified: behaviour under a free-threaded Python build.
 
-== Readiness for Stage 01B-2 (HTTP session layer)
+== Stage 01B-2 additions to the runtime
 
-Ready: every operation 01B-2 needs exists with typed errors, revision handling and projections.
-Decisions needed before or during 01B-2: D3 (application authentication), room-code design, header names
-(proposed `X-Karak2-Participant-Token`, `X-Karak2-Expected-Revision`), error body shape and whether game
-creation is local-only outside a future central mode.
+Only small, game-neutral additions were made (the runtime still imports nothing from HTTP, configuration
+or authentication):
+
+* `room_name` and `room_code` labels (Multiplayer only; Hotseat refuses them with `room_not_applicable`).
+* `GameRuntime.room_status()` for discovery, and a `room` entry in the projection (`{"name", "code"}`; the
+  code is `null` once the runtime has left `LOBBY`).
+* `CREATION_REVISION` (0), the revision reported by a create response.
+* A room-code directory in `RuntimeRegistry` (`runtime/rooms.py`, `runtime/registry.py`).

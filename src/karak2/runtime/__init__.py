@@ -16,8 +16,10 @@ from karak2.runtime.errors import (
     ValidationFailed,
 )
 from karak2.runtime.lifecycle import TRANSITIONS, Lifecycle
-from karak2.runtime.registry import RuntimeRegistry
+from karak2.runtime.registry import RoomListing, RuntimeRegistry
+from karak2.runtime.rooms import normalize_room_code
 from karak2.runtime.runtime import (
+    CREATION_REVISION,
     Admission,
     CommandResult,
     GameOutcome,
@@ -25,10 +27,12 @@ from karak2.runtime.runtime import (
     Mutation,
     OutcomeReason,
     ParticipationMode,
+    RoomStatus,
     RuntimeAccess,
 )
 
 __all__ = [
+    "CREATION_REVISION",
     "Admission",
     "AuthorizationDenied",
     "CommandResult",
@@ -45,6 +49,8 @@ __all__ = [
     "OutcomeReason",
     "ParticipationMode",
     "ReentrantMutation",
+    "RoomListing",
+    "RoomStatus",
     "RevisionConflict",
     "RevisionRequired",
     "RuntimeAccess",
@@ -53,4 +59,5 @@ __all__ = [
     "RuntimeRegistry",
     "TRANSITIONS",
     "ValidationFailed",
+    "normalize_room_code",
 ]

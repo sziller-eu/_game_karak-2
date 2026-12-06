@@ -14,8 +14,11 @@ from karak2.core.deployment import (
 )
 
 
+BASE = {"KARAK2_APP_AUTH": "disabled"}  # application authentication has no default
+
+
 def test_defaults_are_safe_and_local():
-    config = load_deployment_config(environ={})
+    config = load_deployment_config(environ=BASE)
 
     assert config.mode is DeploymentMode.STANDALONE_LOCAL
     assert config.host == "127.0.0.1"
@@ -25,13 +28,15 @@ def test_defaults_are_safe_and_local():
     assert config.advertised_origin is None
     assert config.public_base_path == ""
     assert config.instance_name == "karak2-local"
+    assert config.game_creation.value == "local_operator"
+    assert config.engine_id == "placeholder" and config.app_auth_provider is None
 
 
 def test_precedence_defaults_file_environment_overrides(write_config):
     path = write_config(
         "KARAK2_PORT=9001\nKARAK2_INSTANCE_NAME=from-file\nKARAK2_PUBLIC_BASE_PATH=/from-file\n"
     )
-    environ = {CONFIG_FILE_KEY: str(path), "KARAK2_PORT": "9002", "KARAK2_INSTANCE_NAME": "from-env"}
+    environ = {**BASE, CONFIG_FILE_KEY: str(path), "KARAK2_PORT": "9002", "KARAK2_INSTANCE_NAME": "from-env"}
     overrides = {"KARAK2_PORT": "9003"}
 
     config = load_deployment_config(environ=environ, overrides=overrides)
@@ -47,7 +52,7 @@ def test_config_file_selected_by_override_beats_environment_selection(write_conf
     cli_file = write_config("KARAK2_PORT=9005\n", "cli.env")
 
     config = load_deployment_config(
-        environ={CONFIG_FILE_KEY: str(env_file)},
+        environ={**BASE, CONFIG_FILE_KEY: str(env_file)},
         overrides={CONFIG_FILE_KEY: str(cli_file)},
     )
 
@@ -93,23 +98,23 @@ def test_malformed_or_unknown_file_content_fails_clearly(write_config, text, fra
 
 def test_missing_config_file_fails_clearly(tmp_path):
     with pytest.raises(ConfigError, match="does not exist"):
-        load_deployment_config(environ={CONFIG_FILE_KEY: str(tmp_path / "absent.env")})
+        load_deployment_config(environ={**BASE, CONFIG_FILE_KEY: str(tmp_path / "absent.env")})
 
 
 def test_errors_name_the_offending_setting(write_config):
     path = write_config("KARAK2_PORT=not-a-number\n")
 
     with pytest.raises(ConfigError, match="KARAK2_PORT"):
-        load_deployment_config(environ={CONFIG_FILE_KEY: str(path)})
+        load_deployment_config(environ={**BASE, CONFIG_FILE_KEY: str(path)})
 
 
 def test_unknown_override_is_rejected():
     with pytest.raises(ConfigError, match="Unknown override"):
-        load_deployment_config(environ={}, overrides={"KARAK2_NOPE": "1"})
+        load_deployment_config(environ=BASE, overrides={"KARAK2_NOPE": "1"})
 
 
 def test_unrecognized_environment_names_are_reported_not_fatal():
-    environ = {"KARAK2_PORT": "9000", "KARAK2_PROT": "9001", "UNRELATED": "x"}
+    environ = {**BASE, "KARAK2_PORT": "9000", "KARAK2_PROT": "9001", "UNRELATED": "x"}
 
     assert unrecognized_environment_keys(environ) == ["KARAK2_PROT"]
     assert load_deployment_config(environ=environ).port == 9000
@@ -117,6 +122,7 @@ def test_unrecognized_environment_names_are_reported_not_fatal():
 
 def test_process_environment_is_used_when_no_mapping_is_given(monkeypatch):
     monkeypatch.setenv("KARAK2_PORT", "9123")
+    monkeypatch.setenv("KARAK2_APP_AUTH", "disabled")
 
     assert load_deployment_config().port == 9123
 

@@ -95,7 +95,7 @@ def test_extracted_wheel_runs_outside_the_source_tree(wheel, tmp_path):
         f"sys.path.insert(0, {str(site)!r})\n"
         "import karak2, karak2.cli\n"
         "print('LOCATION', karak2.__file__)\n"
-        "raise SystemExit(karak2.cli.main(['--check-config']))\n",
+        "raise SystemExit(karak2.cli.main(['--check-config', '--app-auth', 'disabled']))\n",
         encoding="utf-8",
     )
     work = tmp_path / "elsewhere"

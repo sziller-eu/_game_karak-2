@@ -58,9 +58,13 @@ from karak2.runtime.identity import (
 from karak2.runtime.lifecycle import Lifecycle, require_transition
 from karak2.runtime.participants import Participant, ParticipantRoster
 from karak2.runtime.projection import build_projection
+from karak2.runtime.rooms import default_room_name, is_valid_room_code
 from karak2.runtime.seats import Seat, SeatTable
 
 _log = logging.getLogger("karak2.runtime")
+
+#: The revision of a runtime that has just been created.
+CREATION_REVISION = 0
 
 T = TypeVar("T")
 
@@ -126,6 +130,21 @@ class GameOutcome:
 
 
 @dataclass(frozen=True)
+class RoomStatus:
+    """Public facts about a Multiplayer room, for discovery. Contains nothing private.
+
+    ``accepting`` is true while the lobby is open and not full. A full lobby is
+    not accepting but is still a lobby (its room code stays reserved).
+    """
+
+    accepting: bool
+    room_name: str
+    host_display_name: str
+    participant_count: int
+    capacity: int
+
+
+@dataclass(frozen=True)
 class FaultInfo:
     """Deliberately free of the exception's text, which could contain secrets."""
 
@@ -152,12 +171,16 @@ class GameRuntime:
         game_id: str,
         participation_mode: ParticipationMode,
         engine: GameEngine,
+        room_name: str | None = None,
+        room_code: str | None = None,
     ) -> None:
         self._game_id = game_id
         self._mode = participation_mode
         self._engine = engine
+        self._room_name = room_name
+        self._room_code = room_code
         self._lifecycle = Lifecycle.LOBBY
-        self._revision = 0
+        self._revision = CREATION_REVISION
         self._roster = ParticipantRoster()
         self._seats = SeatTable()
         self._credentials = CredentialStore()
@@ -176,12 +199,36 @@ class GameRuntime:
         host_display_name: str,
         engine: GameEngine,
         game_id: str | None = None,
+        room_name: str | None = None,
+        room_code: str | None = None,
     ) -> tuple[GameRuntime, Admission]:
-        """Create a runtime in LOBBY with its host. Revision starts at 0."""
+        """Create a runtime in LOBBY with its host. Revision starts at ``CREATION_REVISION``.
+
+        Room labels exist for Multiplayer only. A Multiplayer room name defaults
+        to ``<host>'s game``; names need not be unique. A room code is supplied
+        by whoever allocates codes (the registry) and is only a label here.
+        """
 
         mode = ParticipationMode(participation_mode)
         name = clean_display_name(host_display_name, what="host name")
-        runtime = cls(game_id=game_id or new_game_id(), participation_mode=mode, engine=engine)
+        if mode is ParticipationMode.HOTSEAT:
+            if room_name is not None or room_code is not None:
+                raise ValidationFailed(
+                    "Room names and codes apply to multiplayer games only.", code="room_not_applicable"
+                )
+        else:
+            room_name = (
+                clean_display_name(room_name, what="room name") if room_name is not None else default_room_name(name)
+            )
+            if room_code is not None and not is_valid_room_code(room_code):
+                raise ValidationFailed("The room code is not well formed.", code="invalid_room_code")
+        runtime = cls(
+            game_id=game_id or new_game_id(),
+            participation_mode=mode,
+            engine=engine,
+            room_name=room_name,
+            room_code=room_code,
+        )
         host = Participant(new_participant_id(), name, is_host=True)
         runtime._roster.add(host)
         token = runtime._credentials.issue(host.participant_id)
@@ -209,6 +256,33 @@ class GameRuntime:
     @property
     def engine_id(self) -> str:
         return self._engine.engine_id
+
+    @property
+    def room_name(self) -> str | None:
+        return self._room_name
+
+    @property
+    def room_code(self) -> str | None:
+        """The code this room was created with. Only meaningful while the lifecycle is LOBBY."""
+
+        return self._room_code
+
+    def room_status(self) -> RoomStatus | None:
+        """Public discovery facts, or ``None`` for a Hotseat game. Takes no credential."""
+
+        if self._mode is not ParticipationMode.MULTIPLAYER:
+            return None
+        with self._held():
+            host = self._roster.host()
+            capacity = self._engine.seat_limits()[1]
+            accepting = self._lifecycle is Lifecycle.LOBBY and len(self._roster) < capacity
+            return RoomStatus(
+                accepting=accepting,
+                room_name=self._room_name or "",
+                host_display_name=host.display_name if host else "",
+                participant_count=len(self._roster),
+                capacity=capacity,
+            )
 
     def __repr__(self) -> str:
         return f"GameRuntime(game_id={self._game_id!r}, lifecycle={self._lifecycle.value!r}, revision={self._revision})"
@@ -574,6 +648,7 @@ class GameRuntime:
                 lifecycle=self._lifecycle,
                 participation_mode=self._mode.value,
                 engine_id=self._engine.engine_id,
+                room=self._room_view(),
                 viewer=viewer,
                 participants=self._roster.all(),
                 seats=self._seats.seats(),
@@ -585,12 +660,21 @@ class GameRuntime:
                 project_game=self._engine.project,
             )
 
+    def _room_view(self) -> dict[str, Any] | None:
+        if self._mode is not ParticipationMode.MULTIPLAYER:
+            return None
+        in_lobby = self._lifecycle is Lifecycle.LOBBY
+        return {"name": self._room_name, "code": self._room_code if in_lobby else None}
+
     # -- readiness -------------------------------------------------------------
 
     def _seat_specs(self) -> list[SeatSpec]:
         return [SeatSpec(seat.player_id, seat.display_name) for seat in self._seats.seats()]
 
     def _start_blockers(self) -> list[Blocker]:
+        # Initial readiness POLICY, not a runtime invariant: nothing else in the runtime assumes that
+        # every participant owns a seat, so non-playing hosts and spectators remain possible later
+        # by changing only these rules (and adding a participant role).
         blockers: list[Blocker] = []
         minimum, _maximum = self._engine.seat_limits()
         if len(self._seats) < minimum:

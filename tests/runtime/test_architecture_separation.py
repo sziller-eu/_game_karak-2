@@ -83,13 +83,36 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in names if n.startswith("karak2")} == {"karak2.engine"}
 
 
-@pytest.mark.parametrize(
-    "path",
-    [*modules("core"), *modules("routers"), PACKAGE / "app.py", PACKAGE / "cli.py", PACKAGE / "version.py"],
-    ids=lambda p: p.name,
-)
+INFRASTRUCTURE = [
+    *modules("core"),
+    PACKAGE / "auth.py",
+    PACKAGE / "policy.py",
+    PACKAGE / "app.py",
+    PACKAGE / "cli.py",
+    PACKAGE / "version.py",
+    PACKAGE / "routers" / "ops.py",
+]
+
+
+@pytest.mark.parametrize("path", INFRASTRUCTURE, ids=lambda p: p.name)
 def test_application_infrastructure_knows_nothing_of_runtime_or_engines(path):
+    """Application authentication, creation policy, configuration and the app shell stay independent of games."""
+
     assert starts_with_any(imports_of(path), ("karak2.runtime", "karak2.engine", "karak2.engines")) == []
+
+
+@pytest.mark.parametrize("path", [*modules("web"), PACKAGE / "routers" / "games.py"], ids=lambda p: p.name)
+def test_the_http_adapter_may_use_the_runtime_but_never_reaches_into_engine_modules(path):
+    """The adapter selects an engine by name through the factory table; it never imports one directly."""
+
+    assert starts_with_any(imports_of(path), ("karak2.engines.placeholder",)) == []
+
+
+@pytest.mark.parametrize("path", modules("runtime"), ids=lambda p: p.name)
+def test_the_runtime_knows_nothing_of_http_deployment_or_authentication(path):
+    names = imports_of(path)
+
+    assert starts_with_any(names, ("karak2.web", "karak2.routers", "karak2.auth", "karak2.policy", "karak2.core", "karak2.app")) == []
 
 
 def test_the_placeholder_satisfies_the_engine_contract():

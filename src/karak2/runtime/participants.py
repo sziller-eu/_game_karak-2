@@ -25,10 +25,7 @@ class ParticipantRoster:
     def add(self, participant: Participant) -> None:
         key = name_key(participant.display_name)
         if key in self._names:
-            raise Conflict(
-                f"The display name {participant.display_name!r} is already used in this game.",
-                code="duplicate_display_name",
-            )
+            raise Conflict("That display name is already used in this game.", code="duplicate_display_name")
         if participant.is_host and self.host() is not None:
             raise Conflict("This game already has a host.", code="host_exists")
         self._participants[participant.participant_id] = participant
