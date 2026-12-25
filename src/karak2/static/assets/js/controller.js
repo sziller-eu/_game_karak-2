@@ -8,6 +8,9 @@ import { describeError, SESSION_LOST_TEXT } from "./messages.js";
 export const NAME_MAX_LENGTH = 64;
 export const ROOM_CODE_LENGTH = 6;
 
+// Other 403 answers (for example host_only) say nothing about the credential itself.
+const LOST_CREDENTIAL = new Set(["missing_credential", "invalid_credential"]);
+
 // Control characters are refused by the server too.
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
@@ -61,7 +64,75 @@ export function createController({ api, store, sessions, poller }) {
     }
   }
 
-  return {
+  /**
+   * One change to the followed game, made against the applied revision. The reply's revision is
+   * only *received*: what is shown changes when the poller applies the next projection.
+   */
+  async function mutate(send) {
+    const { session, game, pending } = store.getState();
+    // Not while a change is in flight, or while a newer state is known than the one shown.
+    if (!session || pending || game.appliedRevision === null || store.needsRefresh()) {
+      return false;
+    }
+    const current = () => store.getState().session?.gameId === session.gameId;
+    store.setPending(true);
+    store.setNotice(null);
+    try {
+      const reply = await send({ gameId: session.gameId, token: session.token, revision: game.appliedRevision });
+      if (!current()) {
+        return false;
+      }
+      store.observeRevision(reply.revision);
+      return true;
+    } catch (error) {
+      if (!current()) {
+        return false;
+      }
+      if (error instanceof ApiError && LOST_CREDENTIAL.has(error.code)) {
+        controller.handleSessionLost();
+        return false;
+      }
+      if (error instanceof ApiError && error.currentRevision !== null) {
+        store.observeRevision(error.currentRevision);
+      }
+      fail(error);
+      return false;
+    } finally {
+      store.setPending(false);
+      // Success or not, ask the server what is true now.
+      poller.kick();
+    }
+  }
+
+  const controller = {
+    /** An empty name leaves the naming to the server. */
+    addPlayer(rawName) {
+      const displayName = String(rawName ?? "").trim();
+      return mutate((target) => api.addSeat({ ...target, displayName }));
+    },
+
+    removePlayer(playerId) {
+      return mutate((target) => api.removeSeat({ ...target, playerId }));
+    },
+
+    /** Give a seat to ``participantId``, or free it when that is empty. */
+    setSeatOwner(playerId, participantId) {
+      const seat = store.getState().game.state?.seats.find((s) => s.player_id === playerId);
+      if (!seat) {
+        return Promise.resolve(false);
+      }
+      if (!participantId) {
+        return mutate((target) => api.unassignSeat({ ...target, playerId }));
+      }
+      // Choosing another owner for an owned seat is the explicit reassignment the server asks for.
+      const reassign = seat.owner_participant_id !== null;
+      return mutate((target) => api.assignSeat({ ...target, playerId, participantId, reassign }));
+    },
+
+    startGame() {
+      return mutate((target) => api.startGame(target));
+    },
+
     /** Refresh what the server allows and the open rooms. False when the server was unreachable. */
     async refresh() {
       const [capabilities, rooms] = await Promise.allSettled([api.capabilities(), api.joinableRooms()]);
@@ -151,4 +222,5 @@ export function createController({ api, store, sessions, poller }) {
       return sessions.loadName();
     },
   };
+  return controller;
 }

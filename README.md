@@ -2,10 +2,10 @@
 
 Open-source digital implementation of Karak 2 (`_game_karak-2`).
 
-**Status: Stage 01C-1 (browser application foundation), pre-alpha.** The repository contains application
+**Status: Stage 01C-2 in progress (minimum Lobby), pre-alpha.** The repository contains application
 infrastructure, a game-neutral runtime with a placeholder engine and the HTTP session and
-lifecycle API, and a browser application whose Bootstrap phase is complete. Lobby, Game and
-Results are placeholders and there is no gameplay yet. Reference implementation for the
+lifecycle API, and a browser application leading from Bootstrap through a minimal Lobby to a
+Game Room with a hexagonal test board. There is no gameplay yet. Reference implementation for the
 architecture: `_game_karak-1` at commit `7f3338a` (read-only). Details and limits:
 [as-built overview](docs/70-state/as-built.adoc).
 
@@ -89,7 +89,7 @@ tests/            deployment/, frontend/, http/, packaging/, runtime/
 
 - `docs/foundation.adoc`: what Stage 01B-0 established, decisions and test matrix.
 - `docs/runtime-foundation.adoc`: Stage 01B-1 runtime design, lifecycle, boundary, assumptions.
-- `docs/frontend.adoc`: Stage 01C-1 browser application, revision rules, credentials, testing.
+- `docs/frontend.adoc`: browser application: Lobby, Game Room, revision rules, credentials, testing.
 - `docs/session-api.adoc`: Stage 01B-2 HTTP session API, authentication, creation policy, rooms, error mapping.
 - `docs/karak1-reference-findings.adoc`: issues observed in the Karak 1 reference.
 

@@ -13,6 +13,7 @@ import { createStore } from "./store.js";
 import { createBootstrapView } from "./views/bootstrap.js";
 import { h } from "./views/dom.js";
 import { createGameView } from "./views/game.js";
+import { createLobbyView } from "./views/lobby.js";
 import { PLACEHOLDERS, createPlaceholderView } from "./views/placeholder.js";
 
 const STATUS_TEXT = {
@@ -56,6 +57,9 @@ root.replaceChildren(h("header", { class: "app-header" }, h("h1", {}, "Karak 2")
 function createView(key) {
   if (key === VIEW.BOOTSTRAP) {
     return createBootstrapView({ controller, store });
+  }
+  if (key === VIEW.LOBBY) {
+    return createLobbyView({ controller });
   }
   if (key === VIEW.GAME) {
     return createGameView({ controller });

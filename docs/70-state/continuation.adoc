@@ -10,8 +10,8 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 == Immediate continuation
 
 . Review and merge Stage 01C-1 (https://github.com/sziller-eu/_game_karak-2/issues/3[issue 3]).
-. The hexagonal board prototype (https://github.com/sziller-eu/_game_karak-2/issues/5[issue 5]), now the immediate priority.
-. Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: 01C-2 Lobby, 01C-3 Game, 01C-4 Results.
+. The hexagonal board prototype (https://github.com/sziller-eu/_game_karak-2/issues/5[issue 5]), then the minimum Lobby (https://github.com/sziller-eu/_game_karak-2/issues/6[issue 6]); the immediate priority.
+. Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of 01C-2 Lobby, 01C-3 Game, 01C-4 Results.
 
 == Owner and administrator actions
 

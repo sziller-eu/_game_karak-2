@@ -1,4 +1,4 @@
-= Karak 2 — Browser Application (Stage 01C-1)
+= Karak 2 — Browser Application
 :toc:
 
 == What exists
@@ -7,9 +7,9 @@ A single-page browser application in native HTML, CSS and JavaScript modules, se
 itself. Installing the package, starting the server and opening its URL is all that is needed: no separate
 frontend server, no compilation or bundling, no external service, no Node.js at run time.
 
-Stage 01C-1 delivers the foundation and *Phase 1 (Bootstrap)*. Lobby, Game, Results and "faulted" are
-placeholder views that already take part in lifecycle-driven navigation; their interactive content arrives in
-later stages. There is no gameplay, no board and no graphics.
+Stage 01C-1 delivered the foundation and *Phase 1 (Bootstrap)*. The hexagonal board prototype added the Game
+Room with a local test board, and the minimum Lobby of Stage 01C-2 connects the two. Results and "faulted" are
+placeholder views. There is no gameplay, and the server has no board.
 
 == Running it
 
@@ -52,7 +52,9 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 |`assets/js/session.js` |Tab-scoped credentials.
 |`assets/js/messages.js` |Human wording for server error codes.
 |`assets/js/views/bootstrap.js` |Phase 1.
-|`assets/js/views/placeholder.js` |Lobby, Results, faulted, restoring.
+|`assets/js/views/lobby.js` |The Lobby: players, seat ownership, readiness, start.
+|`assets/js/lobby-model.js` |What the Lobby shows and enables, from the snapshot.
+|`assets/js/views/placeholder.js` |Results, faulted, restoring.
 |`assets/js/views/game.js` |The in-game view: the Game Room fed from the state projection.
 |`assets/js/views/game-room.js` |Game Room layout: board, players, game information, placeholder turn controls.
 |`assets/js/views/board.js` |Board viewport: SVG drawing, input, selection.
@@ -67,6 +69,19 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 
 Data flow: `server -> api -> poller -> store -> render -> view`, and `view -> controller -> api/store/poller`.
 Views never touch the network or storage. Logic modules never touch the DOM, which is why Node can test them.
+
+== Lobby
+
+Stage 01C-2, the minimum needed to get from Bootstrap to the Game Room. Hotseat and Multiplayer use one view.
+
+* It shows mode, room and code, the seats, and in Multiplayer the connected participants.
+* The host adds and removes players and, in Multiplayer, assigns or frees seats. Start Game is enabled by
+`permissions.can_start`; the blockers shown are the server's own messages from `start_readiness`.
+* Every change sends the *applied* revision. The reply's revision is only *received*, and the poller is kicked;
+controls stay disabled while a change is in flight or a newer revision is known than the one shown.
+* A `revision_conflict` is explained and the current state loaded; nothing is retried automatically. Only
+`missing_credential` and `invalid_credential` end the tab's session; a refusal such as `host_only` does not.
+* When the projection says `in_game`, lifecycle-driven navigation mounts the Game Room.
 
 == Game Room and test board
 
@@ -150,7 +165,7 @@ scan the packaged files for any external host. Text from the server is only ever
 |===
 |What |How
 
-|Frontend logic (94 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
+|Frontend logic (102 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
 `pytest` runs the same suite when Node is on `PATH` or `NODE_BINARY` points to it, and skips it otherwise.
 Node is a development tool only and is never needed to run Karak 2.
 |Serving, headers, packaging |`tests/http/test_frontend_serving.py`; the wheel test serves the application from an
@@ -167,8 +182,10 @@ navigation and messages; all detected).
 
 == Limitations
 
-* Lobby and Results are placeholders. The Game Room shows a local test board; its turn controls are not connected, and the server has no board.
-* Without a Lobby, a real game cannot be started from the browser, so the in-game view is reached only through the API.
+* Results is a placeholder. The Game Room shows a local test board; its turn controls are not connected, and the server has no board.
+* The Lobby has no leave or close control: a guest who stops following stays a participant, and the host's lobby
+stays until the server restarts.
+* The server allows two seats with the same name; the page adds no rule of its own.
 * Camera, selection and labels are not kept across a page reload.
 * Polling, not push: the lobby view refreshes every 1.5 s, the room list every 3 s.
 * A closed tab loses its credential; there is no recovery and no deliberate "leave" or "close" control yet.

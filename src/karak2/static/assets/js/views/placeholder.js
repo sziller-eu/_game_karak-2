@@ -1,4 +1,4 @@
-// Placeholder views for the phases that arrive in later stages. They show what the
+// Views for the phases that have no controls of their own yet. They show what the
 // server says (a development panel), and the one way out: stop following this game
 // in this tab. No phase-specific controls exist yet.
 
@@ -52,7 +52,6 @@ export function createPlaceholderView({ title, blurb, controller }) {
 
 export const PLACEHOLDERS = {
   restoring: { title: "Reconnecting…", blurb: "Restoring this tab's game from the server." },
-  lobby: { title: "Lobby", blurb: "Placeholder: the lobby (seats, readiness, start) is built in the next stage." },
   results: { title: "Results", blurb: "Placeholder: the results page is built in a later stage." },
   faulted: { title: "This game cannot continue", blurb: "The server reports that the game hit an internal error." },
   unsupported: { title: "Unknown game state", blurb: "This page does not know the state the server reported." },
