@@ -107,3 +107,56 @@ def test_extracted_wheel_runs_outside_the_source_tree(wheel, tmp_path):
     location = next(line for line in result.stdout.splitlines() if line.startswith("LOCATION"))
     assert str(site) in location
     assert str(ROOT) not in location
+
+
+def test_wheel_ships_the_complete_browser_application(wheel):
+    """Installing the package must be enough to open Karak 2 in a browser."""
+
+    from karak2.routers.frontend import STATIC_DIR
+
+    expected = {"karak2/static/" + p.relative_to(STATIC_DIR).as_posix() for p in STATIC_DIR.rglob("*") if p.is_file()}
+    with zipfile.ZipFile(wheel) as archive:
+        names = set(archive.namelist())
+        shipped_index = archive.read("karak2/static/index.html").decode()
+
+    assert "karak2/static/index.html" in names and "karak2/static/assets/js/main.js" in names
+    assert "karak2/static/assets/css/app.css" in names
+    assert expected <= names, sorted(expected - names)
+    assert "assets/js/main.js" in shipped_index
+    assert not any(n.endswith((".map", ".ts", ".scss")) or "node_modules" in n for n in names)
+
+
+def test_the_application_served_from_the_extracted_wheel_delivers_the_page_and_its_scripts(wheel, tmp_path):
+    """Not the source tree: the wheel's own files, found through the package, served over HTTP."""
+
+    site = tmp_path / "site"
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(site)
+    runner = tmp_path / "serve.py"
+    runner.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(site)!r})\n"
+        "import karak2\n"
+        "from fastapi.testclient import TestClient\n"
+        "from karak2.app import create_app\n"
+        "from karak2.core.deployment import load_deployment_config\n"
+        "assert karak2.__file__.startswith(sys.path[0]), karak2.__file__\n"
+        "app = create_app(load_deployment_config(environ={}, overrides={'KARAK2_APP_AUTH': 'disabled'}))\n"
+        "client = TestClient(app)\n"
+        "page = client.get('/')\n"
+        "assert page.status_code == 200 and '<title>Karak 2</title>' in page.text, page.status_code\n"
+        "assert 'default-src' in page.headers['content-security-policy']\n"
+        "for path in ('assets/js/main.js', 'assets/js/api.js', 'assets/js/store.js', 'assets/css/app.css'):\n"
+        "    response = client.get('/' + path)\n"
+        "    assert response.status_code == 200 and len(response.content) > 100, path\n"
+        "assert client.get('/assets/js/main.js').headers['content-type'].startswith('text/javascript')\n"
+        "print('SERVED-FROM-WHEEL')\n",
+        encoding="utf-8",
+    )
+    work = tmp_path / "elsewhere"
+    work.mkdir()
+
+    result = subprocess.run([sys.executable, str(runner)], cwd=work, capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stderr
+    assert "SERVED-FROM-WHEEL" in result.stdout

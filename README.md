@@ -28,7 +28,7 @@ run with. Without it, `pip install -e ".[dev]"` uses the ranges in
 
 ```bash
 karak2-server --check-config --app-auth disabled   # validate configuration, start nothing
-karak2-server --app-auth disabled                  # http://127.0.0.1:8002/
+karak2-server --app-auth disabled                  # then open http://127.0.0.1:8002/ in a browser
 karak2-server --config path/to/instance.env --port 8010
 curl http://127.0.0.1:8002/api/health
 ```
@@ -37,6 +37,10 @@ Settings come from (lowest to highest): built-in defaults, a configuration file,
 `KARAK2_*` environment variables, command-line options. See
 `config/karak2.example.env` and `config/profiles/`.
 
+The browser application is part of the package: nothing else needs to be installed or
+started (see `docs/frontend.adoc`). Creating games is limited to the machine running the
+server by default; for a trusted LAN add `KARAK2_GAME_CREATION=open`.
+
 `KARAK2_APP_AUTH` (`disabled` or `required`) has **no default**: the server
 refuses to start until one is chosen. `required` needs an authentication
 provider, none of which ships yet.
@@ -44,7 +48,8 @@ provider, none of which ships yet.
 ## Test
 
 ```bash
-pytest
+pytest                                       # Python tests (and the JavaScript tests if Node is found)
+node --test tests/frontend/*.test.mjs        # JavaScript tests alone (Node is a development tool only)
 ```
 
 ## Layout
@@ -54,6 +59,7 @@ src/karak2/       importable package (the only top-level module installed)
   core/           configuration and network policy (no game knowledge)
   routers/        HTTP routers (ops, games)
   web/            HTTP adapter: error envelope, dependencies, schemas, service wiring
+  static/         browser application (HTML, CSS, JavaScript modules; no build step)
   auth.py         application authentication abstraction
   policy.py       game-creation policy
   app.py          application factory (no import-time application)
@@ -63,13 +69,14 @@ src/karak2/       importable package (the only top-level module installed)
   engines/        engines; currently the placeholder test scaffolding only
 config/           example configuration, never real instance files
 docs/             decisions and findings
-tests/            deployment/, http/, packaging/, runtime/
+tests/            deployment/, frontend/, http/, packaging/, runtime/
 ```
 
 ## Documentation
 
 - `docs/foundation.adoc`: what Stage 01B-0 established, decisions and test matrix.
 - `docs/runtime-foundation.adoc`: Stage 01B-1 runtime design, lifecycle, boundary, assumptions.
+- `docs/frontend.adoc`: Stage 01C-1 browser application, revision rules, credentials, testing.
 - `docs/session-api.adoc`: Stage 01B-2 HTTP session API, authentication, creation policy, rooms, error mapping.
 - `docs/karak1-reference-findings.adoc`: issues observed in the Karak 1 reference.
 

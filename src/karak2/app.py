@@ -14,6 +14,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from karak2.core.deployment import DeploymentConfig, load_deployment_config
+from karak2.routers.frontend import mount_frontend
 from karak2.routers.games import build_games_router
 from karak2.routers.ops import build_ops_router
 from karak2.version import get_package_version
@@ -47,4 +48,5 @@ def create_app(config: DeploymentConfig | None = None, *, services: Services | N
     app.add_middleware(NoStoreMiddleware)
     app.include_router(build_ops_router())
     app.include_router(build_games_router())
+    mount_frontend(app)  # last: the API routes take precedence
     return app
