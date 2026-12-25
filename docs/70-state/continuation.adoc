@@ -9,9 +9,8 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 
 == Immediate continuation
 
-. Accept or revise the governance proposal (https://github.com/sziller-eu/_game_karak-2/issues/1[issue 1]) through a documentation-only PR into `development`.
-. Integrate the uncommitted Stage 01C-1 work under its own issue. In the same change add its frontend document to the link:../index.adoc[index] and update the link:as-built.adoc[as-built overview].
-. Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: 01C-2 Lobby, 01C-3 Game, 01C-4 Results, board geometry.
+. Review and merge Stage 01C-1 (https://github.com/sziller-eu/_game_karak-2/issues/3[issue 3]).
+. Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals].
 
 == Owner and administrator actions
 

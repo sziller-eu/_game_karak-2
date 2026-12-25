@@ -2,9 +2,10 @@
 
 Open-source digital implementation of Karak 2 (`_game_karak-2`).
 
-**Status: Stage 01B-3 (lifecycle API), pre-alpha.** The repository contains application
+**Status: Stage 01C-1 (browser application foundation), pre-alpha.** The repository contains application
 infrastructure, a game-neutral runtime with a placeholder engine and the HTTP session and
-lifecycle API. There is no frontend and no gameplay yet. Reference implementation for the
+lifecycle API, and a browser application whose Bootstrap phase is complete. Lobby, Game and
+Results are placeholders and there is no gameplay yet. Reference implementation for the
 architecture: `_game_karak-1` at commit `7f3338a` (read-only). Details and limits:
 [as-built overview](docs/70-state/as-built.adoc).
 
