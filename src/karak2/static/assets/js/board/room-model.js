@@ -1,0 +1,38 @@
+// What the Game Room sidebar shows, built either from a server state projection or from
+// fixed sample data for the preview page. Pure functions; no DOM.
+
+export const SAMPLE_ROOM = Object.freeze({
+  sample: true,
+  info: Object.freeze([
+    Object.freeze(["Mode", "Sample data (not a game)"]),
+    Object.freeze(["Turn", "3"]),
+    Object.freeze(["Active player", "Sample player A"]),
+  ]),
+  players: Object.freeze([
+    Object.freeze({ name: "Sample player A", detail: "seat p1", active: true }),
+    Object.freeze({ name: "Sample player B", detail: "seat p2", active: false }),
+    Object.freeze({ name: "Sample player C", detail: "seat p3", active: false }),
+  ]),
+});
+
+export function roomModel(state) {
+  const game = state.game || {};
+  const owners = new Map(state.participants.map((p) => [p.participant_id, p.display_name]));
+  const players = state.seats.map((seat) => ({
+    name: seat.display_name || owners.get(seat.owner_participant_id) || seat.player_id,
+    detail: `seat ${seat.player_id} · ${owners.get(seat.owner_participant_id) || "unowned"}`,
+    active: seat.player_id === game.active_player_id,
+  }));
+  const active = players.find((p) => p.active);
+  return {
+    sample: false,
+    info: [
+      ["Mode", state.participation_mode],
+      ["Room", state.room ? state.room.name : "–"],
+      ["You", `${state.self.display_name}${state.self.is_host ? " (host)" : ""}`],
+      ["Turns passed", Number.isInteger(game.turns_passed) ? String(game.turns_passed) : "–"],
+      ["Active player", active ? active.name : "–"],
+    ],
+    players,
+  };
+}

@@ -52,12 +52,40 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 |`assets/js/session.js` |Tab-scoped credentials.
 |`assets/js/messages.js` |Human wording for server error codes.
 |`assets/js/views/bootstrap.js` |Phase 1.
-|`assets/js/views/placeholder.js` |Lobby, Game, Results, faulted, restoring.
+|`assets/js/views/placeholder.js` |Lobby, Results, faulted, restoring.
+|`assets/js/views/game.js` |The in-game view: the Game Room fed from the state projection.
+|`assets/js/views/game-room.js` |Game Room layout: board, players, game information, placeholder turn controls.
+|`assets/js/views/board.js` |Board viewport: SVG drawing, input, selection.
+|`assets/js/board/hex.js` |Axial topology: neighbors, distance, rings. No pixels.
+|`assets/js/board/layout.js` |Where a tile is drawn; orientation (pointy or flat top).
+|`assets/js/board/camera.js` |Pan, zoom, centering.
+|`assets/js/board/gestures.js` |Tap, drag and pinch recognition.
+|`assets/js/board/room-model.js` |Sidebar content from a projection, or sample data.
+|`assets/js/preview.js`, `preview.html` |The board preview page.
 |`assets/js/views/dom.js` |Element builder that only ever creates text nodes.
 |===
 
 Data flow: `server -> api -> poller -> store -> render -> view`, and `view -> controller -> api/store/poller`.
 Views never touch the network or storage. Logic modules never touch the DOM, which is why Node can test them.
+
+== Game Room and test board
+
+The in-game view and the preview share one Game Room. The board is a *test board* for geometry and
+navigation, four rings around `(0, 0)` (61 tiles); it is not game content and does not come from the server.
+
+* A tile is identified by axial coordinates `(q, r)`. Topology comes from those integers only, never from
+pixel positions. Tiles are pointy-top; orientation is a layout setting, colours are CSS.
+* Camera, selection and coordinate labels belong to the board view, not to the store. The board is built once,
+so state polling leaves them alone.
+* Navigation: buttons, mouse or touch drag, pinch, mouse wheel, arrow keys and `+`/`-`; centering on the board
+or the selected tile.
+
+`GET /preview` serves the Game Room with labelled sample data for manual trials. It imports no API, store,
+session or polling code and shows no game state; the entry page's Content-Security-Policy applies. It is public
+static code, like the entry page, and changes no authentication or lifecycle rule.
+
+The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
+fetched; a test enforces that exception exactly.
 
 == Revisions: received and applied
 
@@ -122,7 +150,7 @@ scan the packaged files for any external host. Text from the server is only ever
 |===
 |What |How
 
-|Frontend logic (75 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
+|Frontend logic (94 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
 `pytest` runs the same suite when Node is on `PATH` or `NODE_BINARY` points to it, and skips it otherwise.
 Node is a development tool only and is never needed to run Karak 2.
 |Serving, headers, packaging |`tests/http/test_frontend_serving.py`; the wheel test serves the application from an
@@ -139,7 +167,9 @@ navigation and messages; all detected).
 
 == Limitations
 
-* Lobby, Game and Results are placeholders; Bootstrap is the only complete phase.
+* Lobby and Results are placeholders. The Game Room shows a local test board; its turn controls are not connected, and the server has no board.
+* Without a Lobby, a real game cannot be started from the browser, so the in-game view is reached only through the API.
+* Camera, selection and labels are not kept across a page reload.
 * Polling, not push: the lobby view refreshes every 1.5 s, the room list every 3 s.
 * A closed tab loses its credential; there is no recovery and no deliberate "leave" or "close" control yet.
 * No automated in-repository browser test; Node does not run the DOM views (they are covered by the real-browser
