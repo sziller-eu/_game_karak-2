@@ -1,0 +1,30 @@
+[[product-goals]]
+= Karak 2 — Product direction
+
+*Role:* Long-term direction and the owner's current priority order. Not a backlog and not an implementation claim.
+
+Karak 2 is an open-source digital implementation of the Karak 2 board game, built as a new application. Karak 1 is a read-only reference for transferable architecture and lessons, not a source of code, assets or rules.
+
+== Long-term objectives
+
+* A playable browser game for local single-device (Hotseat) and trusted local-network (Multiplayer) play, with documented integration for other hosting where authorized.
+* A server-authoritative, game-neutral runtime with gameplay behind the engine contract and independent of rendering.
+* A self-contained, portable, installable package: one server, all browser resources shipped with it, no external runtime dependency.
+* Safe authentication and authorization and predictable state synchronization.
+* Only licensed, project-authorized assets and content.
+* A repository-centred process that scales from one owner to contributors and multiple assistants.
+
+== Current priority order
+
+Owner direction of 2026-12-06:
+
+. A browser-accessible application skeleton, so later gameplay components can be tested by hand early. Its phases are Bootstrap, Lobby, Game and Results. The Game phase keeps a distinct board viewport that may stay empty, and placeholder controls.
+. Hexagonal board geometry and topology, only after the skeleton. No speculative board geometry before it.
+
+Constraints: reuse the existing HTTP API and projections; Hotseat and Multiplayer share components; no visual sophistication yet; do not expand authentication, persistence, deployment or discovery beyond need.
+
+This order does not authorize implementation. Each stage is approved separately in its link:https://github.com/sziller-eu/_game_karak-2/issues[issue] or assignment. Progress is recorded in the link:../70-state/as-built.adoc[as-built overview].
+
+== Not yet decided
+
+Game rules and content, asset sources and their licensing, persistence, hosted deployment and release policy. See link:../../GOVERNANCE.md[governance] for who decides.

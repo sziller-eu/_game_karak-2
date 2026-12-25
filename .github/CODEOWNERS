@@ -1,0 +1,5 @@
+# Initial owner-led review routing. @sziller's administrative access to this
+# repository was verified on 2026-12-25. Replace this entry with the approved
+# team only once it exists and is assigned. Do not require code-owner approval
+# for a sole maintainer's own pull requests without a viable review mechanism.
+* @sziller

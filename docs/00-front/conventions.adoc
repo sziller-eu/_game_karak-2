@@ -1,0 +1,42 @@
+[[conv]]
+= Documentation conventions
+
+*Scope:* Maintained human-oriented documentation for Karak 2.
+
+== Formats and structure
+
+* Use native AsciiDoc for human-oriented documents under `docs/`. Root entry points, assistant files and PR and issue templates use Markdown, as may assistant-oriented documents such as the link:../AI_DEVELOPMENT_WORKFLOW.md[AI development workflow]. Tool-read files keep their native syntax.
+* Use a descriptive title, a stable anchor where useful, scope, document role or status and, for evidence, the revision and date.
+* Cross-reference with relative links, never machine-local paths. An index is navigation and authority mapping, not a second specification.
+* One topic has one authoritative source. Link to it instead of copying policy and requirements.
+* Stage documents record what a stage established. Add a later section or update the as-built overview rather than rewriting their history.
+
+== Document roles
+
+[cols="2,5",options="header"]
+|===
+|Role |Meaning
+
+|Normative |Accepted policy, requirement or decision.
+|Implementation |What exists at a specified revision.
+|Operational |How an authorized operator performs a procedure.
+|Evidence |Record of execution, output or acceptance; preserve provenance.
+|Outstanding |Open decisions, limitations, dependencies; work lives in GitHub Issues.
+|Historical |Prior context; may be superseded and must not override current decisions.
+|===
+
+== Evidence labels
+
+* *VERIFIED:* Directly inspected or executed, with revision, method and result.
+* *REPORTED:* A named person or assistant reported it; not independently observed.
+* *DOCUMENTED BUT NOT VERIFIED:* Stated in a document, not checked against the implementation.
+* *INFERRED:* Supported conclusion, with evidence and uncertainty.
+* *UNKNOWN:* No reliable evidence or access; do not fill the gap with a guess.
+
+Do not label desired behavior as implemented or past test counts as current.
+
+== Review
+
+Inspect references, render affected pages with Asciidoctor where available, review links and headings and run `git diff --check`. Do not commit generated HTML. State when tools or evidence were unavailable.
+
+See the link:../index.adoc[authority map] and the link:../../DEVELOPMENT_METHODOLOGY.adoc[methodology].

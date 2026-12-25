@@ -1,0 +1,25 @@
+[[state-continuation]]
+= Karak 2 — Continuation
+
+*Role:* Handoff navigation and outstanding decisions. Not a parallel backlog.
+
+== Start a new assignment
+
+Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] and the link:as-built.adoc[observed baseline]. Check the actual branch, HEAD, status, remote refs and issue before any modification; the baseline is a past observation.
+
+== Immediate continuation
+
+. Accept or revise the governance proposal (https://github.com/sziller-eu/_game_karak-2/issues/1[issue 1]) through a documentation-only PR into `development`.
+. Integrate the uncommitted Stage 01C-1 work under its own issue. In the same change add its frontend document to the link:../index.adoc[index] and update the link:as-built.adoc[as-built overview].
+. Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: 01C-2 Lobby, 01C-3 Game, 01C-4 Results, board geometry.
+
+== Owner and administrator actions
+
+* Create lifecycle branch rules and decide when `staging` and `production` are created and what happens to `main`.
+* Decide on private vulnerability reporting and a private fallback contact.
+* Decide team membership, repository access and independent-review requirements.
+* Check that the Claude adapter loads the universal instructions and that normal permissions are used.
+
+== Deferred technical decisions
+
+Application authentication provider and hosted deployment, host migration and player replacement, lost-credential recovery, persistence and results history, cleanup of abandoned games. See link:../runtime-foundation.adoc[runtime foundation] and link:../session-api.adoc[session API].

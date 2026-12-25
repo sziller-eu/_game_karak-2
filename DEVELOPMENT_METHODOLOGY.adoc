@@ -1,0 +1,92 @@
+[[development-methodology]]
+= Repository-centred development and continuity methodology
+:toc:
+:sectnums:
+
+*Scope:* The tool-independent development method for Karak 2, shared in principle with Karak 1 and derived from the Cadena Signer App's owner-led open-source workflow. It complements link:GOVERNANCE.md[governance], not replaces it.
+
+== Durable project memory
+
+The project must survive the loss of any chat session, assistant, laptop or working tree. Git history, specifications, governed issues, PRs and verification records preserve the essential context; personal memories and conversation summaries are useful but not authoritative.
+
+Before starting a task, determine what already exists and what is accepted. Reuse an established mechanism rather than redesigning it. A verified baseline remains a good starting point until the relevant source changes or a discrepancy appears. Investigate in proportion to the effect on the next step.
+
+== Responsibility and authority
+
+The Project Owner decides requirements, priorities, architecture, risk acceptance and release. The ARCHITECT helps plan and review. The IMPLEMENTER performs authorized local work and verification. Maintainers accept contributions. A release operator executes an approved operation.
+
+The precise rules are in link:GOVERNANCE.md[governance] and link:AGENTS.md[assistant instructions]. Credentials and successful tool calls are not authorization. An assistant's recommendation is not a decision, and its report is not independent human approval.
+
+== Sources and evidence
+
+[cols="2,4,4",options="header"]
+|===
+|Question |Source |Meaning
+
+|Who may act?
+|link:GOVERNANCE.md[Governance], explicit owner decisions
+|Policy and authorization; platform permissions are checked separately.
+
+|What is wanted?
+|link:docs/10-product/goals.adoc[Goals], accepted issue requirements and decisions
+|Intended behavior and constraints, not evidence that they exist.
+
+|What exists?
+|Source, configuration, tests and the link:docs/70-state/as-built.adoc[as-built overview]
+|An implementation description tied to an observed revision.
+
+|What happened?
+|Git refs, test output, reviewed diffs, operator records
+|Evidence of exactly the action or check performed, and its limits.
+
+|What is next?
+|GitHub Issues and link:docs/70-state/continuation.adoc[continuation]
+|Accepted work and dependencies; no competing backlog.
+|===
+
+If records conflict, identify the conflicting statements and whether the discrepancy concerns a requirement, an implementation fact or an operation. Inspect the appropriate evidence. Seek an owner decision if reconciling would change an accepted requirement. Do not pick the convenient claim or rewrite historical evidence.
+
+== Decision and delivery states
+
+Distinguish open questions, recommendations, accepted decisions, planned work, local drafts, integrated changes, verified behavior, exercised operations, accepted outcomes and deployments. Several may apply at once: a merged change can still lack browser verification.
+
+Record substantive decisions with scope, owner, rationale, constraints and consequences, referencing the issue. Existing decision identifiers (D, A, F) stay in the stage documents that introduced them; do not invent a parallel register. Resolve only the decisions the present increment depends on.
+
+== Development cycle
+
+Work proceeds in stages approved one at a time; approval of one stage does not authorize the next.
+
+[cols="1,3,5",options="header"]
+|===
+|Step |Activity |Expected outcome
+
+|1 |Identify task |Issue or explicit assignment with objective, scope and acceptance criteria.
+|2 |Establish context |Governing docs, role, branch, revision and worktree known.
+|3 |Targeted reconnaissance |Relevant source paths, existing mechanisms, gaps and evidence.
+|4 |Resolve needed decisions |Owner-approved scope and a clear stopping condition. Report assumptions before treating them as established.
+|5 |Implement |Small, reviewable increment on the issue branch; unrelated work preserved.
+|6 |Verify |Positive and negative checks, diff inspection, reproducible evidence and limitations.
+|7 |Reconcile docs |Updated requirements, descriptions and handoff.
+|8 |Prepare contribution |Authorized commit, push and PR with signature and attribution.
+|9 |Accept and integrate |Authorized human review, required checks and the actual merge.
+|10 |Close out |Verify refs and issue state, close when criteria are met, safe housekeeping, next action.
+|===
+
+Small changes may combine steps when authority is clear.
+
+== Verification discipline
+
+Choose checks from the acceptance criteria, the risk and the actual code path. A passing test is evidence only for what it covers. Reproduce relevant regressions, include failure and unauthorized cases, and state environmental limits. Do not present an unrun command as a result.
+
+Separate static inspection, automated tests, browser checks, deployment and acceptance. Say who performed a check and at what revision. Never discard unrelated local modifications, weaken security or tests, or broaden the assignment to finish an increment.
+
+== Handoff and continuity
+
+At a stage boundary, write accepted decisions and current state to the proper records: issue, branch and SHA, scope, verified results, blockers and the recommended next step. A replacement assistant begins with link:AGENTS.md[AGENTS.md] and link:docs/index.adoc[the documentation index], then verifies the actual workspace.
+
+== References
+
+* link:GOVERNANCE.md[Repository governance]
+* link:CONTRIBUTING.md[Contribution and testing procedure]
+* link:docs/AI_DEVELOPMENT_WORKFLOW.md[AI workflow]
+* link:docs/00-front/conventions.adoc[Documentation conventions]
