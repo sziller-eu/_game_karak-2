@@ -22,4 +22,17 @@ config/instances/
 # Editors and local tooling
 .idea/
 .vscode/
-.claude/
+
+# Private assistant preferences and local state (the shared .claude/settings.json is tracked)
+CLAUDE.local.md
+.claude/*
+!.claude/settings.json
+
+# Local environment files, logs, coverage and editor backups
+.env
+.envrc
+*.log
+.coverage
+.coverage.*
+htmlcov/
+*~

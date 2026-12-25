@@ -2,11 +2,23 @@
 
 Open-source digital implementation of Karak 2 (`_game_karak-2`).
 
-**Status: Stage 01B-1 (runtime foundation).** The repository contains application
-infrastructure (packaging, configuration, command line, health endpoint) and a
-pure-Python, game-neutral runtime with a placeholder engine. There is no HTTP
-session API, no frontend and no gameplay mechanics yet. Reference implementation for the architecture: `_game_karak-1`
-at commit `7f3338a` (read-only).
+**Status: Stage 01B-3 (lifecycle API), pre-alpha.** The repository contains application
+infrastructure, a game-neutral runtime with a placeholder engine and the HTTP session and
+lifecycle API. There is no frontend and no gameplay yet. Reference implementation for the
+architecture: `_game_karak-1` at commit `7f3338a` (read-only). Details and limits:
+[as-built overview](docs/70-state/as-built.adoc).
+
+## Start here
+
+- [Documentation index](docs/index.adoc): architecture, API and current-state entry points.
+- [Contributing](CONTRIBUTING.md): development, tests and contribution procedure.
+- [Governance](GOVERNANCE.md): roles, decision authority, Git and release workflow.
+- [Assistant instructions](AGENTS.md): required context for AI-assisted work.
+- [Security](SECURITY.md): private vulnerability reporting.
+- [Issues](https://github.com/sziller-eu/_game_karak-2/issues): work proposals and acceptance.
+
+`development` is the intended contribution base; `staging` and `production` are for
+controlled promotions.
 
 ## Requirements
 
@@ -75,4 +87,6 @@ tests/            deployment/, http/, packaging/, runtime/
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT. See [LICENSE](LICENSE). It covers project software and documentation the rights holder
+is entitled to license. Other parties' intellectual property, including game names and assets,
+is not licensed by appearing or being referenced here.
