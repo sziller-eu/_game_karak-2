@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from karak2.engine import CommandSpec, Interaction, PendingDecision
+from karak2.engine import Choice, CommandSpec, Interaction, PendingDecision
 from karak2.engines.placeholder import PlaceholderEngine
 
 
@@ -20,7 +20,9 @@ class FinishableEngine(PlaceholderEngine):
         current = super().interaction()
         if current is None:
             return None
-        decision = PendingDecision(current.decision.kind, current.decision.prompt, ("finish_game", "pass_turn"))
+        choices = (*current.decision.choices, Choice("finish_game", "Finish (test only)"))
+        base = current.decision
+        decision = PendingDecision(base.kind, base.prompt, base.commands | {"finish_game"}, choices, base.context)
         return Interaction(current.turn_owner, current.control_owner, current.turn_number, current.round_number, decision)
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:

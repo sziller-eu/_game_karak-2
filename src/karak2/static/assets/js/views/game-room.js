@@ -9,7 +9,7 @@ import { h, replaceChildren } from "./dom.js";
 export const TEST_BOARD_RADIUS = 4;
 
 /** Without ``onEndTurn`` (the preview page) the turn controls stay disabled. */
-export function createGameRoom({ onEndTurn = null } = {}) {
+export function createGameRoom({ onEndTurn = null, onChoose = null } = {}) {
   const boardView = createBoardView({ board: createBoard(disk(TEST_BOARD_RADIUS)) });
   const players = h("ul", { class: "players", id: "players" });
   const info = h("dl", { id: "game-info" });
@@ -17,26 +17,37 @@ export function createGameRoom({ onEndTurn = null } = {}) {
 
   const message = h("p", { class: "turn-message", id: "turn-message", role: "status", hidden: true });
   const counters = h("p", { class: "turn-counters", id: "turn-counters" });
-  const endTurn = h(
-    "button",
-    {
-      type: "button",
-      id: "end-turn",
-      class: "turn-control",
-      disabled: true,
-      onclick: (event) => {
-        if (onEndTurn && isDeliberate(event)) {
-          onEndTurn();
-        }
+  const decisionButton = (props, label, act) =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: "turn-control",
+        disabled: true,
+        ...props,
+        onclick: (event) => {
+          if (act && isDeliberate(event)) {
+            act();
+          }
+        },
+        onkeydown: (event) => {
+          if (event.repeat) {
+            event.preventDefault(); // a held Enter key must not click again
+          }
+        },
       },
-      onkeydown: (event) => {
-        if (event.repeat) {
-          event.preventDefault(); // a held Enter key must not click again
-        }
-      },
-    },
-    "End Turn",
+      label,
+    );
+  const endTurn = decisionButton({ id: "end-turn" }, "End Turn", onEndTurn);
+  const choiceRow = h("div", { class: "row", id: "choices" });
+  const prototype = h(
+    "section",
+    { class: "panel prototype", id: "prototype", hidden: true },
+    h("h2", {}, "Prototype interaction"),
+    h("p", { class: "hint" }, "For testing control transfer. Not a game rule."),
+    choiceRow,
   );
+  let renderedChoices = "";
   const finishGame = h("button", { type: "button", id: "finish-game", class: "turn-control", disabled: true }, "Finish game");
   const sidebar = h(
     "aside",
@@ -44,6 +55,7 @@ export function createGameRoom({ onEndTurn = null } = {}) {
     h("section", { class: "panel" }, h("h2", {}, "Players"), players),
     h("section", { class: "panel" }, h("h2", {}, "Game"), info),
     h("section", { class: "panel" }, h("h2", {}, "Turn"), counters, h("div", { class: "row" }, endTurn, finishGame)),
+    prototype,
   );
 
   return {
@@ -66,9 +78,11 @@ export function createGameRoom({ onEndTurn = null } = {}) {
           ? model.players.map((p) =>
               h(
                 "li",
-                { class: p.active ? "active" : undefined },
+                { class: [p.active && "active", p.onTurn && "on-turn"].filter(Boolean).join(" ") || undefined },
                 h("div", { class: "room-name" }, p.name),
-                h("div", { class: "room-meta" }, p.detail, p.onTurn ? " · on turn" : "", p.active ? " · deciding" : ""),
+                h("div", { class: "room-meta" }, p.detail),
+                p.onTurn ? h("span", { class: "badge turn" }, "On turn") : null,
+                p.active ? h("span", { class: "badge deciding" }, "Deciding") : null,
               ),
             )
           : h("li", { class: "room-meta" }, "No players."),
@@ -79,13 +93,26 @@ export function createGameRoom({ onEndTurn = null } = {}) {
     /** The turn panel and the persistent message; ``null`` when there is no turn to show. */
     setTurn(turn) {
       message.hidden = !turn;
-      const text = turn ? `${turn.message} ${turn.mine ? turn.prompt : ""}`.trim() : "";
+      const text = turn ? [turn.message, turn.context, turn.mine ? turn.prompt : ""].filter(Boolean).join(" ") : "";
       if (message.textContent !== text) {
         message.textContent = text; // unchanged text is left alone, so it is not announced again
       }
       message.dataset.mine = String(Boolean(turn?.mine));
       counters.textContent = turn ? `Turn ${turn.turnNumber} · Round ${turn.roundNumber}` : "";
       endTurn.disabled = !turn?.canEndTurn;
+      const choices = turn?.choices || [];
+      const signature = JSON.stringify(choices.map((c) => [c.command, c.label, c.payload]));
+      if (signature !== renderedChoices) {
+        renderedChoices = signature;
+        replaceChildren(
+          choiceRow,
+          choices.map((c) => decisionButton({ "data-command": c.command }, c.label, onChoose && (() => onChoose(c)))),
+        );
+      }
+      choices.forEach((c, index) => {
+        choiceRow.children[index].disabled = !c.enabled;
+      });
+      prototype.hidden = !choices.length;
     },
 
     focusBoard: () => boardView.focus(),

@@ -20,13 +20,21 @@ function running({ turnOwner = "p1", controlOwner = turnOwner, mine = true, revi
     lifecycle: "in_game",
     seats: SEATS,
     permissions: { can_issue_commands: mine },
-    available_commands: mine ? ["pass_turn"] : [],
+    available_commands: mine ? ["pass_turn", "test_request"] : [],
     interaction: {
       turn_owner: turnOwner,
       control_owner: controlOwner,
       turn_number: turn,
       round_number: 1,
-      decision: { kind: "end_turn", prompt: "End your turn.", commands: ["pass_turn"] },
+      decision: {
+        kind: "end_turn",
+        prompt: "End your turn.",
+        context: "",
+        choices: [
+          { command: "pass_turn", label: "End Turn", payload: {} },
+          { command: "test_request", label: "Test: ask Bea to respond", payload: { player_id: "p2" } },
+        ],
+      },
     },
   });
 }
@@ -116,4 +124,26 @@ test("double clicks and repeating keys are not deliberate", () => {
   assert.equal(isDeliberate({ detail: 0 }), true); // keyboard activation
   assert.equal(isDeliberate({ detail: 2 }), false);
   assert.equal(isDeliberate({ detail: 0, repeat: true }), false);
+});
+
+test("a choice with a payload is enabled for the controller and only shown to others", () => {
+  const mine = turnModel(snapshot(running()));
+  assert.deepEqual(mine.choices, [
+    { command: "test_request", label: "Test: ask Bea to respond", payload: { player_id: "p2" }, enabled: true },
+  ]);
+  assert.deepEqual(turnModel(snapshot(running({ mine: false }))).choices.map((c) => c.enabled), [false]);
+});
+
+test("choosing sends the command with its payload", async () => {
+  const { fetchImpl, controller } = rig();
+  fetchImpl.reply(json(200, { revision: 8, result: {}, finished: false, lifecycle: "in_game" }));
+  await controller.choose({ command: "test_request", payload: { player_id: "p2" } });
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].body), { command: "test_request", payload: { player_id: "p2" } });
+});
+
+test("a change of controller within one turn is a new decision", () => {
+  const before = turnModel(snapshot(running()));
+  const after = turnModel(snapshot(running({ controlOwner: "p2" })));
+  assert.equal(before.turnNumber, after.turnNumber);
+  assert.notEqual(before.key, after.key);
 });

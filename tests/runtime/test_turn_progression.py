@@ -25,7 +25,8 @@ def test_turns_follow_seat_order_and_a_round_ends_after_the_last_seat(players):
         now = seen(game)
         assert (now["turn_owner"], now["control_owner"]) == (order[turn % players],) * 2
         assert (now["turn_number"], now["round_number"]) == (turn + 1, turn // players + 1)
-        assert now["decision"] == {"kind": "end_turn", "prompt": "End your turn.", "commands": ["pass_turn"]}
+        assert now["decision"]["kind"] == "end_turn"
+        assert now["decision"]["choices"][0] == {"command": "pass_turn", "label": "End Turn", "payload": {}}
         game.rt.execute_command(game.ha, game.rev, "pass_turn")
 
 
@@ -46,7 +47,7 @@ def test_every_participant_sees_the_same_state_and_only_the_controller_may_act()
     assert [v["interaction"] for v in views] == [views[0]["interaction"]] * 3
     assert [v["game"] for v in views] == [views[0]["game"]] * 3
     assert [v["permissions"]["can_issue_commands"] for v in views] == [True, False, False]
-    assert [v["available_commands"] for v in views] == [["pass_turn"], [], []]
+    assert [v["available_commands"] for v in views] == [["pass_turn", "test_request"], [], []]
     before = views[0]
     for other in everyone[1:]:
         with pytest.raises(AuthorizationDenied):
@@ -86,7 +87,7 @@ def test_turn_owner_and_control_owner_are_independent():
     class Responding(PlaceholderEngine):
         def interaction(self):
             current = super().interaction()
-            return Interaction(current.turn_owner, "p2", 1, 1, PendingDecision("respond", "Respond.", ("pass_turn",)))
+            return Interaction(current.turn_owner, "p2", 1, 1, PendingDecision("respond", "Respond.", frozenset({"pass_turn"})))
 
     game = started_game(MULTI, engine=Responding())
 

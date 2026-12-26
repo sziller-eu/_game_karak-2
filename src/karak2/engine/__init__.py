@@ -2,6 +2,7 @@
 
 from karak2.engine.contract import (
     Blocker,
+    Choice,
     CommandRejected,
     CommandSpec,
     GameEngine,
@@ -13,6 +14,7 @@ from karak2.engine.contract import (
 
 __all__ = [
     "Blocker",
+    "Choice",
     "CommandRejected",
     "CommandSpec",
     "GameEngine",

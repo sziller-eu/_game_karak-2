@@ -112,6 +112,11 @@ def _describe_interaction(interaction: Interaction | None) -> dict[str, Any] | N
         "decision": {
             "kind": interaction.decision.kind,
             "prompt": interaction.decision.prompt,
-            "commands": list(interaction.decision.commands),
+            "context": interaction.decision.context,
+            "commands": sorted(interaction.decision.commands),
+            "choices": [
+                {"command": choice.command, "label": choice.label, "payload": dict(choice.payload)}
+                for choice in interaction.decision.choices
+            ],
         },
     }

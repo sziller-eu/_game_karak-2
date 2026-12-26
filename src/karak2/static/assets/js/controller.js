@@ -130,9 +130,13 @@ export function createController({ api, store, sessions, poller }) {
       return mutate((target) => api.assignSeat({ ...target, playerId, participantId, reassign }));
     },
 
-    /** Ask the server to end the current turn. Only its next state moves the turn on. */
+    /** Answer the pending decision. Only the server's next state shows what it changed. */
+    choose({ command, payload }) {
+      return mutate((target) => api.sendCommand({ ...target, command, payload }));
+    },
+
     endTurn() {
-      return mutate((target) => api.sendCommand({ ...target, command: END_TURN }));
+      return controller.choose({ command: END_TURN });
     },
 
     startGame() {

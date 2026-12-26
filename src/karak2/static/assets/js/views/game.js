@@ -15,13 +15,19 @@ export function createGameView({ controller }) {
 
   function showTurn() {
     const turn = latest && turnModel(latest);
-    const held = turn ? guard.observe(turn.turnNumber) : false;
-    room.setTurn(turn && { ...turn, canEndTurn: turn.canEndTurn && !held });
+    const held = turn ? guard.observe(turn.key) : false;
+    room.setTurn(
+      turn && {
+        ...turn,
+        canEndTurn: turn.canEndTurn && !held,
+        choices: turn.choices.map((c) => ({ ...c, enabled: c.enabled && !held })),
+      },
+    );
   }
 
   return {
     mount(container) {
-      room = createGameRoom({ onEndTurn: () => controller.endTurn() });
+      room = createGameRoom({ onEndTurn: () => controller.endTurn(), onChoose: (choice) => controller.choose(choice) });
       guard = createTurnGuard({ onRelease: () => room && showTurn() });
       devState = h("pre", { class: "dev", id: "dev-state" });
       document.body.classList.add("wide");

@@ -147,7 +147,7 @@ def test_control_is_necessary_and_the_engine_decides_legality():
     revision = game.rev
     with pytest.raises(Conflict) as err:
         game.rt.execute_command(game.ha, revision, "sealed")  # control, but not legal
-    assert err.value.code == "sealed" and game.rev == revision and game.rt.lifecycle is Lifecycle.IN_GAME
+    assert err.value.code == "command_not_offered" and game.rev == revision and game.rt.lifecycle is Lifecycle.IN_GAME
     assert game.rt.execute_command(game.ha, game.rev, "add", {"amount": 1}).value.result == {"total": 1}
 
 

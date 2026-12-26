@@ -56,12 +56,38 @@ class Blocker:
 
 
 @dataclass(frozen=True)
+class Choice:
+    """One enumerated answer to a pending decision: a command, its payload and a label.
+
+    Public like the rest of the decision. Seeing a choice grants no authority to issue it.
+    """
+
+    command: str
+    label: str
+    payload: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class PendingDecision:
-    """The input the game is waiting for from the control owner. Public to all participants."""
+    """The input the game is waiting for from the control owner. Public to all participants.
+
+    ``commands`` names every command type that may answer the decision. It is what
+    permits a command, independently of how the input is given. ``choices`` enumerate
+    ready-made answers where that suits; a decision that takes structured or
+    interactive input names its commands and may offer no choice at all.
+    """
 
     kind: str
     prompt: str
-    commands: tuple[str, ...]
+    commands: frozenset[str]
+    choices: tuple[Choice, ...] = ()
+    context: str = ""
+    """Public explanation of why the decision is needed."""
+
+    def __post_init__(self) -> None:
+        unpermitted = sorted({c.command for c in self.choices} - self.commands)
+        if unpermitted:
+            raise ValueError(f"Choices name commands the decision does not permit: {unpermitted}")
 
 
 @dataclass(frozen=True)
