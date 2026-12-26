@@ -27,20 +27,20 @@ export const n = (value) => value.toFixed(2);
 export const line = (a, b, cls) => s("line", { class: cls, x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y) });
 
 /** Walls where exits are missing, and a dot towards the tile's own edge 0 so every turn shows. */
-export function drawTile(shape, { exits, rotation }) {
-  const marker = shape.toward(rotation, 0.62);
+export function drawTile(shape, { exits, rotation }, { markerAt = 0.62, markerRadius = 4 } = {}) {
+  const marker = shape.toward(rotation, markerAt);
   return [
     s("polygon", { class: "room", points: shape.corners }),
     ...DIRECTIONS.map((_, edge) => (exits.includes(edge) ? null : line(...shape.side(edge, TILE_SHAPE_SCALE), "wall"))),
-    s("circle", { class: "marker", "data-marker": rotation, cx: n(marker.x), cy: n(marker.y), r: 4 }),
+    s("circle", { class: "marker", "data-marker": rotation, cx: n(marker.x), cy: n(marker.y), r: markerRadius }),
   ];
 }
 
 /** A short bar across the seam from a tile centre towards ``edge``; the edge-0 dot stays visible. */
-export function connectionBar(shape, from, edge) {
+export function connectionBar(shape, from, edge, [start, end] = [0.86, 1.14]) {
   const offset = (fraction) => {
     const p = shape.toward(edge, fraction);
     return { x: from.x + p.x, y: from.y + p.y };
   };
-  return line(offset(0.86), offset(1.14), "link");
+  return line(offset(start), offset(end), "link");
 }

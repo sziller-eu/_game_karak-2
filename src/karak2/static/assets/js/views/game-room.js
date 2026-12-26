@@ -86,7 +86,13 @@ export function createGameRoom({
               h(
                 "li",
                 { class: [p.active && "active", p.onTurn && "on-turn"].filter(Boolean).join(" ") || undefined },
-                h("div", { class: "room-name" }, p.name),
+                h(
+                  "div",
+                  { class: "room-name" },
+                  p.token ? h("span", { class: `token-chip tone-${p.token.tone}`, title: "Token on the board" }, p.token.number) : null,
+                  p.token ? " " : null,
+                  p.name,
+                ),
                 h("div", { class: "room-meta" }, p.detail),
                 p.onTurn ? h("span", { class: "badge turn" }, "On turn") : null,
                 p.active ? h("span", { class: "badge deciding" }, "Deciding") : null,

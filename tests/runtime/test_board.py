@@ -43,7 +43,8 @@ class BoardEditingEngine(PlaceholderEngine):
             board = board.removed((1, 0)).placed((1, 0), TileInstance("t7", "HEX_2C"))
         else:  # an illegal transition: a second tile with the same identity
             board = board.placed((3, 0), TileInstance("t1", "HEX_2C"))
-        self._board = BoardSnapshot(board, self._board.display_positions)
+        moved = self._board.player_tiles
+        self._board = BoardSnapshot(board, self._board.display_positions, moved).require_players(self._player_ids)
         return {}
 
 
@@ -57,7 +58,7 @@ def test_the_server_follows_the_conventions_shared_with_the_browser():
     for case in SHARED["rotations"]:
         assert list(rotate_exits(case["exits"], case["rotation"])) == case["result"]
 
-    board = starting_board().board
+    board = starting_board(()).board
     laid = sorted(((t.tile_id, t.rotation, p) for p, t in board.tiles.items()), key=str)
     wanted = sorted(((t["tile_id"], t["rotation"], (t["q"], t["r"])) for t in SHARED["starting_board"]["tiles"]), key=str)
     assert laid == wanted
@@ -83,7 +84,7 @@ def test_the_catalogue_is_every_pattern_under_rotation_exactly_once():
         lambda: Board(DEFINITIONS, {(0.5, 0): TileInstance("a", "HEX_2C")}),
         lambda: Board(DEFINITIONS, {(0, 0): TileInstance("a", "NOPE")}),
         lambda: Board(DEFINITIONS, {(0, 0): TileInstance("a", "HEX_2C"), (1, 0): TileInstance("a", "HEX_2C")}),
-        lambda: BoardSnapshot(Board(DEFINITIONS, {}), ((0, 0), (0, 0))),
+        lambda: BoardSnapshot(Board(DEFINITIONS, {}), ((0, 0), (0, 0)), {}),
     ],
 )
 def test_an_invalid_board_cannot_be_built(build):
@@ -113,7 +114,8 @@ def test_every_participant_receives_the_same_board_and_the_lobby_has_none():
     assert views[0] == views[1] == views[2]
     assert [t["instance_id"] for t in sorted(views[0]["tiles"], key=lambda t: t["instance_id"])] == ["t1", "t2", "t3", "t4", "t5", "t6"]
     assert len(views[0]["display_positions"]) == 61 and len(views[0]["connections"]) == 2
-    assert view(started_game(HOT, engine=PlaceholderEngine())) == views[0]
+    hotseat = view(started_game(HOT, engine=PlaceholderEngine()))
+    assert {**hotseat, "player_tiles": None} == {**views[0], "player_tiles": None}  # two seats there, three here
 
 
 def test_reads_do_not_mutate_and_gameplay_commands_leave_the_board_alone():

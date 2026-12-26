@@ -405,6 +405,22 @@ board changes nothing.
 The starting board is fixed test data: `HEX_4A` at `(0,0)`, `HEX_2C` at `(1,0)`, `HEX_1A` turned 4 at `(1,−1)`,
 `HEX_2B` at `(0,−1)`, `HEX_2C` turned 1 at `(−1,0)` and `HEX_3B` at `(−1,1)`. No command changes it.
 
+[[player-positions]]
+== Player positions
+
+{repo}/issues/29[issue 29] records these decisions, accepted on 26 December 2026.
+
+* A position is a reference to a placed tile's `instance_id`. It is the only record of where a player stands;
+coordinates and tile occupancy are derived from it.
+* Every player in this prototype stands on an existing tile. Off-board states are deferred. Several players may
+share a tile.
+* Board and positions form one snapshot. A change that removes or replaces an occupied tile cannot be built unless
+it also says where the occupants go. No gameplay rule for that exists yet, nor for moving an occupied tile.
+* The engine checks that exactly its players have a position. The runtime only passes the snapshot through.
+* A token shows the seat number; its colour only helps. A solid ring marks the control owner and a dashed ring
+the turn owner.
+* Everyone starts on the tile at `(0,0)`. This is test setup, not a game rule, and no command moves a player.
+
 [[assets]]
 == Preparing physical tiles for the screen
 
@@ -537,4 +553,5 @@ A future architect should be able to resume from the maintained records without 
 * *26 December 2026 — acceptance.* The owner accepted the document and adopted it, with B-01 through B-08, through {repo}/pull/22[PR 22]. The observed baseline above is unchanged.
 * *26 December 2026 — demonstrator.* {repo}/issues/25[Issue 25] implemented P1–P7 on `/preview`, and the owner accepted it.
 * *26 December 2026 — server board.* The owner accepted the data models and the server board decisions; {repo}/issues/27[issue 27] implements them.
+* *26 December 2026 — player positions.* The owner accepted the design; {repo}/issues/29[issue 29] implements it.
 * *Recommended next action.* None is authorized. Settle the discovery questions above before proposing discovery.

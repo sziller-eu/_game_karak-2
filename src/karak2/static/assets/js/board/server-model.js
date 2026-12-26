@@ -2,8 +2,9 @@
 // Connections are the server's; only the side of the seam to draw on is looked up.
 
 import { DIRECTIONS, hex, hexKey } from "./hex.js";
+import { playerTokens, tokenSpots } from "./tokens.js";
 
-export function boardModel(board) {
+export function boardModel(board, { seats = [], interaction = null } = {}) {
   const tiles = new Map();
   const byInstance = new Map();
   for (const tile of board?.tiles || []) {
@@ -22,5 +23,29 @@ export function boardModel(board) {
     const to = byInstance.get(second).at;
     return { from, to, edge: DIRECTIONS.findIndex((d) => from.q + d.q === to.q && from.r + d.r === to.r) };
   });
-  return { positions: [...positions.values()], tiles, connections };
+  // Who stands where: each player's tile reference, looked up; grouping is derived here.
+  const looks = playerTokens(seats);
+  const occupants = new Map();
+  for (const seat of seats) {
+    const tile = byInstance.get(board?.player_tiles?.[seat.player_id]);
+    if (!tile) {
+      continue;
+    }
+    const key = hexKey(tile.at);
+    occupants.set(key, [
+      ...(occupants.get(key) || []),
+      {
+        playerId: seat.player_id,
+        name: seat.display_name || seat.player_id,
+        ...looks.get(seat.player_id),
+        onTurn: interaction?.turn_owner === seat.player_id,
+        deciding: interaction?.control_owner === seat.player_id,
+      },
+    ]);
+  }
+  const tokens = [...occupants].flatMap(([key, group]) => {
+    const spots = tokenSpots(group.length);
+    return group.map((player, i) => ({ ...player, at: tiles.get(key).at, offset: spots[i] }));
+  });
+  return { positions: [...positions.values()], tiles, connections, occupants, tokens };
 }

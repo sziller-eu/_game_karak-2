@@ -16,8 +16,8 @@ become part of a production ruleset:
     Prototype automatic effect: the turn owner adds a test marker to another player.
     Nothing is asked of that player: control, turn and counters stay as they were.
 
-A running game also has the fixed synthetic board of ``synthetic_board``. No command
-changes it.
+A running game also has the fixed synthetic board of ``synthetic_board``, with every
+player on one of its tiles. No command changes either.
 
 While a response is pending nothing else is legal. Requests do not nest.
 
@@ -110,7 +110,7 @@ class PlaceholderEngine:
         self._names = {seat.player_id: seat.display_name for seat in seats}
         self._responder = None
         self._markers = dict.fromkeys(self._player_ids, 0)
-        self._board = starting_board()
+        self._board = starting_board(tuple(self._player_ids))
         self._active_index = 0
         self._turns_passed = 0
         self._started = True
