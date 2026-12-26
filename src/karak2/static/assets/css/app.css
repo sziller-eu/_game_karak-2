@@ -136,3 +136,20 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .seams, .legend { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--muted); }
 .seams li[data-link="connected"] { color: var(--ok); }
 .seams li[data-link="blocked"] { color: var(--bad); }
+
+/* -- Player tokens. The number identifies a player; the colour only helps. ----------------- */
+.tone-0 { fill: #1f4e9b; background-color: #1f4e9b; }
+.tone-1 { fill: #a3262a; background-color: #a3262a; }
+.tone-2 { fill: #2d7a46; background-color: #2d7a46; }
+.tone-3 { fill: #7a1fa2; background-color: #7a1fa2; }
+.tone-4 { fill: #8a4b00; background-color: #8a4b00; }
+.tone-5 { fill: #00707a; background-color: #00707a; }
+.tone-6 { fill: #8f1d5c; background-color: #8f1d5c; }
+.tone-7 { fill: #3f4550; background-color: #3f4550; }
+.token .body { stroke: #ffffff; stroke-width: 1; }
+.token text { font-size: 8px; font-weight: 700; fill: #ffffff; }
+.token .ring { fill: none; }
+.token .ring.deciding { stroke: #1d2330; stroke-width: 1.8; }
+.token .ring.turn { stroke: #1d2330; stroke-width: 1.3; stroke-dasharray: 2.5 2; }
+.tile.has-tokens .coord { transform: translateY(29px); font-size: 9px; paint-order: stroke; stroke: #f6f1e0; stroke-width: 3px; }
+.token-chip { display: inline-block; min-width: 1.35rem; margin-right: 0.4rem; border-radius: 1rem; color: #fff; font-size: 0.75rem; line-height: 1.35rem; text-align: center; }

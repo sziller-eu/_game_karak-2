@@ -166,7 +166,7 @@ completion with a test-only engine.
 == The board
 
 `GameEngine.board()` returns a `BoardSnapshot` or `None`: a self-validating, immutable board from
-`karak2.engine.board` plus the positions to display. A change builds a new board, so an invalid one cannot exist;
+`karak2.engine.board` plus the positions to display and each player's tile. A change builds a new board, so an invalid one cannot exist;
 an exception while applying a command faults that runtime only. After every change the runtime checks the type,
 and projects `describe()` for a running game. The runtime holds no board rules. See
 link:20-architecture/board-and-tiles.adoc#server-board[the server board].

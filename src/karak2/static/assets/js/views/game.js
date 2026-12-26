@@ -56,7 +56,7 @@ export function createGameView({ controller }) {
       latest = snapshot;
       room.setModel(roomModel(state));
       showTurn(); // first: the message takes its space before the board is framed
-      serverBoard.update(state.board);
+      serverBoard.update(state);
       devState.textContent = JSON.stringify(state, null, 2);
     },
 

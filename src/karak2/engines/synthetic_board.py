@@ -49,9 +49,14 @@ def _disk(radius: int) -> tuple[Position, ...]:
     )
 
 
-def starting_board() -> BoardSnapshot:
+def starting_board(player_ids: tuple[str, ...]) -> BoardSnapshot:
+    """Everyone starts on the tile at the origin: test setup, not a game rule."""
+
     tiles = {
         position: TileInstance(f"t{number}", tile_id, rotation)
         for number, (position, tile_id, rotation) in enumerate(STARTING_TILES, start=1)
     }
-    return BoardSnapshot(Board({d.tile_id: d for d in CATALOGUE}, tiles), _disk(DISPLAY_RADIUS))
+    board = Board({d.tile_id: d for d in CATALOGUE}, tiles)
+    start = board.tiles[(0, 0)].instance_id
+    snapshot = BoardSnapshot(board, _disk(DISPLAY_RADIUS), dict.fromkeys(player_ids, start))
+    return snapshot.require_players(player_ids)

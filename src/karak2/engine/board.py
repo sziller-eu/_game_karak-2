@@ -3,8 +3,8 @@
 Game-neutral and pure. Conventions (docs/20-architecture/board-and-tiles.adoc): axial
 ``(q, r)``; edges 0 to 5 counterclockwise from east; a rotation counts counterclockwise
 steps. A board is a sparse mapping of occupied positions with no built-in size or shape.
-A missing position is empty space. Rotated exits, walls and connections are always
-derived, never stored.
+A missing position is empty space. Rotated exits, walls, connections, player
+coordinates and tile occupancy are always derived, never stored.
 
 Every ``Board`` validates itself when built, so an invalid one cannot exist. A change
 returns a new board and leaves the old one as it was.
@@ -163,7 +163,11 @@ class Board:
 
 @dataclass(frozen=True)
 class BoardSnapshot:
-    """What a game publishes about its board.
+    """What a game publishes about its board and where its players stand.
+
+    ``player_tiles`` maps each player to the instance id of the tile they occupy; it is
+    the only record of a position. A change that removes or replaces an occupied tile
+    must say where its occupants go, or the new snapshot cannot be built.
 
     ``display_positions`` says which positions to draw, occupied or not. It is display
     configuration only: it does not limit where the board may grow, and it says nothing
@@ -171,7 +175,8 @@ class BoardSnapshot:
     """
 
     board: Board
-    display_positions: tuple[Position, ...] = ()
+    display_positions: tuple[Position, ...]
+    player_tiles: Mapping[str, str]
 
     def __post_init__(self) -> None:
         if not isinstance(self.board, Board):
@@ -180,6 +185,26 @@ class BoardSnapshot:
             check_position(position)
         if len(set(self.display_positions)) != len(self.display_positions):
             raise BoardError("Display positions repeat.")
+        player_tiles = dict(self.player_tiles)
+        placed = {tile.instance_id for tile in self.board.tiles.values()}
+        for player_id, instance_id in player_tiles.items():
+            if instance_id not in placed:
+                raise BoardError(f"Player {player_id} stands on no existing tile: {instance_id!r}.")
+        object.__setattr__(self, "player_tiles", MappingProxyType(player_tiles))
+
+    def require_players(self, player_ids: Iterable[str]) -> BoardSnapshot:
+        """For the engine: exactly these players have a position. Returns the snapshot."""
+
+        if set(self.player_tiles) != set(player_ids):
+            raise BoardError("Every player, and no one else, needs a position.")
+        return self
+
+    def position_of(self, player_id: str) -> Position:
+        instance_id = self.player_tiles[player_id]
+        return next(position for position, tile in self.board.tiles.items() if tile.instance_id == instance_id)
+
+    def occupants(self, instance_id: str) -> tuple[str, ...]:
+        return tuple(sorted(p for p, on in self.player_tiles.items() if on == instance_id))
 
     def describe(self) -> dict[str, Any]:
         """The published form, as fresh plain data. Exits and connections are derived here."""
@@ -199,4 +224,5 @@ class BoardSnapshot:
                 for position, tile in sorted(board.tiles.items())
             ],
             "connections": [list(pair) for pair in board.connections()],
+            "player_tiles": dict(sorted(self.player_tiles.items())),
         }

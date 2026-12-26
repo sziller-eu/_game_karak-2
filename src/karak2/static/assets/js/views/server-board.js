@@ -4,14 +4,32 @@
 import { hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
 import { boardModel } from "../board/server-model.js";
+import { TOKEN_RADIUS } from "../board/tokens.js";
 import { replaceChildren, s } from "./dom.js";
-import { connectionBar, drawTile, tileGeometry } from "./tile-drawing.js";
+import { connectionBar, drawTile, n, tileGeometry } from "./tile-drawing.js";
+
+// The game's tiles keep the middle free for tokens: the dot and the bars sit further out.
+const MARKER = { markerAt: 0.74, markerRadius: 3 };
+const BAR = [0.95, 1.05];
 
 export function createServerBoard({ layout = createLayout() } = {}) {
   const shape = tileGeometry(layout);
   let view = null;
   let model = boardModel(null);
   let rendered = null;
+
+  function drawToken(token) {
+    const centre = layout.center(token.at);
+    const at = { cx: n(centre.x + token.offset.x), cy: n(centre.y + token.offset.y) };
+    return s(
+      "g",
+      { class: "token", "data-player": token.playerId, "data-on-turn": String(token.onTurn), "data-deciding": String(token.deciding) },
+      s("circle", { class: `body tone-${token.tone}`, ...at, r: TOKEN_RADIUS }),
+      token.deciding ? s("circle", { class: "ring deciding", ...at, r: TOKEN_RADIUS + 1.3 }) : null,
+      token.onTurn ? s("circle", { class: "ring turn", ...at, r: TOKEN_RADIUS + 2.9 }) : null,
+      s("text", { x: at.cx, y: at.cy, "text-anchor": "middle", "dominant-baseline": "central" }, token.number),
+    );
+  }
 
   function draw() {
     view.setPositions(model.positions);
@@ -25,9 +43,15 @@ export function createServerBoard({ layout = createLayout() } = {}) {
         element.insertBefore(layer, element.querySelector(".coord"));
       }
       element.classList.toggle("occupied", Boolean(tile));
-      replaceChildren(layer, tile ? drawTile(shape, tile) : null);
+      replaceChildren(layer, tile ? drawTile(shape, tile, MARKER) : null);
+      element.classList.toggle("has-tokens", model.occupants.has(key)); // moves the coordinate label aside
     }
-    replaceChildren(view.overlay, model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge)));
+    replaceChildren(
+      view.overlay,
+      model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge, BAR)),
+      // Ringed tokens last, so that a ring is never hidden under a neighbour.
+      [...model.tokens].sort((a, b) => a.onTurn + a.deciding - (b.onTurn + b.deciding)).map(drawToken),
+    );
     view.refreshSelection();
   }
 
@@ -38,20 +62,21 @@ export function createServerBoard({ layout = createLayout() } = {}) {
         return "No position selected.";
       }
       const tile = model.tiles.get(hexKey(selected));
-      return `Selected (q ${selected.q}, r ${selected.r}) · ${tile ? tile.tileId : "empty"}`;
+      const here = (model.occupants.get(hexKey(selected)) || []).map((p) => `${p.name} (${p.number})`).join(", ");
+      return `Selected (q ${selected.q}, r ${selected.r}) · ${tile ? tile.tileId : "empty"}${here ? ` · ${here}` : ""}`;
     },
     attach(boardView) {
       view = boardView;
       rendered = null;
     },
-    /** Redraws only when the board changed; camera and selection belong to the view and stay. */
-    update(board) {
-      const signature = JSON.stringify(board ?? null);
+    /** Redraws only when what is shown changed; camera and selection belong to the view and stay. */
+    update({ board = null, seats = [], interaction = null }) {
+      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner]);
       if (!view || signature === rendered) {
         return;
       }
       rendered = signature;
-      model = boardModel(board);
+      model = boardModel(board, { seats, interaction });
       draw();
     },
   };
