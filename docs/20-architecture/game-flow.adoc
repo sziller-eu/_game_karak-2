@@ -1,0 +1,367 @@
+[[game-flow]]
+= Karak 2 — Gameplay control, information disclosure and interaction flow
+:toc:
+:toclevels: 2
+
+== Status and scope
+
+This document defines the fundamental architecture of gameplay after the game enters the
+`IN_GAME` lifecycle state. It applies to Hotseat and Multiplayer equally.
+
+The Project Owner established the baseline rules GF-01 through GF-03 and the
+<<owner-clarifications,clarifications>> on 2026-12-26, and on the same day accepted the operational
+contracts in the following sections, as derived from those decisions. The document defines intended
+behaviour, not functionality already implemented in the placeholder engine. Matters listed under
+<<open-decisions,open decisions>> remain deferred.
+
+This document does not define a ruleset, board geometry, combat, movement, character
+abilities, turn duration or game-end conditions. It does not change the existing
+session lifecycle or authentication contract.
+
+== Fundamental decisions
+
+[cols="1,2,5",options="header"]
+|===
+|ID |Subject |Owner decision
+
+|GF-01 |Exclusive gameplay control
+|At any given point in gameplay, exactly one player controls gameplay, or no player does.
+No two players may simultaneously have authority to advance gameplay.
+
+|GF-02 |Full disclosure
+|The current game is fully disclosed. No player holds secret gameplay information
+that is withheld from another player. All participants in a game may know the same
+current gameplay facts. A shared Hotseat screen is therefore sufficient.
+
+|GF-03 |Mode-independent gameplay state
+|The shared gameplay state may be delivered identically to all authorised participants,
+regardless of whether the game is played in Hotseat or Multiplayer mode.
+If undisclosed gameplay information is introduced later, the change must be explicitly
+decided and documented.
+|===
+
+[[owner-clarifications]]
+=== Owner clarifications
+
+. *GF-01 has no exceptions.* Gameplay control belongs to exactly one player or to none. For now,
+decisions involving several players are serialised.
+. *Resolution is synchronous.* Transient engine resolution is internal and distinct from an externally
+published waiting state. Until an explicit automatic progression mechanism exists, automatic rule
+consequences are resolved synchronously, until the next required player decision or game completion.
+. *Administration is not gameplay.* Host status alone grants no authority to advance gameplay or to
+determine gameplay outcomes. The existing administrative abort authority remains independent.
+. *Recovery stays deferred:* disconnection recovery, timeouts, automatic responses and substitution.
+. *Engine-contract extension.* The forthcoming extension must provide an explicit control owner, a
+public representation of the pending decision and a common gameplay projection.
+. *State is not history.* The authoritative current state and its persistent interaction prompt are
+distinct from historical gameplay events. Retention and delivery of an event history are deferred.
+. *Effects do not transfer control.* An automatic effect on another player gives that player no control.
+Control transfers only when that player is actually required or permitted to make the current
+gameplay decision.
+
+== Terminology and authority
+
+[cols="2,5",options="header"]
+|===
+|Term |Meaning
+
+|Player (seat)
+|An actor within a game, identified by a stable player ID.
+
+|Participant
+|An authenticated member of the game who may own one or more player seats.
+
+|Host
+|A participant with session administration authority. Host status alone grants no authority
+to advance gameplay or determine gameplay outcomes.
+
+|Turn owner
+|The player whose turn is in progress. Turn ownership describes game progress,
+not necessarily current decision authority.
+
+|Control owner
+|The one player currently entitled to advance gameplay through a permitted action,
+or no player. It is an engine-determined property of the current gameplay state.
+
+|Pending decision
+|A currently required gameplay input from the control owner.
+
+|Waiting period
+|The interval during which the game is awaiting that input. Other participants may
+observe the game but cannot advance gameplay through their own actions.
+|===
+
+The turn owner and control owner are distinct concepts. When a ruleset permits another
+player to respond during an existing turn, control may temporarily pass to that player
+without changing the turn owner. The ruleset determines when control is returned or
+transferred onward. This is a supported architectural possibility, not a decision to
+introduce any particular off-turn game mechanic.
+
+Being affected is not deciding. A rule consequence applied automatically to another player, such as
+a change to that player's state, leaves control where it was. Control transfers only when that player
+is required or permitted to make the current gameplay decision.
+
+A Hotseat participant owns all seats under the current runtime policy. Nevertheless,
+only the current control owner may act at a given moment. In Multiplayer, a participant
+may act for that player only if it owns the corresponding seat. Ownership of multiple
+seats does not create multiple simultaneous control owners.
+
+== Gameplay interaction model
+
+The following states are conceptual categories of in-game interaction, not new session
+lifecycle states or prescribed API field names.
+
+[cols="2,2,4,4",options="header"]
+|===
+|Interaction |Control owner |What is happening |Permitted progression
+
+|Awaiting a player
+|One player
+|The rules require a choice or action from a specific player.
+|That player's authorised participant may submit the relevant legal gameplay command.
+
+|Resolving (internal, transient)
+|None
+|The engine is applying deterministic or random rule consequences and determining the
+next required input.
+|Completes synchronously within the operation that caused it. It is not published.
+|===
+
+* A player who is required to respond must be the current control owner. Waiting for
+  several simultaneous player decisions is excluded by GF-01; multiple required
+  decisions must be serialised.
+* No-control is not synonymous with a missing or disconnected player. A disconnected
+  control owner does not automatically lose control.
+* Game setup and every accepted command resolve all automatic consequences before the new
+  state is published: up to the next required player decision, or to game completion.
+  Consequently, until an automatic progression mechanism exists, every published state of a
+  running game names exactly one control owner.
+* Publishing a no-control state requires such a mechanism first. It must then be
+  distinguishable from waiting for a player, have an explicit meaning and have an identified
+  means of progression or recovery. It must not be a silent deadlock.
+* Results, faults and closure follow the existing session lifecycle. Ordinary
+  gameplay commands are not available outside active gameplay.
+
+=== Illustrative sequence
+
+[cols="1,2,2,4",options="header"]
+|===
+|Step |Turn owner |Control owner |Meaning
+
+|1 |Player A |Player A |Player A is asked to act.
+|2 |Player A |None |The engine resolves an accepted action.
+|3 |Player A |Player B |The rules require Player B's response.
+|4 |Player A |None |The engine resolves that response.
+|5 |Player A |Player A |Player A resumes, if the rules require it.
+|6 |Player B |Player B |Player A's turn ends; Player B's turn begins.
+|===
+
+Steps 2 and 4 are internal and are not published: observers see control at steps 1, 3, 5 and 6.
+This example demonstrates control transfer within a turn, not an actual game rule.
+
+=== Server authority and consistency
+
+* The engine determines the legal progression, the pending decision and the control
+  owner. The runtime validates participant credentials, seat ownership, lifecycle,
+  expected revision and command authority before allowing a mutation.
+* A command must be valid for the current player and decision, not just for the turn
+  owner or host. The server rechecks payload-dependent conditions.
+* The gameplay state, control owner, pending decision and current public prompt must
+  be coherent at every externally visible revision. A transition that changes those
+  properties publishes them together under the runtime's existing mutation boundary.
+* A stale, unauthorised or rule-rejected action must not advance the game. Existing
+  fault handling remains separate from normal rejections.
+* Session administration and gameplay authority are separate. Administrative operations,
+  including the host's abort of a running game, keep their existing authority rules and do not
+  depend on control. An aborted game is ended administratively; abort does not choose a gameplay
+  outcome. No host gameplay override, automatic pass or additional administrative power exists.
+
+== Information disclosure and projection
+
+Full disclosure means equality of current gameplay knowledge among authorised members
+of the same game, not public internet access or equality of credentials and permissions.
+
+[cols="2,5",options="header"]
+|===
+|Shared at the same game revision |Not part of the common gameplay state
+
+|All current player gameplay facts, board facts, turn ownership, control ownership,
+pending decisions, current public prompts and resolved gameplay outcomes.
+|Participant credentials, application authentication, server secrets, private
+operational data, caller identity, the caller's seat ownership and caller-specific
+command permissions.
+|===
+
+The shared gameplay portion of the projection must be equivalent for all authorised
+participants at the same revision. The enclosing response can still contain
+participant-specific identity and authority metadata. Equality of information is
+not equality of permission to act.
+
+The existing viewer context and participant authentication remain necessary.
+They must not be removed or weakened to achieve a shared gameplay projection.
+
+No player-specific hidden gameplay information or private pending decision is assumed.
+Unknown future events are not current resolved facts. Whether a pre-generated,
+unrevealed gameplay value may remain concealed must be explicitly decided by the
+Project Owner before introducing such a mechanic; do not silently introduce exceptions
+through engine internals or frontend presentation.
+
+A later change to disclosure must document the information involved, its authorised
+audiences, the disclosure point, projection rules and implications for shared-screen
+Hotseat play.
+
+== Messaging, waiting and the frontend
+
+The user interface presents the authoritative state; it does not invent the current
+decision, infer a new control owner or independently advance gameplay.
+
+=== Current interaction prompt
+
+When player input is required, the shared state must identify:
+
+* which player is required to act;
+* what input or decision is expected;
+* enough public context to understand why the input is required.
+
+The associated decision and its prompt must remain available until the decision is
+resolved or superseded by a valid transition. Reloading the page or receiving an
+updated state must restore the current interaction rather than relying on an earlier
+transient notification.
+
+The prompt may be rendered differently according to the viewing participant's authority,
+without changing its gameplay meaning or hiding gameplay facts.
+
+[cols="2,4",options="header"]
+|===
+|View |Example presentation
+
+|Participant owns the control owner |Player B: make your decision.
+|Participant does not own the control owner |Waiting for Player B to make a decision.
+|Shared Hotseat screen |Player B — make your decision.
+|Published no-control state (not produced until a progression mechanism exists) |Resolving the previous action. No player input required.
+|===
+
+These examples do not prescribe exact labels or the transport format for messages.
+
+=== Current state and historical events
+
+The authoritative state describes the game as it is now, including the pending decision and its
+prompt. That prompt persists with the state until the decision is resolved. Historical gameplay
+events describe how the state came about. A client must be able to present the current
+interaction from the state alone, without any event history, and must not rebuild the state or
+the pending decision from events. Because intermediate steps are not published, a client cannot
+rely on observing them. Whether events are retained, and how they are delivered, is deferred.
+
+=== Distinct categories of messages
+
+* _Decision prompt_: describes a pending input and remains bound to the current
+  authoritative state.
+* _Public information_: describes a resolved event, a control change or other
+  gameplay fact. It does not itself require an input.
+* _Request feedback_: describes acceptance, rejection or failure of a caller's
+  request. It must not publish credentials or operational details. If the result
+  changes shared gameplay facts, those are also represented in the shared state.
+
+A persistent decision prompt must not be replaced by an unrelated notification.
+The UI must distinguish waiting for another player from submitting one's own request
+and from an actual connection problem.
+
+=== Inputs while waiting
+
+* Enable gameplay controls only when the caller has the required seat authority and
+  the server allows the relevant operation in the current state. The server remains
+  authoritative even when the frontend shows an enabled button.
+* The current API's `available_commands` is an advisory list, not a substitute
+  for validation of an actual command and payload.
+* Participants without control may inspect the public game state and use local,
+  non-mutating controls such as board pan, zoom and selection.
+* Hotseat and Multiplayer must use the same underlying game flow; their differences
+  are how seat authority is established and how interaction prompts are presented.
+
+[[open-decisions]]
+== Open decisions and exclusions
+
+The following are deliberately not resolved by the baseline:
+
+* precise phase/decision identifiers and the API representation of control ownership;
+* whether/how to interrupt a decision, transfer control during a turn, or resume it
+  under a particular ruleset;
+* disconnection recovery and reconnection, timeouts, automatic responses, passes,
+  substitution of a player or participant, and abandonment policies;
+* a mechanism for automatic progression outside a player's command;
+* retention and delivery of historical gameplay events, and the exact message schema;
+* rules concerning any not-yet-revealed, pre-generated random values;
+* the mechanisms that determine gameplay progress, completion and results.
+
+Until these decisions are made, do not introduce a timer, silently substitute another
+player, or invent an automatic outcome to unblock the game.
+
+[[engine-contract-requirements]]
+== Requirements for the engine-contract extension
+
+The current engine contract names no control owner, describes no pending decision and passes the
+viewer into its projection. Its forthcoming extension must provide the following. Names and
+formats are not decided here, and nothing is implemented by this document.
+
+[cols="2,5",options="header"]
+|===
+|Requirement |Meaning
+
+|Explicit control owner
+|The engine states the one control-owner player, or none. Authority for gameplay commands follows
+from it: neither host status nor mere membership of the game is enough, and no command is open to
+several players at once.
+
+|Public pending decision
+|The shared state says who must act, what decision or input is expected and the public context for
+it, including decisions whose legality depends on the command payload.
+
+|Common gameplay projection
+|The gameplay portion of the state is the same for every authorised participant at a revision.
+Participant authentication, seat authority and caller-specific permissions stay as they are.
+|===
+
+== Future implementation acceptance criteria
+
+These are requirements for a later implementation, not evidence that the present
+version satisfies them.
+
+. Every committed gameplay state has either one valid control-owner player ID or none.
+. If another player's response is required, control can transfer independently of turn
+  ownership, according to subsequently defined rules.
+. A participant who does not own the current control owner cannot advance gameplay.
+  Concurrent or stale commands cannot create multiple controllers.
+. A waiting state identifies exactly one required decision actor. A no-control state
+  does not accept a player progression command.
+. At the same revision, Hotseat and Multiplayer expose equivalent shared gameplay facts
+  to all authorised participants of the respective game; permissions remain specific to
+  the participant.
+. Refreshing or restoring the game view reconstructs its current prompt and waiting state.
+. Board navigation remains usable without gameplay authority.
+. No new secrecy exception or automatic waiting-period policy is introduced implicitly.
+. Host status alone neither advances a game nor determines its gameplay outcome. The placeholder
+engine's host-only `finish_game` does not meet this; it is test scaffolding and no precedent for a
+ruleset.
+. Setup and each accepted command leave the game awaiting one player's decision, or completed.
+. An automatic effect on a player does not by itself change the control owner.
+
+== Relationship to existing documents
+
+* link:../runtime-foundation.adoc[Runtime foundation] remains authoritative for the
+  existing lifecycle, mutation boundary, engine contract and viewer context. Its
+  support for hidden information is a general capability, not a requirement to use it.
+* link:../session-api.adoc[Session and lifecycle API] remains authoritative for
+  authentication, revisions, permission enforcement and the HTTP contract. The
+  per-participant response is compatible with a common gameplay portion.
+* link:../10-product/goals.adoc[Product goals] describes the wider direction.
+* link:../../GOVERNANCE.md[Governance] determines how changes to these rules are approved.
+
+Karak 1 is a historical reference, not a source of inherited Karak 2 rules.
+Its
+https://github.com/sziller-eu/_game_karak-1/blob/development/docs/game_mechanics.adoc[game mechanics]
+distinguish turn ownership and off-turn player influence.
+Its
+https://github.com/sziller-eu/_game_karak-1/blob/development/docs/StateDocumentation_multiplayer_01.adoc[multiplayer state documentation]
+separates host authority, seat ownership, role-specific pending decision authority and
+state projection. Karak 2's disclosure decision is explicit and independent of that
+implementation.

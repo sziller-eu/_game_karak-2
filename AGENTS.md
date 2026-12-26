@@ -36,7 +36,16 @@ The authoritative descriptions are [runtime foundation](docs/runtime-foundation.
 - Keep the package environment-agnostic: no hard-coded real hosts, domains, paths, credentials or mount prefixes. No development secrets or default credentials. No CDN or other external runtime resource.
 - Only `KARAK2_` configuration names are interpreted. Do not reuse Karak 1 names, headers or storage keys.
 
-Karak 1 is a read-only reference. Do not modify it or copy its code, assets or configuration; see the [recorded findings](docs/karak1-reference-findings.adoc) for defects not to inherit.
+## Karak 1 cross-project reference
+
+The Project Owner authorizes all assistants to inspect Karak 1 (`sziller-eu/_game_karak-1`) read-only whenever it is relevant to Karak 2 work (direction of 2026-12-26). No further permission is needed for that reading.
+
+- **Look first.** Before designing a new subsystem, investigate whether Karak 1 has an applicable implementation, architectural pattern or UX solution, and say what was found, including when nothing applies. It is the primary technical reference for the [long-term product objectives](docs/10-product/goals.adoc).
+- **Adapt, do not inherit.** Implement analogous solutions where appropriate, within the approved task scope and to Karak 2's requirements and architectural contracts. Do not copy its code, assets or configuration, and do not take over its rules, defects or limitations; see the [recorded findings](docs/karak1-reference-findings.adoc).
+- **Ask** the Project Owner when adapting requires a significant gameplay, architectural or UX decision.
+- **Read only.** Do not modify Karak 1: no edits, commits, branch or worktree changes, issues or comments. The authorization does not cover running or deploying it, reaching its servers or using its credentials.
+- **Keep the repositories independent.** No dependency, shared file or runtime link between them. Karak 2's governance, scope and approval rules apply unchanged.
+- **Sensitive material.** Do not reproduce secrets, private configuration or security weaknesses of Karak 1 in this repository or its issues; report them to the owner privately.
 
 Work only with material the project is authorized to use. Do not add or reconstruct unlicensed music, art, text, branded assets or game content.
 

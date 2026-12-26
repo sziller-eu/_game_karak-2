@@ -181,3 +181,9 @@ needs: advance the "applied" revision only when the corresponding state was appl
 * No gameplay exists beyond the placeholder engine's scaffold commands. A command whose authorisation depends on its payload is not listed in `available_commands` (it is decided when issued).
 * Lost participant tokens cannot be recovered (A14).
 * Behind a reverse proxy `local_operator` creation is effectively disabled by design.
+
+== Related architecture
+
+link:20-architecture/game-flow.adoc[Gameplay control, information disclosure and interaction flow] states
+what the gameplay part of the state is intended to disclose and how clients are to present waiting and prompts.
+This document remains the HTTP contract.
