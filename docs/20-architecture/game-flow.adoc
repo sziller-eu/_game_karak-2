@@ -14,8 +14,8 @@ contracts in the following sections, as derived from those decisions. The docume
 behaviour, not functionality already implemented in the placeholder engine. Matters listed under
 <<open-decisions,open decisions>> remain deferred.
 
-This document does not define a ruleset, board geometry, combat, movement, character
-abilities, turn duration or game-end conditions. It does not change the existing
+This document defines the <<turn-structure,structure of a player turn>>, but not a ruleset, board
+geometry, combat, movement or action rules, character abilities, turn duration or game-end conditions. It does not change the existing
 session lifecycle or authentication contract.
 
 == Fundamental decisions
@@ -58,6 +58,64 @@ distinct from historical gameplay events. Retention and delivery of an event his
 . *Effects do not transfer control.* An automatic effect on another player gives that player no control.
 Control transfers only when that player is actually required or permitted to make the current
 gameplay decision.
+
+[[turn-structure]]
+== Player turn structure
+
+The Project Owner decided the following on 2026-12-26. It describes intended behaviour; movement-action
+combinations are not implemented.
+
+[cols="2,6",options="header"]
+|===
+|Subject |Owner decision
+
+|Turn
+|A player turn consists of X movement-action combinations. X is the current combination allowance.
+
+|Allowance
+|X is 2 by default and may change dynamically during the player's turn.
+
+|Order
+|Each combination has a fixed order: a movement phase, then an action phase.
+
+|Skipping movement
+|Movement may explicitly be skipped. This resolves the movement phase without changing the player's
+position. It does not skip the combination.
+
+|No independent budgets
+|Movement and actions are not managed as independent budgets.
+
+|Tracking
+|Completed combinations and the current combination allowance are tracked separately.
+
+|Evaluation
+|The updated allowance is evaluated after gameplay effects have been resolved.
+
+|Control transfer
+|A temporary transfer of control is independent of combination consumption and phase progression.
+|===
+
+Skipping movement is a player's explicit choice. It is not the automatic pass or response that remains
+deferred under <<open-decisions,open decisions>>.
+
+[[turn-structure-questions]]
+=== Open questions
+
+These are recorded, not decided. None may be settled by an implementation without an owner decision.
+
+. *Ending a turn:* does the turn end by itself when completed combinations reach the allowance, or by an
+explicit player decision? May a player end a turn with combinations or a phase still unused?
+. *Reduced allowance:* what happens if the allowance falls to, or below, the number already completed,
+including during a combination? Can it be zero, and is there an upper limit?
+. *Changing the allowance:* what may change it, can it change outside that player's own turn, and does any
+change carry over, or does every turn start at the default?
+. *Action phase:* may it be skipped too, what happens when no action is possible, and when exactly does a
+combination count as completed?
+. *Interruption:* can an effect end or cancel a phase, a combination or the turn?
+. *Movement:* how far does one movement phase reach, and does movement forced by an effect use or affect a
+movement phase?
+. *Outside combinations:* may a player be asked for decisions before the first or after the last one?
+. *Representation:* identifiers and the state fields for the phase, the completed count and the allowance.
 
 == Terminology and authority
 
