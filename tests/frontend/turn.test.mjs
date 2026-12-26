@@ -147,3 +147,8 @@ test("a change of controller within one turn is a new decision", () => {
   assert.equal(before.turnNumber, after.turnNumber);
   assert.notEqual(before.key, after.key);
 });
+
+test("the player list carries the server's test marker", () => {
+  const marked = { ...running(), game: { test_markers: { p2: 2 } } };
+  assert.deepEqual(roomModel(marked).players.map((p) => p.testMarkers), [0, 2]);
+});

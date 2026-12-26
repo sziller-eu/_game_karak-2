@@ -172,3 +172,51 @@ def test_permitted_commands_do_not_depend_on_enumerated_choices():
 def test_a_choice_cannot_name_a_command_the_decision_does_not_permit():
     with pytest.raises(ValueError):
         PendingDecision("x", "X.", frozenset({"a"}), (Choice("b", "B"),))
+
+
+def test_an_automatic_effect_changes_another_player_and_nothing_about_control():
+    game, hana, ben, cleo = three()
+    before = game.rt.project(hana)
+    assert before["game"]["test_markers"] == {"p1": 0, "p2": 0, "p3": 0}
+
+    game.rt.execute_command(hana, game.rev, "test_mark", {"player_id": "p2"})
+
+    views = [game.rt.project(a) for a in (hana, ben, cleo)]
+    assert views[0]["game"] == views[1]["game"] == views[2]["game"]
+    assert views[0]["interaction"] == views[1]["interaction"] == views[2]["interaction"]
+    assert views[0]["game"]["test_markers"] == {"p1": 0, "p2": 1, "p3": 0}
+    assert views[0]["interaction"] == before["interaction"]  # turn, control, counters, decision
+    assert [v["available_commands"] for v in views[1:]] == [[], []]  # nothing is asked of them
+
+    game.rt.execute_command(hana, game.rev, "pass_turn")  # no response is waited for
+    assert game.rt.project(hana)["game"]["test_markers"]["p2"] == 1
+
+
+@pytest.mark.parametrize("target", ["p1", "p9"])
+def test_a_marker_needs_another_seated_player(target):
+    game, hana, _ben, _cleo = three()
+    with pytest.raises(Conflict) as err:
+        game.rt.execute_command(hana, game.rev, "test_mark", {"player_id": target})
+    assert err.value.code == "invalid_target"
+    assert set(game.rt.project(hana)["game"]["test_markers"].values()) == {0}
+
+
+def test_only_the_controller_applies_a_marker_and_not_while_a_response_is_pending():
+    game, hana, ben, _cleo = three()
+    with pytest.raises(AuthorizationDenied):
+        game.rt.execute_command(ben, game.rev, "test_mark", {"player_id": "p3"})
+    ask(game, hana, "p2")
+    with pytest.raises(Conflict) as err:
+        game.rt.execute_command(ben, game.rev, "test_mark", {"player_id": "p3"})
+    assert err.value.code == "command_not_offered"
+
+
+def test_the_host_can_abort_while_another_player_holds_control():
+    game, hana, _ben, _cleo = three()
+    ask(game, hana, "p2")
+
+    game.rt.abort(hana, game.rev)
+
+    view = game.rt.project(hana)
+    assert view["lifecycle"] == "results" and view["results"]["reason"] == "aborted"
+    assert view["interaction"] is None

@@ -44,7 +44,7 @@ export function createGameRoom({ onEndTurn = null, onChoose = null } = {}) {
     "section",
     { class: "panel prototype", id: "prototype", hidden: true },
     h("h2", {}, "Prototype interaction"),
-    h("p", { class: "hint" }, "For testing control transfer. Not a game rule."),
+    h("p", { class: "hint" }, "For testing control and effects. Not a game rule."),
     choiceRow,
   );
   let renderedChoices = "";
@@ -83,6 +83,7 @@ export function createGameRoom({ onEndTurn = null, onChoose = null } = {}) {
                 h("div", { class: "room-meta" }, p.detail),
                 p.onTurn ? h("span", { class: "badge turn" }, "On turn") : null,
                 p.active ? h("span", { class: "badge deciding" }, "Deciding") : null,
+                p.testMarkers ? h("span", { class: "badge marker" }, `Test marker: ${p.testMarkers}`) : null,
               ),
             )
           : h("li", { class: "room-meta" }, "No players."),

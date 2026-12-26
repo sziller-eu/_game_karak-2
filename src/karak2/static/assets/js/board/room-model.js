@@ -22,6 +22,7 @@ export function roomModel(state) {
     name: seat.display_name || owners.get(seat.owner_participant_id) || seat.player_id,
     detail: `seat ${seat.player_id} · ${owners.get(seat.owner_participant_id) || "unowned"}`,
     onTurn: seat.player_id === interaction.turn_owner,
+    testMarkers: state.game?.test_markers?.[seat.player_id] || 0,
     active: seat.player_id === interaction.control_owner,
   }));
   const nameWhere = (flag) => players.find((p) => p[flag])?.name || "–";

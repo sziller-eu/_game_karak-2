@@ -9,7 +9,9 @@ creation, joining, authenticated state retrieval, leaving, closing, and HTTP err
 Stage 01B-3: the rest of the lifecycle needed by the four browser phases (Bootstrap, Lobby, Game, Results):
 seat management, readiness, start, abort, generic gameplay commands, and server-decided capabilities.
 No Karak 2 gameplay exists; the placeholder engine offers only scaffold commands: `pass_turn` ends the current turn; `test_request`
-(`{"player_id": ...}`) and `test_response` are a prototype control transfer and not game rules.
+(`{"player_id": ...}`) and `test_response` are a prototype control transfer; `test_mark`
+(`{"player_id": ...}`) is a prototype automatic effect that adds to `game.test_markers` without moving control.
+None are game rules.
 (`finish_game` was withdrawn on 2026-12-26; see link:runtime-foundation.adoc#gameplay-authority[gameplay authority].)
 
 Out of scope: the frontend itself, SHMC integration and `central_hosted` (unavailable until real application
