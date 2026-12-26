@@ -114,3 +114,4 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .badge.turn { color: var(--accent); border-style: dashed; }
 .badge.deciding { background: var(--accent); color: var(--accent-fg); }
 .prototype { border-style: dashed; }
+.badge.marker { border-style: dotted; }

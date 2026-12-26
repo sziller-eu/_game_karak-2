@@ -12,6 +12,10 @@ become part of a production ruleset:
 ``test_response``
     Prototype: the asked player answers; control returns to the turn owner.
 
+``test_mark``
+    Prototype automatic effect: the turn owner adds a test marker to another player.
+    Nothing is asked of that player: control, turn and counters stay as they were.
+
 While a response is pending nothing else is legal. Requests do not nest.
 
 Turns follow the seat order at start. A round is complete when every seat has had
@@ -37,7 +41,7 @@ from karak2.engine import (
     ViewerContext,
 )
 
-SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response"})
+SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response", "test_mark"})
 
 MIN_SEATS = 2
 MAX_SEATS = 8
@@ -63,6 +67,7 @@ class PlaceholderEngine:
         self._player_ids: list[str] = []
         self._names: dict[str, str] = {}
         self._responder: str | None = None
+        self._markers: dict[str, int] = {}
         self._active_index = 0
         self._turns_passed = 0
         self._started = False
@@ -73,6 +78,9 @@ class PlaceholderEngine:
             ),
             "test_request": CommandSpec(
                 "test_request", "Prototype: ask another player to respond.", _target_player
+            ),
+            "test_mark": CommandSpec(
+                "test_mark", "Prototype: add a test marker to another player.", _target_player
             ),
             "test_response": CommandSpec(
                 "test_response", "Prototype: answer a request.", _no_payload
@@ -95,6 +103,7 @@ class PlaceholderEngine:
         self._player_ids = [seat.player_id for seat in seats]
         self._names = {seat.player_id: seat.display_name for seat in seats}
         self._responder = None
+        self._markers = dict.fromkeys(self._player_ids, 0)
         self._active_index = 0
         self._turns_passed = 0
         self._started = True
@@ -113,11 +122,16 @@ class PlaceholderEngine:
             decision = PendingDecision(
                 "end_turn",
                 "End your turn.",
-                frozenset({"pass_turn", "test_request"}),
+                frozenset({"pass_turn", "test_request", "test_mark"}),
                 (
                     Choice("pass_turn", "End Turn"),
                     *(
                         Choice("test_request", f"Test: ask {self._names[other]} to respond", {"player_id": other})
+                        for other in self._player_ids
+                        if other != active
+                    ),
+                    *(
+                        Choice("test_mark", f"Test: add marker to {self._names[other]}", {"player_id": other})
                         for other in self._player_ids
                         if other != active
                     ),
@@ -140,6 +154,11 @@ class PlaceholderEngine:
             decision=decision,
         )
 
+    def _other_player(self, player_id: str) -> str:
+        if player_id not in self._player_ids or player_id == self._player_ids[self._active_index]:
+            raise CommandRejected("Choose another player.", code="invalid_target")
+        return player_id
+
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         if not self._started or self._finished:
             raise CommandRejected("The game is not running.", code="not_running")
@@ -150,10 +169,12 @@ class PlaceholderEngine:
             return {"responded_by": responder}
         if self._responder is not None:
             raise CommandRejected("A response is pending.", code="response_pending")
+        if command == "test_mark":
+            target = self._other_player(payload["player_id"])
+            self._markers[target] += 1
+            return {"marked": target, "markers": self._markers[target]}
         if command == "test_request":
-            target = payload["player_id"]
-            if target not in self._player_ids or target == self._player_ids[self._active_index]:
-                raise CommandRejected("Choose another player.", code="invalid_target")
+            target = self._other_player(payload["player_id"])
             self._responder = target
             return {"requested": target}
         if command == "pass_turn":
@@ -174,6 +195,7 @@ class PlaceholderEngine:
             "player_ids": list(self._player_ids),
             "active_player_id": self._player_ids[self._active_index] if self._started else None,
             "turns_passed": self._turns_passed,
+            "test_markers": dict(self._markers),
             "finished": self._finished,
             "commands": sorted(self._commands),
         }
