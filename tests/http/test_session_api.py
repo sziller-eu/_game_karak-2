@@ -327,6 +327,7 @@ def test_a_game_in_progress_must_be_aborted_before_it_is_closed_through_http():
     assert error_of(refused)["details"]["lifecycle"] == "in_game"  # authenticated callers may see this
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_completed_and_aborted_games_are_distinguishable_through_http():
     app = make_app()
     client = client_for(app)
@@ -349,6 +350,7 @@ def test_completed_and_aborted_games_are_distinguishable_through_http():
     assert results["aborted"]["results"] == {"reason": "aborted", "engine": None}
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_results_stay_readable_until_the_host_closes_through_http():
     app = make_app()
     client = client_for(app)

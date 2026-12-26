@@ -12,7 +12,7 @@ from karak2.runtime import InvalidCredential, ValidationFailed
 
 ENVELOPE_KEYS = {
     "game_id", "revision", "lifecycle", "participation_mode", "engine_id", "room", "self", "participants",
-    "seats", "seat_limits", "permissions", "available_commands", "start_readiness", "fault", "game", "results",
+    "seats", "seat_limits", "permissions", "available_commands", "interaction", "start_readiness", "fault", "game", "results",
 }
 PERMISSION_KEYS = {
     "can_add_seat", "can_remove_seat", "can_assign_seat", "can_unassign_seat", "can_start",
@@ -85,7 +85,7 @@ def test_permissions_by_role_and_lifecycle():
     running = started_game()
     host, guest = (running.rt.project(a)["permissions"] for a in (running.ha, running.guests[0].access))
     assert host["can_abort"] and host["can_issue_commands"] and not host["can_close"] and not host["can_start"]
-    assert guest["can_issue_commands"] and not guest["can_abort"] and not guest["can_leave"]
+    assert not guest["can_issue_commands"] and not guest["can_abort"] and not guest["can_leave"]
 
     running.rt.abort(running.ha, running.rev)
     host, guest = (running.rt.project(a)["permissions"] for a in (running.ha, running.guests[0].access))
@@ -166,9 +166,9 @@ def test_only_members_can_project():
 
 
 def test_available_commands_are_offered_only_while_a_game_runs_even_if_the_engine_would_allow_them():
-    """``CounterEngine`` authorises ``reset`` (host) at any time; the runtime must still offer nothing outside IN_GAME.
+    """``CounterEngine`` lists ``reset`` in its decision; the runtime must still offer nothing outside IN_GAME.
 
-    ``add`` needs a payload, so it is decided when issued and never listed; ``sealed`` is for nobody.
+    Only the control owner (p1, the host) is offered it.
     """
 
     from runtime_helpers import CounterEngine, ready_game

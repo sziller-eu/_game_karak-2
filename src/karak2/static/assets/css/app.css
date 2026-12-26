@@ -100,3 +100,10 @@ body.wide #app { max-width: 90rem; }
 .seat-controls { display: flex; gap: 0.5rem; align-items: center; }
 select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-radius: 0.3rem; }
 .blockers { margin: 0.3rem 0 0; padding-left: 1.2rem; color: var(--muted); font-size: 0.9rem; }
+
+/* Turn messaging */
+.turn-message { margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid; border-radius: 0.3rem; font-weight: 600; }
+.turn-message[data-mine="true"] { border-color: var(--accent); background: #eef3f8; }
+.turn-counters { margin: 0; }
+/* Make room for the turn message, so the board controls stay on screen. */
+@media (min-width: 52.01rem) { .turn-message:not([hidden]) ~ * .board-viewport { height: max(22rem, calc(100vh - 17.5rem)); } }

@@ -11,7 +11,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from typing import Any
 
-from karak2.engine import Blocker, ViewerContext
+from karak2.engine import Blocker, Interaction, ViewerContext
+from karak2.runtime.commands import holds_control
 from karak2.runtime.lifecycle import Lifecycle
 from karak2.runtime.participants import Participant
 from karak2.runtime.seats import Seat
@@ -35,6 +36,7 @@ def build_projection(
     fault: Mapping[str, Any] | None,
     outcome: Mapping[str, Any] | None,
     project_game: Callable[[ViewerContext], dict[str, Any]],
+    interaction: Interaction | None,
 ) -> dict[str, Any]:
     owned_by: dict[str, list[str]] = {p.participant_id: [] for p in participants}
     for seat in seats:
@@ -63,7 +65,7 @@ def build_projection(
         "can_leave": (not host) and in_lobby,
         "can_abort": host and lifecycle is Lifecycle.IN_GAME,
         "can_close": host and lifecycle in (Lifecycle.LOBBY, Lifecycle.RESULTS, Lifecycle.FAULTED),
-        "can_issue_commands": lifecycle is Lifecycle.IN_GAME and (host or bool(owned)),
+        "can_issue_commands": interaction is not None and holds_control(interaction.control_owner, owned),
     }
 
     return {
@@ -86,6 +88,8 @@ def build_projection(
         "seat_limits": {"minimum": seat_limits[0], "maximum": seat_limits[1]},
         "permissions": permissions,
         "available_commands": list(available_commands),
+        # The same for every participant: it describes the game, not the viewer.
+        "interaction": _describe_interaction(interaction),
         "start_readiness": (
             {"ready": not blockers, "blockers": [asdict(b) for b in blockers]} if in_lobby else None
         ),
@@ -94,4 +98,20 @@ def build_projection(
         if lifecycle is Lifecycle.IN_GAME
         else None,
         "results": dict(outcome) if lifecycle is Lifecycle.RESULTS and outcome is not None else None,
+    }
+
+
+def _describe_interaction(interaction: Interaction | None) -> dict[str, Any] | None:
+    if interaction is None:
+        return None
+    return {
+        "turn_owner": interaction.turn_owner,
+        "control_owner": interaction.control_owner,
+        "turn_number": interaction.turn_number,
+        "round_number": interaction.round_number,
+        "decision": {
+            "kind": interaction.decision.kind,
+            "prompt": interaction.decision.prompt,
+            "commands": list(interaction.decision.commands),
+        },
     }

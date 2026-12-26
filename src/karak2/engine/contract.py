@@ -4,8 +4,12 @@ Rules of the boundary:
 
 * The engine sees player identifiers (``p<n>``) and nothing else about people.
   It never sees participants, credentials, tokens, revisions or HTTP.
-* The runtime never reads engine internals. It asks who may issue a command,
-  calls :meth:`GameEngine.apply`, then asks :meth:`GameEngine.is_finished`.
+* The runtime never reads engine internals. It asks :meth:`GameEngine.interaction`
+  which player holds control, calls :meth:`GameEngine.apply`, then asks
+  :meth:`GameEngine.is_finished`.
+* Gameplay *authority* and action *legality* are separate. The runtime accepts a
+  player's command only from the participant who owns the control owner's seat.
+  The engine alone decides whether that command and payload are legal now.
 * Every method is called with the runtime lock held, so an engine needs no
   locking of its own and must never call back into the runtime.
 * ``apply`` and ``setup`` must validate completely *before* changing state. A
@@ -52,37 +56,27 @@ class Blocker:
 
 
 @dataclass(frozen=True)
-class AllowedActors:
-    """Who may issue one specific command right now (union of the criteria).
+class PendingDecision:
+    """The input the game is waiting for from the control owner. Public to all participants."""
 
-    A participant is authorised when any one criterion holds:
+    kind: str
+    prompt: str
+    commands: tuple[str, ...]
 
-    * ``seats``: the participant owns at least one of these players,
-    * ``host_only``: the participant is the host,
-    * ``anyone``: any participant of this game.
 
-    All criteria empty means that nobody may issue the command.
+@dataclass(frozen=True)
+class Interaction:
+    """Whose turn it is, who holds control, and what that player must decide.
+
+    ``turn_owner`` and ``control_owner`` are separate properties: a ruleset may give
+    control to another player during a turn.
     """
 
-    seats: frozenset[str] = frozenset()
-    host_only: bool = False
-    anyone: bool = False
-
-    @classmethod
-    def owners_of(cls, *player_ids: str) -> AllowedActors:
-        return cls(seats=frozenset(player_ids))
-
-    @classmethod
-    def host(cls) -> AllowedActors:
-        return cls(host_only=True)
-
-    @classmethod
-    def any_participant(cls) -> AllowedActors:
-        return cls(anyone=True)
-
-    @classmethod
-    def nobody(cls) -> AllowedActors:
-        return cls()
+    turn_owner: str
+    control_owner: str
+    turn_number: int
+    round_number: int
+    decision: PendingDecision
 
 
 @dataclass(frozen=True)
@@ -122,11 +116,18 @@ class GameEngine(Protocol):
     def commands(self) -> Mapping[str, CommandSpec]:
         """All commands this engine accepts, by name."""
 
-    def allowed_actors(self, command: str, payload: Mapping[str, Any]) -> AllowedActors:
-        """Who may issue ``command`` with this validated ``payload`` now."""
+    def interaction(self) -> Interaction | None:
+        """The current turn, control and pending decision. Read-only.
+
+        Must not be ``None`` while a game is set up and not finished.
+        """
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
-        """Execute a validated, authorised command and return a result payload."""
+        """Execute a validated, authorised command and return a result payload.
+
+        Raises :class:`CommandRejected`, leaving the game unchanged, if the command or
+        payload is not legal in the current state.
+        """
 
     def is_finished(self) -> bool:
         """Whether the game has ended."""

@@ -299,9 +299,9 @@ player, or invent an automatic outcome to unblock the game.
 [[engine-contract-requirements]]
 == Requirements for the engine-contract extension
 
-The current engine contract names no control owner, describes no pending decision and passes the
-viewer into its projection. Its forthcoming extension must provide the following. Names and
-formats are not decided here, and nothing is implemented by this document.
+The engine-contract extension must provide the following. Names and formats are not decided here; the
+first increment is recorded in link:../runtime-foundation.adoc#gameplay-authority[gameplay authority].
+It covers turn progression only: decisions that need a payload are not yet described.
 
 [cols="2,5",options="header"]
 |===
@@ -340,8 +340,7 @@ version satisfies them.
 . Board navigation remains usable without gameplay authority.
 . No new secrecy exception or automatic waiting-period policy is introduced implicitly.
 . Host status alone neither advances a game nor determines its gameplay outcome. The placeholder
-engine's host-only `finish_game` does not meet this; it is test scaffolding and no precedent for a
-ruleset.
+engine's former host-only `finish_game` did not meet this and was withdrawn.
 . Setup and each accepted command leave the game awaiting one player's decision, or completed.
 . An automatic effect on a player does not by itself change the control owner.
 

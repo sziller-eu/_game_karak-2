@@ -4,7 +4,7 @@
 
 *Role:* Implementation observation, not acceptance or a release record.
 
-*Observation date:* 2026-12-26. *Source revision:* `development` `088396b`.
+*Observation date:* 2026-12-26. *Source revision:* the turn-progression change for https://github.com/sziller-eu/_game_karak-2/issues/13[issue 13], on top of `development` `41a9032`.
 
 == Implemented at this revision
 
@@ -16,10 +16,10 @@
 |Server |`karak2-server` (`karak2.cli:main`), also `python -m karak2`; application factory `karak2.app:create_app`.
 |Runtime |Game-neutral lifecycle, seats, participants, credentials, rooms, revisions and projections; process-local, one worker (link:../runtime-foundation.adoc[design]).
 |HTTP API |Health, session, seat, lifecycle, command and capability endpoints (link:../session-api.adoc[contract]).
-|Engine |Contract plus a placeholder engine used as test scaffolding. No Karak 2 gameplay.
+|Engine |Contract, including turn owner, control owner and one pending decision, plus a placeholder engine used as test scaffolding. No Karak 2 gameplay.
 |Frontend |Single-page browser application served at `/`: Bootstrap, a minimal Lobby for Hotseat and Multiplayer, and a Game Room; Results and faulted are placeholders (link:../frontend.adoc[design]).
 |Board |Client-side hexagonal test board of 61 tiles with pan, zoom and selection, in the Game Room and at `/preview` with sample data. The server has no board.
-|Gameplay control |Not implemented. The reference in link:../20-architecture/game-flow.adoc[game flow] is accepted; the engine contract does not yet provide it, and the turn controls are disabled placeholders.
+|Gameplay control |Turn progression only (link:../runtime-foundation.adoc#gameplay-authority[gameplay authority]): seat order, turn and round counters, End Turn, and authority by ownership of the control owner's seat. No command can finish a game; the host's abort can. Off-turn responses and the rest of link:../20-architecture/game-flow.adoc[game flow] are not implemented.
 |Authentication |Participant tokens enforced. Application authentication is `disabled` or `required`; no provider ships.
 |Persistence |None; a restart loses all games.
 |===
@@ -32,8 +32,8 @@ Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3
 |===
 |Check |Result
 
-|`pytest` at `088396b` |VERIFIED 2026-12-26, Python 3.10.12, existing development environment, Node available: 796 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
-|Real-browser checks of board and Lobby |VERIFIED 2026-12-26 in Chromium, on `f516071`, whose tree equals `088396b`: the board checks and 33 Lobby checks passed, covering Hotseat and Multiplayer.
+|`pytest` on this change |VERIFIED 2026-12-26, Python 3.10.12, existing development environment, Node available: 800 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
+|Real-browser checks |VERIFIED 2026-12-26 in Chromium on this change: 17 turn-progression checks, the board checks and 33 Lobby checks passed, covering Hotseat and Multiplayer. The Project Owner tried the prototype and accepted it.
 |Physical phone or touch screen, Firefox, Safari |Not verified. Touch was exercised with Chromium's emulation only.
 |Python 3.14.4 and dependency floor versions |DOCUMENTED BUT NOT VERIFIED for this revision (link:../foundation.adoc[foundation], Stage 01B-0).
 |Manual server run, second LAN device, reverse proxy, Windows, macOS |Not verified.

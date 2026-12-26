@@ -4,6 +4,7 @@
 
 import { ApiError } from "./api.js";
 import { describeError, SESSION_LOST_TEXT } from "./messages.js";
+import { END_TURN } from "./turn-model.js";
 
 export const NAME_MAX_LENGTH = 64;
 export const ROOM_CODE_LENGTH = 6;
@@ -127,6 +128,11 @@ export function createController({ api, store, sessions, poller }) {
       // Choosing another owner for an owned seat is the explicit reassignment the server asks for.
       const reassign = seat.owner_participant_id !== null;
       return mutate((target) => api.assignSeat({ ...target, playerId, participantId, reassign }));
+    },
+
+    /** Ask the server to end the current turn. Only its next state moves the turn on. */
+    endTurn() {
+      return mutate((target) => api.sendCommand({ ...target, command: END_TURN }));
     },
 
     startGame() {

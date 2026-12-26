@@ -23,6 +23,7 @@ const BY_CODE = {
   lifecycle_conflict: "The game is no longer in a phase where that is possible.",
   not_ready: "The game is not ready to start yet.",
   host_only: "Only the host can do that.",
+  command_not_allowed: "It is not your turn to act. The latest state is shown.",
   validation_failed: "The server did not accept that request. Please check what you entered.",
   internal_error: "The server hit an internal problem. Please try again.",
 };

@@ -6,6 +6,7 @@ import json
 import threading
 
 import pytest
+from engines_for_tests import FinishableEngine
 from runtime_helpers import HOT, MULTI, HookedEngine, ready_game, started_game
 
 from karak2.engines import create_engine
@@ -25,7 +26,7 @@ from karak2.runtime import (
 
 def make(registry, mode=MULTI, host="Hana", guests=("Ben",), engine=None):
     runtime, host_admission = registry.create_game(
-        participation_mode=mode, host_display_name=host, engine=engine or create_engine("placeholder")
+        participation_mode=mode, host_display_name=host, engine=engine or FinishableEngine()
     )
     joined = [runtime.join(name).value for name in guests] if mode is MULTI else []
     return runtime, host_admission, joined
@@ -100,7 +101,7 @@ def test_mutating_one_game_leaves_every_other_game_byte_identical():
 
     target.start(host.access, target.revision)
     target.execute_command(host.access, target.revision, "pass_turn")
-    target.execute_command(host.access, target.revision, "finish_game")
+    target.execute_command(ben.access, target.revision, "finish_game")  # Ben holds control now
     registry.close_game(target.game_id, host.access, target.revision)
 
     assert snapshot() == before

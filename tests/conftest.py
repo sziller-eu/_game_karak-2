@@ -22,3 +22,12 @@ def write_config(tmp_path):
         return path
 
     return _write
+
+
+@pytest.fixture
+def finishable_engine(monkeypatch):
+    """Let applications built in a test use an engine whose game can be finished by a command."""
+
+    from engines_for_tests import FinishableEngine
+
+    monkeypatch.setattr("karak2.web.services.create_engine", lambda engine_id: FinishableEngine())

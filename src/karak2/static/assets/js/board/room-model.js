@@ -16,22 +16,23 @@ export const SAMPLE_ROOM = Object.freeze({
 });
 
 export function roomModel(state) {
-  const game = state.game || {};
   const owners = new Map(state.participants.map((p) => [p.participant_id, p.display_name]));
+  const interaction = state.interaction || {};
   const players = state.seats.map((seat) => ({
     name: seat.display_name || owners.get(seat.owner_participant_id) || seat.player_id,
     detail: `seat ${seat.player_id} · ${owners.get(seat.owner_participant_id) || "unowned"}`,
-    active: seat.player_id === game.active_player_id,
+    onTurn: seat.player_id === interaction.turn_owner,
+    active: seat.player_id === interaction.control_owner,
   }));
-  const active = players.find((p) => p.active);
+  const nameWhere = (flag) => players.find((p) => p[flag])?.name || "–";
   return {
     sample: false,
     info: [
       ["Mode", state.participation_mode],
       ["Room", state.room ? state.room.name : "–"],
       ["You", `${state.self.display_name}${state.self.is_host ? " (host)" : ""}`],
-      ["Turns passed", Number.isInteger(game.turns_passed) ? String(game.turns_passed) : "–"],
-      ["Active player", active ? active.name : "–"],
+      ["Turn of", nameWhere("onTurn")],
+      ["Control", nameWhere("active")],
     ],
     players,
   };

@@ -27,7 +27,7 @@ These import rules are enforced by tests that parse the source (`tests/runtime/t
 |===
 |D4 |Lifecycle `LOBBY`, `IN_GAME`, `RESULTS`, `CLOSED`, `FAULTED`; bootstrap is not a state; all transitions are server-side, defined in one table (`runtime/lifecycle.py`); game completion enters `RESULTS` inside the same locked operation that finished the game.
 |D5 |Non-host participants may leave a lobby (seats released); the host closes lobbies, results and faulted runtimes; the host may abort an active game; results stay available until closed; closed runtimes are removed from the registry; closing is concurrency-safe and affects no other runtime. Disconnection is not an operation and changes nothing. Deferred as instructed: host migration, player replacement, persistence, results history, automatic cleanup.
-|D6 |One game-neutral dispatch: `GameRuntime.execute_command(access, expected_revision, command, payload)`. Each engine command declares its own payload validator; the engine states who may issue it (`AllowedActors`); the runtime decides. Session operations are separate methods and are not commands. No HTTP endpoint yet.
+|D6 |One game-neutral dispatch: `GameRuntime.execute_command(access, expected_revision, command, payload)`. Each engine command declares its own payload validator; the engine states who may issue it (`AllowedActors`); the runtime decides. Session operations are separate methods and are not commands. No HTTP endpoint yet. *Who may issue a command is superseded*, see <<gameplay-authority>>; the rest stands.
 |D7 |Player identifiers `p<n>` (string), immutable, never reused within a runtime (monotonic counter), one authoritative `SeatTable`, no implicit link to characters, turn order or participants, the same identifier in the runtime and in the engine.
 |===
 
@@ -97,7 +97,7 @@ below. A11 is superseded: room codes and discovery were implemented in Stage 01B
 |A9 |Check order: credential, closed/faulted, lifecycle, revision, authority, operation, invariants. |Accepted.
 |A10 |The placeholder engine's seat limits (2 to 8) are scaffolding values. |Accepted *as scaffolding*: they are neither application-wide limits nor gameplay rules. Capacity shown by discovery comes from the engine, never from a constant in the HTTP layer.
 |A11 |Room codes and discovery not implemented. |*Superseded* by Stage 01B-2.
-|A12 |`AllowedActors` combines its criteria as a union. |Accepted. A future conjunctive authorisation (for example "host and seat owner") must remain expressible; the union is a property of this one type, not of the authorisation model.
+|A12 |`AllowedActors` combines its criteria as a union. |Accepted. A future conjunctive authorisation (for example "host and seat owner") must remain expressible; the union is a property of this one type, not of the authorisation model. *Superseded* by <<gameplay-authority>>: the type no longer exists.
 |A13 |Display names: trimmed, 1 to 64 characters, no control characters, unique per game under Unicode normalisation and case folding. |Accepted. Duplicate-name errors do not echo the name.
 |A14 |One credential per participant; issuing again replaces it. |Accepted. *Recovery of a lost credential is deferred* and must not be improvised.
 |A15 |The 01A-V engine proposal was reduced; `ViewerContext` was added. |Accepted.
@@ -130,3 +130,28 @@ or authentication):
 link:20-architecture/game-flow.adoc[Gameplay control, information disclosure and interaction flow] is the
 reference for how a game behaves once it is `IN_GAME`. It builds on the lifecycle, mutation boundary and engine
 contract described here.
+
+[[gameplay-authority]]
+== Gameplay authority and legality (supersedes D6 in part, and A12)
+
+Approved by the Project Owner on 2026-12-26 (https://github.com/sziller-eu/_game_karak-2/issues/13[issue 13]), implementing part of
+link:20-architecture/game-flow.adoc[the gameplay flow reference].
+
+*Superseded:* the engine declaring per command who may issue it (the `AllowedActors` type, `allowed_actors` and
+`commands.is_authorized`), including host-only and any-participant gameplay commands, and the union rule of A12.
+
+The contract now is:
+
+Interaction:: `GameEngine.interaction()` returns the turn owner, the control owner, the turn and round numbers
+and one `PendingDecision` (kind, prompt, offered commands), or `None` when no game is running. Turn owner and
+control owner are separate properties.
+Authority:: the runtime accepts a player's command only from the participant who owns the control owner's seat
+(`commands.holds_control`). Host status gives none.
+Legality:: the engine alone decides, in `apply`, whether that command and payload are legal now, and raises
+`CommandRejected` without changing anything if not.
+Invariant:: after every mutation of a running game there is exactly one seated, owned control owner and a seated
+turn owner; otherwise the runtime faults.
+
+Administrative operations (start, abort, close and the lobby operations) keep their own rules. The placeholder
+engine no longer has `finish_game`, so no public command can finish its game; abort remains. Tests reach
+completion with a test-only engine.
