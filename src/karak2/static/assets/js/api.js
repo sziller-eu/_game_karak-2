@@ -93,6 +93,8 @@ export function createApi({
     return { status: response.status, body: data };
   }
 
+  const game = (gameId) => `api/games/${encodeURIComponent(gameId)}`;
+
   return {
     request,
 
@@ -116,11 +118,35 @@ export function createApi({
       return (await request("POST", "api/games/join", { body: { room_code: roomCode, display_name: displayName } })).body;
     },
 
+    // Lobby mutations. Each carries the revision of the state the user was looking at.
+
+    async addSeat({ gameId, token, revision, displayName }) {
+      const body = displayName ? { display_name: displayName } : {};
+      return (await request("POST", `${game(gameId)}/seats`, { token, revision, body })).body;
+    },
+
+    async removeSeat({ gameId, token, revision, playerId }) {
+      return (await request("DELETE", `${game(gameId)}/seats/${encodeURIComponent(playerId)}`, { token, revision })).body;
+    },
+
+    async assignSeat({ gameId, token, revision, playerId, participantId, reassign }) {
+      const path = `${game(gameId)}/seats/${encodeURIComponent(playerId)}/owner`;
+      return (await request("PUT", path, { token, revision, body: { participant_id: participantId, reassign } })).body;
+    },
+
+    async unassignSeat({ gameId, token, revision, playerId }) {
+      return (await request("DELETE", `${game(gameId)}/seats/${encodeURIComponent(playerId)}/owner`, { token, revision })).body;
+    },
+
+    async startGame({ gameId, token, revision }) {
+      return (await request("POST", `${game(gameId)}/start`, { token, revision })).body;
+    },
+
     /** Resolves to the state projection, or null when nothing changed since ``sinceRevision`` (204). */
     async state({ gameId, token, sinceRevision }) {
       // A 204 has no body, so request() already yields null for "nothing changed".
       return (
-        await request("GET", `api/games/${encodeURIComponent(gameId)}/state`, {
+        await request("GET", `${game(gameId)}/state`, {
           token,
           query: { since_revision: sinceRevision },
         })

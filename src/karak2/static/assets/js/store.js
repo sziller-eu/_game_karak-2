@@ -20,7 +20,7 @@ export function createStore() {
     rooms: [],
     roomsLoaded: false,
     notice: null, // { kind: "error" | "info", text }
-    pending: false, // a create/join request is in flight
+    pending: false, // a create, join or lobby request is in flight
     session: null,
     game: EMPTY_GAME,
   };

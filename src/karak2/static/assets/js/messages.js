@@ -19,6 +19,10 @@ const BY_CODE = {
   authentication_unavailable: "The server's sign-in service is not available right now. Please try again later.",
   missing_credential: "Your access to this game is no longer valid.",
   invalid_credential: "Your access to this game is no longer valid. It may have been closed.",
+  revision_conflict: "The game changed while you were doing that. The latest state is shown; please try again.",
+  lifecycle_conflict: "The game is no longer in a phase where that is possible.",
+  not_ready: "The game is not ready to start yet.",
+  host_only: "Only the host can do that.",
   validation_failed: "The server did not accept that request. Please check what you entered.",
   internal_error: "The server hit an internal problem. Please try again.",
 };
