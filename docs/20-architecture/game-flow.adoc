@@ -98,10 +98,15 @@ position. It does not skip the combination.
 Skipping movement is a player's explicit choice. It is not the automatic pass or response that remains
 deferred under <<open-decisions,open decisions>>.
 
+The End Turn control of the turn-progression prototype, which ends a turn at any moment, is prototype
+functionality for exercising turn order and control. It is not a normative gameplay rule and does not
+answer when or how a turn ends.
+
 [[turn-structure-questions]]
 === Open questions
 
-These are recorded, not decided. None may be settled by an implementation without an owner decision.
+The Project Owner explicitly deferred all of these on 2026-12-26. They are recorded, not decided, and none may
+be settled by an implementation without an owner decision.
 
 . *Ending a turn:* does the turn end by itself when completed combinations reach the allowance, or by an
 explicit player decision? May a player end a turn with combinations or a phase still unused?
