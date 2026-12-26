@@ -11,6 +11,19 @@ The project must survive the loss of any chat session, assistant, laptop or work
 
 Before starting a task, determine what already exists and what is accepted. Reuse an established mechanism rather than redesigning it. A verified baseline remains a good starting point until the relevant source changes or a discrepancy appears. Investigate in proportion to the effect on the next step.
 
+== Cross-project reference and adaptation
+
+Karak 1 is consulted before a new subsystem is designed. The authorization and its limits are in link:AGENTS.md[assistant instructions].
+
+. *Investigate:* find the applicable implementation, architectural pattern or UX solution, and how it behaved in use, in proportion to the decision at hand.
+. *Compare:* set it against Karak 2's requirements, architectural contracts and the approved scope.
+. *Decide:* adapt an analogous solution where it fits. Ask the Project Owner where adaptation needs a significant gameplay, architectural or UX decision.
+. *Record:* state in the issue or design note which Karak 1 revision was examined, what was adapted, what was deliberately not, and why.
+
+A solution in Karak 1 is neither a requirement nor an approval, and its absence does not rule anything out.
+
+When designing action handling and gameplay events, consider which numerical gameplay statistics must later be derivable from them (link:docs/10-product/goals.adoc[goals]). This does not by itself decide event retention, delivery or storage.
+
 == Responsibility and authority
 
 The Project Owner decides requirements, priorities, architecture, risk acceptance and release. The ARCHITECT helps plan and review. The IMPLEMENTER performs authorized local work and verification. Maintainers accept contributions. A release operator executes an approved operation.
@@ -62,7 +75,7 @@ Work proceeds in stages approved one at a time; approval of one stage does not a
 
 |1 |Identify task |Issue or explicit assignment with objective, scope and acceptance criteria.
 |2 |Establish context |Governing docs, role, branch, revision and worktree known.
-|3 |Targeted reconnaissance |Relevant source paths, existing mechanisms, gaps and evidence.
+|3 |Targeted reconnaissance |Relevant source paths, existing mechanisms (including applicable Karak 1 solutions), gaps and evidence.
 |4 |Resolve needed decisions |Owner-approved scope and a clear stopping condition. Report assumptions before treating them as established.
 |5 |Implement |Small, reviewable increment on the issue branch; unrelated work preserved.
 |6 |Verify |Positive and negative checks, diff inspection, reproducible evidence and limitations.

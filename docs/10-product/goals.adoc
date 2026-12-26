@@ -3,7 +3,7 @@
 
 *Role:* Long-term direction and the owner's current priority order. Not a backlog and not an implementation claim.
 
-Karak 2 is an open-source digital implementation of the Karak 2 board game, built as a new application. Karak 1 is a read-only reference for transferable architecture and lessons, not a source of code, assets or rules.
+Karak 2 is an open-source digital implementation of the Karak 2 board game, built as a new application. Karak 1 is a read-only reference whose solutions are adapted to Karak 2's requirements, not a source of copied code or assets or of inherited rules; see link:../../AGENTS.md[assistant instructions].
 
 == Long-term objectives
 
@@ -14,6 +14,45 @@ Karak 2 is an open-source digital implementation of the Karak 2 board game, buil
 * Safe authentication and authorization and predictable state synchronization.
 * Only licensed, project-authorized assets and content.
 * A repository-centred process that scales from one owner to contributors and multiple assistants.
+
+=== Established product objectives
+
+Recorded by the Project Owner on 2026-12-26. They are long-term objectives, not authorization to implement them, and their order here is not a priority. Karak 1 is the primary technical reference for these areas.
+
+[cols="1,2",options="header"]
+|===
+|Area |Objective
+
+|Game setup
+|Room-based game setup.
+
+|Rules and content
+a|
+* A dedicated ruleset creator.
+* A character designer with independently selectable skills.
+* A structured skill catalog and skill evaluation.
+
+|Play view
+a|
+* A player list with mini-inventories.
+* The active player's inventory and controls.
+* A navigation footer, field targeting and movement.
+
+|Board
+a|
+* A hexagonal board and navigation.
+* Top-view, tilted and eye-level board perspectives.
+
+|Statistics
+|Numerical gameplay statistics and a results screen.
+
+|Practice and testing
+|Proving grounds.
+|===
+
+Skills are independent of character identity: a skill is defined on its own and is not tied to a particular character.
+
+Gameplay statistics are considered while action handling and gameplay events are designed, not only when the results screen is built.
 
 == Current priority order
 
