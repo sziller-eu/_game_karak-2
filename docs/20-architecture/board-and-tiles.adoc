@@ -10,7 +10,7 @@
 
 *Scope* — Board construction, exit geometry, movement boundaries and preparation of tile images. +
 *Record date* — 26 December 2026. Project and Technical Owner: Sziller. +
-*Document role* — Board decisions and proposed proof of concept (PoC). Added to the repository with the <<geometry,coordinate geometry>> and B-08. Adoption takes effect when the owner accepts and merges it.
+*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with a proposed proof of concept (PoC). The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The data models and the P1–P7 demonstrator remain proposals.
 
 A player places a tile at a location and chooses which way it faces.
 Turning it changes which exits face its neighbours.
@@ -64,6 +64,7 @@ That acceptance does not extend to tile placement.
 == Board decisions and their reasons
 
 The decisions below record the owner's board discussion of 26 December 2026.
+The owner accepted B-01 through B-08 and adopted them through {repo}/pull/22[PR 22] on the same day.
 The proposed data structures and demonstrator have separate status.
 A decision describes intended behaviour even when no corresponding source exists.
 
@@ -130,12 +131,12 @@ To find a neighbour, add the row's offsets to the current `(q, r)`.
 |===
 
 The examples use the pointy layout. Positive `q` moves east. Positive `r` moves south-east.
-At drawing radius `s` the centre in world coordinates is given by the following expressions before camera transforms.
+At drawing radius `R` the centre in world coordinates is given by the following expressions before camera transforms.
 
 [listing]
 ----
-x = s × √3 × (q + r/2)
-y = s × 3/2 × r
+x = R × √3 × (q + r/2)
+y = R × 3/2 × r
 ----
 
 Screen y increases downwards.
@@ -185,7 +186,7 @@ Holding one coordinate constant gives a straight line. The three families run at
 |Held constant |Direction on screen |Moving along it |Through `(0, 0)` at radius 4
 |`r` |Horizontal |`q` +1 goes east |`(−4, 0)` to `(4, 0)`
 |`q` |Falling diagonal, upper left to lower right |`r` +1 goes south-east |`(0, −4)` to `(0, 4)`
-|`s`, that is `q + r` |Rising diagonal, lower left to upper right |`q` +1, `r` −1 goes north-east |`(−4, 4)` to `(4, −4)`
+|`s = −q − r`, so `q + r` is constant too |Rising diagonal, lower left to upper right |`q` +1, `r` −1 goes north-east |`(−4, 4)` to `(4, −4)`
 |===
 
 On a disk of radius 4 each family has nine lines, for values −4 to 4.
@@ -459,7 +460,7 @@ A future architect should be able to resume from the maintained records without 
 |===
 |Record |Update when the board changes
 |This architecture document |Keep accepted board decisions, rationale, examples and scope current. Preserve IDs. Date superseding decisions and state what they replace. Move resolved questions into the relevant section.
-|{base}/docs/index.adoc[Documentation index] |On adoption, link this file under architecture and identify its scope. Keep the specification here.
+|{base}/docs/index.adoc[Documentation index] |Keep this file linked under architecture with its scope current. Keep the specification here.
 |{repo}/issues[GitHub Issues] and the relevant pull request |Record authorised scope, owner decisions, dependencies, acceptance criteria, revision, review evidence and explicit acceptance.
 |{base}/docs/70-state/as-built.adoc[As built] |Record observed behaviour at a revision, how it was checked, results and limits. Preserve historical evidence.
 |{base}/docs/70-state/continuation.adoc[Continuation] |Point to the active issue, remaining decision or blocker and the next authorised step. Remove stale navigation once work closes.
@@ -477,5 +478,6 @@ A future architect should be able to resume from the maintained records without 
 
 * *26 December 2026 — observed baseline.* Development at `c844fce` provides geometry and navigation. The source links above identify the inspected revision.
 * *26 December 2026 — design.* B-01 through B-07 capture the board discussion. B-08 and the <<geometry,coordinate geometry>> add what was settled about the existing prototype. The catalogue and two-tile exercise make the exit convention reproducible.
-* *Outstanding.* The proposed models and P1–P7 have no implementation or acceptance claim in this edition. Repository adoption awaits the owner's acceptance.
+* *Outstanding.* The proposed models and P1–P7 have no implementation or acceptance claim in this edition. The data models and demonstrator remain proposals.
+* *26 December 2026 — acceptance.* The owner accepted the document and adopted it, with B-01 through B-08, through {repo}/pull/22[PR 22]. The observed baseline above is unchanged.
 * *Recommended next action.* Reconcile the current issue list with this proposal, identify the board construction issue or prepare one for owner review, and agree on the preview boundary. Use the two-tile exercise as the first observable result.
