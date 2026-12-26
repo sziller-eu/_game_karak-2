@@ -30,7 +30,14 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Generic, TypeVar
 
-from karak2.engine import Blocker, CommandRejected, GameEngine, Interaction, SeatSpec
+from karak2.engine import (
+    Blocker,
+    BoardSnapshot,
+    CommandRejected,
+    GameEngine,
+    Interaction,
+    SeatSpec,
+)
 from karak2.runtime.commands import holds_control
 from karak2.runtime.credentials import CredentialStore
 from karak2.runtime.errors import (
@@ -415,6 +422,7 @@ class GameRuntime:
             raise InvariantViolation("A game in RESULTS must have an outcome.")
         if self._lifecycle is Lifecycle.IN_GAME:
             self._check_interaction()
+            self._check_board()
 
     def _check_interaction(self) -> None:
         """A running game names one seated, owned control owner and a seated turn owner."""
@@ -427,6 +435,13 @@ class GameRuntime:
             raise InvariantViolation("Turn and control must belong to seated players.")
         if self._seats.owner_of(current.control_owner) is None:
             raise InvariantViolation("The control owner's seat has no participant.")
+
+    def _check_board(self) -> None:
+        """A board validates itself when built; here only its type is checked."""
+
+        current = self._engine.board()
+        if current is not None and not isinstance(current, BoardSnapshot):
+            raise InvariantViolation("The engine's board is not a board snapshot.")
 
     # -- lobby: membership -----------------------------------------------------
 
@@ -671,6 +686,7 @@ class GameRuntime:
                 outcome=self._outcome.to_dict() if self._outcome else None,
                 project_game=self._engine.project,
                 interaction=self._interaction(),
+                board=self._engine.board() if self._lifecycle is Lifecycle.IN_GAME else None,
             )
 
     def _interaction(self) -> Interaction | None:

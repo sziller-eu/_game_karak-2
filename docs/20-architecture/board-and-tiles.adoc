@@ -10,7 +10,7 @@
 
 *Scope* — Board construction, exit geometry, movement boundaries and preparation of tile images. +
 *Record date* — 26 December 2026. Project and Technical Owner: Sziller. +
-*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC). The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. The data models remain proposals for any live game, storage or transport.
+*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC). The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
 
 A player places a tile at a location and chooses which way it faces.
 Turning it changes which exits face its neighbours.
@@ -331,21 +331,34 @@ A cyclic direction order can support a shared opposite-edge calculation using ha
 Whether any source can be reused remains open. Karak 1 has its own lifecycle and package contract.
 
 [[models]]
-== Proposed minimal data model
+== Board data models
 
-These are conceptual records for the demonstrator. Field names, storage and transport remain proposals.
+Normative since 26 December 2026 for the server board ({repo}/issues/27[issue 27]). Storage and saving remain open.
 
 [cols="2,3,5",options="header"]
 |===
 |Record |Stored fields |Meaning
-|Tile definition |`tile_id`, `exits`, optional `image_id`
-|A reusable, immutable description. Exits are sorted, unique integers from 0 to 5. An empty tuple is valid. An absent image selects synthetic drawing.
-|Placed tile |`tile_id`, `rotation`
-|One occurrence of a known definition, with an integer rotation from 0 to 5. Two occurrences can turn independently.
-|Board |Mapping from `(q, r)` to placed tile
-|The key gives the location exactly once. A missing key means empty space. A placement must not silently overwrite an occupied key.
-|View |Camera, selected coordinate, labels and provisional placement
-|Local UI choices. Selecting or previewing a tile leaves the board unchanged until placement is confirmed.
+|Tile definition |`tile_id`, `exits`
+|A reusable, immutable description in its reference orientation (B-04). Exits are sorted, unique integers from 0 to 5. An empty tuple is valid.
+|Placed tile |`instance_id`, `tile_id`, `rotation`
+|One occurrence of a known definition, with an integer rotation from 0 to 5. `instance_id` is unique within its game, stays with the tile when it turns and is never given to another tile. This answers whether a piece has identity of its own.
+|Board |Sparse mapping from `(q, r)` to placed tile
+|At most one tile per position; a missing key is empty space. It has no built-in size or shape.
+|===
+
+Rotated exits, walls and connections are always derived from these and never stored as separately changeable state.
+`image_id` is not part of the normative model yet. A browser's camera, selection and placement preview are local
+view state, not game data. The `HEX_*` catalogue and the starting layout are test data, not game content.
+
+Four kinds of position are distinct:
+
+[cols="2,6",options="header"]
+|===
+|Term |Meaning
+|Board coordinate |Any integer pair `(q, r)`, unbounded.
+|Occupied position |A coordinate that holds a tile.
+|Displayed position |A coordinate the browser draws, empty or not. The prototype's 61 are display configuration only.
+|Eligible position |Where a tile could be placed by a rule. Not defined yet; neither of the above implies it.
 |===
 
 .Example snapshot after B opens west
@@ -371,9 +384,26 @@ For example, a radius-four editing surface can start empty, with all 61 coordina
 Do not populate the occupancy map just to draw the background grid.
 
 In a local preview the sample map belongs to the preview.
-A future shared game needs one authoritative board under the game's control contract.
+A running game has one authoritative board, owned by the server (<<server-board>>).
 Local camera changes and inspection remain available regardless of turn ownership.
-Any new game command, server projection or persistence format requires its own design.
+Any new game command or persistence format requires its own design.
+
+[[server-board]]
+== The server board
+
+{repo}/issues/27[issue 27] records these decisions, accepted on 26 December 2026.
+
+* Each game owns its board through its engine instance. The browser draws the server's board and works out no
+connection for the game.
+* The board is published as its own `board` section, identical for every participant, while a game runs.
+* Ordinary connectivity is derived by the server.
+* Invariants are checked whenever a board is built, so at setup and in every authoritative change. Reading a
+board changes nothing.
+* The model lives in `karak2.engine.board`; the runtime stays free of board rules.
+* `tests/fixtures/board-conventions.json` states the shared conventions and is checked by Python and JavaScript.
+
+The starting board is fixed test data: `HEX_4A` at `(0,0)`, `HEX_2C` at `(1,0)`, `HEX_1A` turned 4 at `(1,−1)`,
+`HEX_2B` at `(0,−1)`, `HEX_2C` turned 1 at `(−1,0)` and `HEX_3B` at `(−1,1)`. No command changes it.
 
 [[assets]]
 == Preparing physical tiles for the screen
@@ -435,7 +465,7 @@ These are acceptance criteria. Their execution is recorded below; the owner acce
 === Implementation record
 
 {repo}/issues/25[Issue 25] implements this proposal on `/preview` only. It changes no live game state, turn
-progression, authority or API. The owner accepted the demonstrator. That does not settle the data models for a server board, storage or transport.
+progression, authority or API. The owner accepted the demonstrator. The data models were accepted afterwards for the server board (see <<models>>); storage remains open.
 
 [cols="2,5",options="header"]
 |===
@@ -506,4 +536,5 @@ A future architect should be able to resume from the maintained records without 
 * *Outstanding.* A server board, discovery, movement and the open questions above are not decided or authorized.
 * *26 December 2026 — acceptance.* The owner accepted the document and adopted it, with B-01 through B-08, through {repo}/pull/22[PR 22]. The observed baseline above is unchanged.
 * *26 December 2026 — demonstrator.* {repo}/issues/25[Issue 25] implemented P1–P7 on `/preview`, and the owner accepted it.
-* *Recommended next action.* None is authorized. Settle the discovery questions above before proposing a next increment.
+* *26 December 2026 — server board.* The owner accepted the data models and the server board decisions; {repo}/issues/27[issue 27] implements them.
+* *Recommended next action.* None is authorized. Settle the discovery questions above before proposing discovery.

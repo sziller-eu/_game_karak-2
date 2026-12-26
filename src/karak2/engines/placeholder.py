@@ -16,6 +16,9 @@ become part of a production ruleset:
     Prototype automatic effect: the turn owner adds a test marker to another player.
     Nothing is asked of that player: control, turn and counters stay as they were.
 
+A running game also has the fixed synthetic board of ``synthetic_board``. No command
+changes it.
+
 While a response is pending nothing else is legal. Requests do not nest.
 
 Turns follow the seat order at start. A round is complete when every seat has had
@@ -32,6 +35,7 @@ from typing import Any
 
 from karak2.engine import (
     Blocker,
+    BoardSnapshot,
     Choice,
     CommandRejected,
     CommandSpec,
@@ -40,6 +44,7 @@ from karak2.engine import (
     SeatSpec,
     ViewerContext,
 )
+from karak2.engines.synthetic_board import starting_board
 
 SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response", "test_mark"})
 
@@ -68,6 +73,7 @@ class PlaceholderEngine:
         self._names: dict[str, str] = {}
         self._responder: str | None = None
         self._markers: dict[str, int] = {}
+        self._board: BoardSnapshot | None = None
         self._active_index = 0
         self._turns_passed = 0
         self._started = False
@@ -104,6 +110,7 @@ class PlaceholderEngine:
         self._names = {seat.player_id: seat.display_name for seat in seats}
         self._responder = None
         self._markers = dict.fromkeys(self._player_ids, 0)
+        self._board = starting_board()
         self._active_index = 0
         self._turns_passed = 0
         self._started = True
@@ -158,6 +165,9 @@ class PlaceholderEngine:
         if player_id not in self._player_ids or player_id == self._player_ids[self._active_index]:
             raise CommandRejected("Choose another player.", code="invalid_target")
         return player_id
+
+    def board(self) -> BoardSnapshot | None:
+        return self._board
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         if not self._started or self._finished:

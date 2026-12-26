@@ -2,46 +2,19 @@
 // turn, replace and remove it, and see which seams connect. Everything here is local to
 // this browser tab. It talks to no server and changes no game.
 
-import { DIRECTIONS, createBoard, disk, hexKey } from "../board/hex.js";
+import { createBoard, disk, hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
-import { CATALOGUE, blockedSides, definition, exampleBoard, place, placedExits, remove, replace, rotate, surroundings, turn } from "../board/tiles.js";
+import { CATALOGUE, definition, exampleBoard, place, placedExits, remove, replace, rotate, surroundings, turn } from "../board/tiles.js";
 import { h, replaceChildren, s } from "./dom.js";
+import { connectionBar, drawTile, line, tileGeometry } from "./tile-drawing.js";
 
 const NAMES = ["East", "North-east", "North-west", "West", "South-west", "South-east"];
 const LINKS = { connected: "connected", blocked: "blocked seam", opening: "opening into empty space" };
 
-/** Points on the outline and towards the edges, derived from the layout, not from corner numbers. */
-function geometry(layout) {
-  const origin = layout.center({ q: 0, r: 0 });
-  const angles = DIRECTIONS.map((d) => {
-    const c = layout.center(d);
-    return Math.atan2(c.y - origin.y, c.x - origin.x);
-  });
-  const at = (angle, radius) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
-  const inner = (layout.size * Math.sqrt(3)) / 2; // centre to the middle of an edge
-  return {
-    side: (edge, scale) => [at(angles[edge] - Math.PI / 6, layout.size * scale), at(angles[edge] + Math.PI / 6, layout.size * scale)],
-    toward: (edge, fraction) => at(angles[edge], inner * fraction),
-  };
-}
-
-const n = (value) => value.toFixed(2);
-const line = (a, b, cls) => s("line", { class: cls, x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y) });
-
-/** Walls where exits are missing, and a marker on local edge 0 so every turn shows. */
-function drawTile(shape, placement, corners) {
-  const marker = shape.toward(turn(0, placement.rotation), 0.62);
-  return [
-    s("polygon", { class: "room", points: corners }),
-    ...blockedSides(placement).map((edge) => line(...shape.side(edge, 0.86), "wall")),
-    s("circle", { class: "marker", "data-marker": turn(0, placement.rotation), cx: n(marker.x), cy: n(marker.y), r: 4 }),
-  ];
-}
-
 export function createTileEditor({ layout = createLayout(), radius }) {
   const board = createBoard(disk(radius));
-  const shape = geometry(layout);
-  const corners = layout.corners(0.86).map((p) => `${n(p.x)},${n(p.y)}`).join(" ");
+  const shape = tileGeometry(layout);
+  const drawn = (placement) => drawTile(shape, { exits: placedExits(placement), rotation: placement.rotation });
   let view = null;
   let placements = new Map();
   let selected = null;
@@ -130,7 +103,7 @@ export function createTileEditor({ layout = createLayout(), radius }) {
   }
 
   function showDraft() {
-    replaceChildren(preview, drawTile(shape, draft, corners));
+    replaceChildren(preview, drawn(draft));
     const exits = placedExits(draft);
     preview.setAttribute("aria-label", `Preview of ${draft.tile_id}`);
     draftText.textContent = `Rotation ${draft.rotation} · exits (${exits.join(", ")})`;
@@ -178,7 +151,7 @@ export function createTileEditor({ layout = createLayout(), radius }) {
         continue;
       }
       const text = [labels.id && placement.tile_id, labels.rotation && `r${placement.rotation}`].filter(Boolean).join(" ");
-      replaceChildren(layer, drawTile(shape, placement, corners), text ? s("text", { class: "tile-label", "text-anchor": "middle", y: 14 }, text) : null);
+      replaceChildren(layer, drawn(placement), text ? s("text", { class: "tile-label", "text-anchor": "middle", y: 14 }, text) : null);
     }
 
     // Connections across the whole board, each seam once (edges 0 to 2 of every tile).
@@ -193,7 +166,7 @@ export function createTileEditor({ layout = createLayout(), radius }) {
           return { x: from.x + p.x, y: from.y + p.y };
         };
         if (side.edge < 3 && side.link === "connected") {
-          marks.push(line(offset(0.86), offset(1.14), "link")); // short: the edge-0 dot stays visible
+          marks.push(connectionBar(shape, from, side.edge));
         } else if (side.edge < 3 && side.link === "blocked" && mine) {
           const mid = offset(1);
           marks.push(line({ x: mid.x - 5, y: mid.y - 5 }, { x: mid.x + 5, y: mid.y + 5 }, "blocked"), line({ x: mid.x - 5, y: mid.y + 5 }, { x: mid.x + 5, y: mid.y - 5 }, "blocked"));

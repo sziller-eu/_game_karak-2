@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from typing import Any
 
-from karak2.engine import Blocker, Interaction, ViewerContext
+from karak2.engine import Blocker, BoardSnapshot, Interaction, ViewerContext
 from karak2.runtime.commands import holds_control
 from karak2.runtime.lifecycle import Lifecycle
 from karak2.runtime.participants import Participant
@@ -37,6 +37,7 @@ def build_projection(
     outcome: Mapping[str, Any] | None,
     project_game: Callable[[ViewerContext], dict[str, Any]],
     interaction: Interaction | None,
+    board: BoardSnapshot | None,
 ) -> dict[str, Any]:
     owned_by: dict[str, list[str]] = {p.participant_id: [] for p in participants}
     for seat in seats:
@@ -90,6 +91,7 @@ def build_projection(
         "available_commands": list(available_commands),
         # The same for every participant: it describes the game, not the viewer.
         "interaction": _describe_interaction(interaction),
+        "board": board.describe() if board is not None else None,
         "start_readiness": (
             {"ready": not blockers, "blockers": [asdict(b) for b in blockers]} if in_lobby else None
         ),

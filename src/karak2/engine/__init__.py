@@ -1,5 +1,6 @@
 """Game-engine contract. Defines the boundary only; contains no game rules."""
 
+from karak2.engine.board import Board, BoardError, BoardSnapshot, TileDefinition, TileInstance
 from karak2.engine.contract import (
     Blocker,
     Choice,
@@ -14,6 +15,11 @@ from karak2.engine.contract import (
 
 __all__ = [
     "Blocker",
+    "Board",
+    "BoardError",
+    "BoardSnapshot",
+    "TileDefinition",
+    "TileInstance",
     "Choice",
     "CommandRejected",
     "CommandSpec",

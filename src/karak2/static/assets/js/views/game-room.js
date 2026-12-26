@@ -9,8 +9,15 @@ import { h, replaceChildren } from "./dom.js";
 export const TEST_BOARD_RADIUS = 4;
 
 /** Without ``onEndTurn`` (the preview page) the turn controls stay disabled. */
-export function createGameRoom({ onEndTurn = null, onChoose = null, onSelect = null } = {}) {
-  const boardView = createBoardView({ board: createBoard(disk(TEST_BOARD_RADIUS)), onSelect });
+export function createGameRoom({
+  onEndTurn = null,
+  onChoose = null,
+  onSelect = null,
+  describeSelection = null,
+  positions = disk(TEST_BOARD_RADIUS),
+  boardNote = "Test board for geometry and navigation. It is not game content.",
+} = {}) {
+  const boardView = createBoardView({ board: createBoard(positions), onSelect, describe: describeSelection });
   const players = h("ul", { class: "players", id: "players" });
   const info = h("dl", { id: "game-info" });
   let rendered = null;
@@ -62,7 +69,7 @@ export function createGameRoom({ onEndTurn = null, onChoose = null, onSelect = n
     element: h(
       "div",
       { class: "game-room" },
-      h("div", { class: "game-main" }, message, h("p", { class: "hint" }, "Test board for geometry and navigation. It is not game content."), boardView.element),
+      h("div", { class: "game-main" }, message, h("p", { class: "hint" }, boardNote), boardView.element),
       sidebar,
     ),
 

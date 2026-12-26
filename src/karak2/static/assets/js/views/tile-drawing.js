@@ -1,0 +1,46 @@
+// How a placed tile and a connection are drawn. Presentation only: the exits and the
+// connections are given by the caller, which for the game is the server.
+
+import { DIRECTIONS } from "../board/hex.js";
+import { s } from "./dom.js";
+
+export const TILE_SHAPE_SCALE = 0.86;
+
+/** Points on the outline and towards the edges, derived from the layout, not from corner numbers. */
+export function tileGeometry(layout) {
+  const origin = layout.center({ q: 0, r: 0 });
+  const angles = DIRECTIONS.map((d) => {
+    const c = layout.center(d);
+    return Math.atan2(c.y - origin.y, c.x - origin.x);
+  });
+  const at = (angle, radius) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
+  const inner = (layout.size * Math.sqrt(3)) / 2; // centre to the middle of an edge
+  return {
+    corners: layout.corners(TILE_SHAPE_SCALE).map((p) => `${n(p.x)},${n(p.y)}`).join(" "),
+    side: (edge, scale) => [at(angles[edge] - Math.PI / 6, layout.size * scale), at(angles[edge] + Math.PI / 6, layout.size * scale)],
+    toward: (edge, fraction) => at(angles[edge], inner * fraction),
+  };
+}
+
+export const n = (value) => value.toFixed(2);
+
+export const line = (a, b, cls) => s("line", { class: cls, x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y) });
+
+/** Walls where exits are missing, and a dot towards the tile's own edge 0 so every turn shows. */
+export function drawTile(shape, { exits, rotation }) {
+  const marker = shape.toward(rotation, 0.62);
+  return [
+    s("polygon", { class: "room", points: shape.corners }),
+    ...DIRECTIONS.map((_, edge) => (exits.includes(edge) ? null : line(...shape.side(edge, TILE_SHAPE_SCALE), "wall"))),
+    s("circle", { class: "marker", "data-marker": rotation, cx: n(marker.x), cy: n(marker.y), r: 4 }),
+  ];
+}
+
+/** A short bar across the seam from a tile centre towards ``edge``; the edge-0 dot stays visible. */
+export function connectionBar(shape, from, edge) {
+  const offset = (fraction) => {
+    const p = shape.toward(edge, fraction);
+    return { x: from.x + p.x, y: from.y + p.y };
+  };
+  return line(offset(0.86), offset(1.14), "link");
+}

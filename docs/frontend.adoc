@@ -8,8 +8,8 @@ itself. Installing the package, starting the server and opening its URL is all t
 frontend server, no compilation or bundling, no external service, no Node.js at run time.
 
 Stage 01C-1 delivered the foundation and *Phase 1 (Bootstrap)*. The hexagonal board prototype added the Game
-Room with a local test board, and the minimum Lobby of Stage 01C-2 connects the two. Results and "faulted" are
-placeholder views. There is no gameplay, and the server has no board.
+Room, and the minimum Lobby of Stage 01C-2 connects the two. Results and "faulted" are
+placeholder views. There is no gameplay.
 
 == Running it
 
@@ -62,6 +62,8 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 |`assets/js/views/board.js` |Board viewport: SVG drawing, input, selection.
 |`assets/js/board/tiles.js` |Synthetic tile definitions, placements and connections (preview only).
 |`assets/js/views/tile-editor.js` |The board construction demonstrator (preview only).
+|`assets/js/views/tile-drawing.js` |Walls, orientation dot and connection bar, shared by game and preview.
+|`assets/js/views/server-board.js`, `assets/js/board/server-model.js` |The server's board in the Game Room.
 |`assets/js/board/hex.js` |Axial topology: neighbors, distance, rings. No pixels.
 |`assets/js/board/layout.js` |Where a tile is drawn; orientation (pointy or flat top).
 |`assets/js/board/camera.js` |Pan, zoom, centering.
@@ -89,13 +91,14 @@ controls stay disabled while a change is in flight or a newer revision is known 
 
 == Game Room and test board
 
-The in-game view and the preview share one Game Room. The board is a *test board* for geometry and
-navigation, four rings around `(0, 0)` (61 tiles); it is not game content and does not come from the server.
+The in-game view and the preview share one Game Room. In a game the board is the server's synthetic test board,
+drawn from the state's `board` section: its display positions, tiles, exits and connections. The browser works
+out none of them. On the preview the board is local. Neither is game content.
 
 * A tile is identified by axial coordinates `(q, r)`. Topology comes from those integers only, never from
 pixel positions. Tiles are pointy-top; orientation is a layout setting, colours are CSS.
-* Camera, selection and coordinate labels belong to the board view, not to the store. The board is built once,
-so state polling leaves them alone.
+* Camera, selection and coordinate labels belong to the board view, not to the store. A board update changes
+positions and tile contents only, so state polling leaves them alone.
 * Navigation: buttons, mouse or touch drag, pinch, mouse wheel, arrow keys and `+`/`-`; centering on the board
 or the selected tile.
 
@@ -192,7 +195,7 @@ scan the packaged files for any external host. Text from the server is only ever
 |===
 |What |How
 
-|Frontend logic (120 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
+|Frontend logic (123 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
 `pytest` runs the same suite when Node is on `PATH` or `NODE_BINARY` points to it, and skips it otherwise.
 Node is a development tool only and is never needed to run Karak 2.
 |Serving, headers, packaging |`tests/http/test_frontend_serving.py`; the wheel test serves the application from an
@@ -209,7 +212,7 @@ navigation and messages; all detected).
 
 == Limitations
 
-* Results is a placeholder. The Game Room shows a local test board; the server has no board. The only actions are End Turn and the prototype
+* Results is a placeholder. The Game Room shows the server's synthetic test board, which no command changes. The only actions are End Turn and the prototype
 request, response and marker.
 * The Lobby has no leave or close control: a guest who stops following stays a participant, and the host's lobby
 stays until the server restarts.

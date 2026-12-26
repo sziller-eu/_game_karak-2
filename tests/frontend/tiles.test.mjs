@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { createBoard, disk, hex } from "../../src/karak2/static/assets/js/board/hex.js";
+import { DIRECTIONS, createBoard, disk, hex } from "../../src/karak2/static/assets/js/board/hex.js";
 import * as tiles from "../../src/karak2/static/assets/js/board/tiles.js";
 
 const { CATALOGUE, EDGES, canonicalExits, rotateExits, turn } = tiles;
@@ -110,4 +111,20 @@ test("P6: invalid records are refused and change nothing", () => {
   ];
   for (const attempt of refused) assert.throws(attempt);
   assert.equal(JSON.stringify([...placements]), snapshot);
+});
+
+test("the browser follows the conventions shared with the server", () => {
+  const shared = JSON.parse(readFileSync(new URL("../fixtures/board-conventions.json", import.meta.url), "utf8"));
+  assert.deepEqual(DIRECTIONS.map((d) => [d.q, d.r]), shared.directions);
+  assert.deepEqual(Object.fromEntries(CATALOGUE.map((d) => [d.tile_id, [...d.exits]])), shared.catalogue);
+  for (const c of shared.rotations) assert.deepEqual(rotateExits(c.exits, c.rotation), c.result);
+  let placements = new Map();
+  for (const t of shared.starting_board.tiles) placements = tiles.place(board, placements, t, t.tile_id, t.rotation);
+  const connected = [];
+  for (const key of placements.keys()) {
+    for (const side of links(placements, board.get(key))) {
+      if (side.link === "connected" && side.edge < 3) connected.push([key, `${side.tile.q},${side.tile.r}`].sort());
+    }
+  }
+  assert.deepEqual(connected.sort(), shared.starting_board.connected_positions.map((pair) => [...pair].sort()).sort());
 });
