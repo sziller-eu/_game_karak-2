@@ -400,6 +400,7 @@ def test_only_the_active_seats_owner_may_pass_the_turn(lobby):
     assert state(client, host).json()["game"]["turns_passed"] == 2
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_the_state_tells_each_viewer_which_commands_they_may_issue(lobby):
     client, host, guest = lobby
     mine, theirs = running(client, host, guest)
@@ -407,10 +408,11 @@ def test_the_state_tells_each_viewer_which_commands_they_may_issue(lobby):
     assert state(client, host).json()["available_commands"] == ["finish_game", "pass_turn"]
     assert state(client, guest).json()["available_commands"] == []  # not the active seat, not the host
     ok(call(client, "POST", host, "/commands", json={"command": "pass_turn"}))
-    assert state(client, host).json()["available_commands"] == ["finish_game"]
-    assert state(client, guest).json()["available_commands"] == ["pass_turn"]
+    assert state(client, host).json()["available_commands"] == []
+    assert state(client, guest).json()["available_commands"] == ["finish_game", "pass_turn"]
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_available_commands_are_advisory_only_the_runtime_decides(lobby):
     client, host, guest = lobby
     running(client, host, guest)
@@ -421,6 +423,7 @@ def test_available_commands_are_advisory_only_the_runtime_decides(lobby):
     assert "finish_game" not in state(client, guest).json()["available_commands"]
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_a_lobby_or_finished_game_offers_no_commands(lobby):
     client, host, guest = lobby
     assert state(client, host).json()["available_commands"] == []
@@ -429,13 +432,14 @@ def test_a_lobby_or_finished_game_offers_no_commands(lobby):
     assert state(client, host).json()["available_commands"] == []
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_finishing_moves_to_results_in_the_same_revision_and_results_are_for_everyone(lobby):
     client, host, guest = lobby
     running(client, host, guest)
     ok(call(client, "POST", host, "/commands", json={"command": "pass_turn"}))
     before = state(client, host).json()["revision"]
 
-    finished = ok(call(client, "POST", host, "/commands", json={"command": "finish_game"}))
+    finished = ok(call(client, "POST", host, "/commands", guest, json={"command": "finish_game"}))
 
     assert finished["finished"] is True and finished["lifecycle"] == "results" and finished["revision"] == before + 1
     for who in (host, guest):
@@ -444,6 +448,7 @@ def test_finishing_moves_to_results_in_the_same_revision_and_results_are_for_eve
         assert view["results"] == {"reason": "completed", "engine": {"engine": "placeholder", "turns_passed": 1}}
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_commands_stop_once_the_game_has_ended(lobby):
     client, host, guest = lobby
     running(client, host, guest)
@@ -537,6 +542,7 @@ def test_a_running_game_cannot_be_closed_but_results_can(lobby):
 # -- the whole journey --------------------------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("finishable_engine")
 def test_the_complete_multiplayer_journey_bootstrap_lobby_game_results_and_back():
     app = make_app()
     host_client, guest_client = client_for(app, "127.0.0.1"), client_for(app, "192.0.2.77")
@@ -698,3 +704,17 @@ def test_concurrent_seat_additions_never_exceed_the_limit_or_reuse_identifiers(l
     ids = [s["player_id"] for s in seats_of(client, host)]
     assert len(ids) == len(set(ids)) == maximum
     assert sorted(r.status_code for r in results).count(201) == maximum
+
+
+def test_the_public_interface_cannot_finish_a_game(lobby):
+    client, host, guest = lobby
+    running(client, host, guest)
+
+    for who in (host, guest):
+        response = call(client, "POST", host, "/commands", who, json={"command": "finish_game"})
+        assert (response.status_code, code(response)) == (404, "unknown_command")
+
+    view = state(client, host).json()
+    assert view["lifecycle"] == "in_game"
+    assert view["interaction"] == state(client, guest).json()["interaction"]
+    assert view["interaction"]["turn_owner"] == view["interaction"]["control_owner"]

@@ -2,16 +2,27 @@
 // is still a local test board; the server has no board yet.
 
 import { roomModel } from "../board/room-model.js";
+import { createTurnGuard } from "../turn-guard.js";
+import { turnModel } from "../turn-model.js";
 import { createGameRoom } from "./game-room.js";
 import { h } from "./dom.js";
 
 export function createGameView({ controller }) {
   let room = null;
   let devState = null;
+  let guard = null;
+  let latest = null;
+
+  function showTurn() {
+    const turn = latest && turnModel(latest);
+    const held = turn ? guard.observe(turn.turnNumber) : false;
+    room.setTurn(turn && { ...turn, canEndTurn: turn.canEndTurn && !held });
+  }
 
   return {
     mount(container) {
-      room = createGameRoom();
+      room = createGameRoom({ onEndTurn: () => controller.endTurn() });
+      guard = createTurnGuard({ onRelease: () => room && showTurn() });
       devState = h("pre", { class: "dev", id: "dev-state" });
       document.body.classList.add("wide");
       container.append(
@@ -27,12 +38,15 @@ export function createGameView({ controller }) {
       if (!room || !state) {
         return;
       }
+      latest = snapshot;
       room.setModel(roomModel(state));
+      showTurn();
       devState.textContent = JSON.stringify(state, null, 2);
     },
 
     destroy() {
       if (room) {
+        guard.destroy();
         room.destroy();
         document.body.classList.remove("wide");
       }

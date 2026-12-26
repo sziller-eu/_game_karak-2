@@ -6,15 +6,15 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from karak2.engine import AllowedActors, Blocker, CommandSpec, SeatSpec, ViewerContext
-from karak2.engines.placeholder import PlaceholderEngine
+from engines_for_tests import FinishableEngine
+from karak2.engine import Blocker, CommandRejected, CommandSpec, Interaction, PendingDecision, SeatSpec, ViewerContext
 from karak2.runtime import Admission, GameRuntime, ParticipationMode, RuntimeAccess
 
 MULTI = ParticipationMode.MULTIPLAYER
 HOT = ParticipationMode.HOTSEAT
 
 
-class HookedEngine(PlaceholderEngine):
+class HookedEngine(FinishableEngine):
     """Placeholder engine with injection points for failure and timing tests."""
 
     def __init__(self) -> None:
@@ -55,8 +55,8 @@ def _empty(payload: Mapping[str, Any]) -> dict[str, Any]:
 class CounterEngine:
     """A second, unrelated engine: proves the runtime does not depend on the placeholder.
 
-    ``add`` (any participant, payload ``amount``), ``reset`` (host), ``sealed`` (nobody).
-    Finishes when the total reaches the target.
+    ``add`` (payload ``amount``) and ``reset`` are legal for the control owner, ``sealed`` is
+    never legal. Control stays with the first seat. Finishes when the total reaches the target.
     """
 
     engine_id = "counter"
@@ -83,14 +83,15 @@ class CounterEngine:
     def commands(self) -> Mapping[str, CommandSpec]:
         return self._commands
 
-    def allowed_actors(self, command: str, payload: Mapping[str, Any]) -> AllowedActors:
-        if command == "add":
-            return AllowedActors.any_participant()
-        if command == "reset":
-            return AllowedActors.host()
-        return AllowedActors.nobody()
+    def interaction(self) -> Interaction | None:
+        if not self.player_ids or self.is_finished():
+            return None
+        first = self.player_ids[0]
+        return Interaction(first, first, 1, 1, PendingDecision("act", "Act.", ("reset",)))
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        if command == "sealed":
+            raise CommandRejected("That is never allowed.", code="sealed")
         if command == "add":
             self.total += payload["amount"]
         elif command == "reset":
@@ -132,7 +133,7 @@ class Game:
 
 def new_game(mode=MULTI, host_name: str = "Hana", engine=None) -> Game:
     runtime, host = GameRuntime.create(
-        participation_mode=mode, host_display_name=host_name, engine=engine or PlaceholderEngine()
+        participation_mode=mode, host_display_name=host_name, engine=engine or FinishableEngine()
     )
     return Game(runtime, host)
 

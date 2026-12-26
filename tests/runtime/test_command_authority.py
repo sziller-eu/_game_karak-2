@@ -5,36 +5,29 @@ from __future__ import annotations
 import pytest
 from runtime_helpers import HOT, MULTI, CounterEngine, HookedEngine, ready_game, started_game
 
-from karak2.engine import AllowedActors
 from karak2.runtime import (
     AuthorizationDenied,
+    Conflict,
     Lifecycle,
     LifecycleConflict,
     NotFound,
     ValidationFailed,
 )
-from karak2.runtime.commands import is_authorized
+from karak2.runtime.commands import holds_control
 
 
 @pytest.mark.parametrize(
-    "allowed, is_host, owned, expected",
+    "control_owner, owned, expected",
     [
-        (AllowedActors.nobody(), True, {"p1"}, False),
-        (AllowedActors.nobody(), False, set(), False),
-        (AllowedActors.any_participant(), False, set(), True),
-        (AllowedActors.host(), True, set(), True),
-        (AllowedActors.host(), False, {"p1"}, False),
-        (AllowedActors.owners_of("p2"), False, {"p2"}, True),
-        (AllowedActors.owners_of("p2"), False, {"p1", "p3"}, False),
-        (AllowedActors.owners_of("p2"), True, {"p1"}, False),  # the host gains no authority over other seats
-        (AllowedActors.owners_of("p1", "p2"), False, {"p2", "p9"}, True),
-        (AllowedActors(seats=frozenset({"p1"}), host_only=True), True, set(), True),  # union of criteria
-        (AllowedActors(seats=frozenset({"p1"}), host_only=True), False, {"p1"}, True),
-        (AllowedActors(seats=frozenset({"p1"}), host_only=True), False, {"p2"}, False),
+        ("p2", {"p2"}, True),
+        ("p2", {"p1", "p2"}, True),
+        ("p2", {"p1", "p3"}, False),
+        ("p2", set(), False),
+        (None, {"p1"}, False),
     ],
 )
-def test_authorisation_truth_table(allowed, is_host, owned, expected):
-    assert is_authorized(allowed, is_host=is_host, owned_player_ids=owned) is expected
+def test_authority_is_ownership_of_the_control_owners_seat(control_owner, owned, expected):
+    assert holds_control(control_owner, owned) is expected
 
 
 def test_pass_turn_is_allowed_only_for_the_owner_of_the_active_seat():
@@ -73,15 +66,16 @@ def test_a_participant_owning_several_seats_acts_for_whichever_is_active():
     assert game.rt.project(game.ha)["game"]["turns_passed"] == 4
 
 
-def test_finish_game_is_host_only():
+def test_host_status_alone_gives_no_gameplay_authority():
     game = started_game(guests=("Ben",))
+    game.rt.execute_command(game.ha, game.rev, "pass_turn")  # Ben holds control
     revision = game.rev
 
     with pytest.raises(AuthorizationDenied):
-        game.rt.execute_command(game.guests[0].access, revision, "finish_game")
+        game.rt.execute_command(game.ha, revision, "finish_game")
     assert game.rt.lifecycle is Lifecycle.IN_GAME and game.rev == revision
 
-    mutation = game.rt.execute_command(game.ha, revision, "finish_game")
+    mutation = game.rt.execute_command(game.guests[0].access, revision, "finish_game")
     assert mutation.value.game_finished is True
     assert game.rt.lifecycle is Lifecycle.RESULTS
 
@@ -141,19 +135,20 @@ def test_the_runtime_dispatches_commands_of_an_unrelated_engine_unchanged():
     assert game.rt.project(game.ha)["game"]["total"] == 4
 
 
-def test_each_command_has_its_own_authorisation_rule():
+def test_control_is_necessary_and_the_engine_decides_legality():
     engine = CounterEngine(target=100)
     game = ready_game(MULTI, guests=("Ben",), seats=2, engine=engine)
-    game.rt.start(game.ha, game.rev)
+    game.rt.start(game.ha, game.rev)  # control stays with p1, the host
     ben = game.guests[0].access
 
-    assert game.rt.execute_command(ben, game.rev, "add", {"amount": 1}).value.result == {"total": 1}  # anyone
-    with pytest.raises(AuthorizationDenied):
-        game.rt.execute_command(ben, game.rev, "reset")  # host only
-    game.rt.execute_command(game.ha, game.rev, "reset")
-    for who in (game.ha, ben):
+    for command, payload in (("add", {"amount": 1}), ("reset", {}), ("sealed", {})):
         with pytest.raises(AuthorizationDenied):
-            game.rt.execute_command(who, game.rev, "sealed")  # nobody, not even the host
+            game.rt.execute_command(ben, game.rev, command, payload)  # no control, whatever the command
+    revision = game.rev
+    with pytest.raises(Conflict) as err:
+        game.rt.execute_command(game.ha, revision, "sealed")  # control, but not legal
+    assert err.value.code == "sealed" and game.rev == revision and game.rt.lifecycle is Lifecycle.IN_GAME
+    assert game.rt.execute_command(game.ha, game.rev, "add", {"amount": 1}).value.result == {"total": 1}
 
 
 def test_engine_finishing_during_any_command_leads_to_results_once():

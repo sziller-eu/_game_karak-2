@@ -56,7 +56,9 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 |`assets/js/lobby-model.js` |What the Lobby shows and enables, from the snapshot.
 |`assets/js/views/placeholder.js` |Results, faulted, restoring.
 |`assets/js/views/game.js` |The in-game view: the Game Room fed from the state projection.
-|`assets/js/views/game-room.js` |Game Room layout: board, players, game information, placeholder turn controls.
+|`assets/js/views/game-room.js` |Game Room layout: board, players, game information, turn message and controls.
+|`assets/js/turn-model.js` |What is said and enabled about the current turn, from the state projection.
+|`assets/js/turn-guard.js` |Stops an accidental second turn ending (input handling only).
 |`assets/js/views/board.js` |Board viewport: SVG drawing, input, selection.
 |`assets/js/board/hex.js` |Axial topology: neighbors, distance, rings. No pixels.
 |`assets/js/board/layout.js` |Where a tile is drawn; orientation (pointy or flat top).
@@ -101,6 +103,19 @@ static code, like the entry page, and changes no authentication or lifecycle rul
 
 The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
 fetched; a test enforces that exception exactly.
+
+== Turns
+
+The browser never decides whose turn it is; it shows the state's `interaction`.
+
+* A persistent line reads "Ada, make your decision." with the server's prompt, for the participant who owns the
+control owner's seat, and "Waiting for Ada." for everyone else. In Hotseat one participant owns every seat.
+* The player list marks who is on turn and who is deciding separately.
+* End Turn sends `pass_turn` with the applied revision. It is disabled unless the server offers it and no change
+is in flight or waiting to be applied. A refused or stale request is explained and not retried.
+* Against accidental double endings the button is held for one second after the shown turn changes, and the
+later clicks of a double click and auto-repeating keys are ignored. This is not a game timer.
+* Finish game is disabled. Only the sidebar and message redraw, so camera and selection stay.
 
 == Revisions: received and applied
 
@@ -165,7 +180,7 @@ scan the packaged files for any external host. Text from the server is only ever
 |===
 |What |How
 
-|Frontend logic (102 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
+|Frontend logic (109 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
 `pytest` runs the same suite when Node is on `PATH` or `NODE_BINARY` points to it, and skips it otherwise.
 Node is a development tool only and is never needed to run Karak 2.
 |Serving, headers, packaging |`tests/http/test_frontend_serving.py`; the wheel test serves the application from an
@@ -182,7 +197,7 @@ navigation and messages; all detected).
 
 == Limitations
 
-* Results is a placeholder. The Game Room shows a local test board; its turn controls are not connected, and the server has no board.
+* Results is a placeholder. The Game Room shows a local test board; the server has no board. The only turn action is End Turn.
 * The Lobby has no leave or close control: a guest who stops following stays a participant, and the host's lobby
 stays until the server restarts.
 * The server allows two seats with the same name; the page adds no rule of its own.

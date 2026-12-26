@@ -138,6 +138,11 @@ export function createApi({
       return (await request("DELETE", `${game(gameId)}/seats/${encodeURIComponent(playerId)}/owner`, { token, revision })).body;
     },
 
+    async sendCommand({ gameId, token, revision, command }) {
+      const { body } = await request("POST", `${game(gameId)}/commands`, { token, revision, body: { command } });
+      return body;
+    },
+
     async startGame({ gameId, token, revision }) {
       return (await request("POST", `${game(gameId)}/start`, { token, revision })).body;
     },

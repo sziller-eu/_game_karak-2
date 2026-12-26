@@ -184,11 +184,11 @@ test("the sidebar model names players and the active one from the projection", (
         { player_id: "p1", display_name: "Ada", owner_participant_id: "p-1" },
         { player_id: "p2", display_name: null, owner_participant_id: "p-1" },
       ],
-      game: { active_player_id: "p2", turns_passed: 1 },
+      interaction: { turn_owner: "p2", control_owner: "p2" },
     }),
   );
   assert.deepEqual(model.players.map((p) => [p.name, p.active]), [["Ada", false], ["Hana", true]]);
-  assert.deepEqual(Object.fromEntries(model.info)["Active player"], "Hana");
+  assert.equal(Object.fromEntries(model.info)["Turn of"], "Hana");
   assert.equal(model.sample, false);
 });
 

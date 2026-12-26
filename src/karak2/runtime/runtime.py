@@ -30,8 +30,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Generic, TypeVar
 
-from karak2.engine import Blocker, CommandRejected, GameEngine, SeatSpec
-from karak2.runtime.commands import is_authorized
+from karak2.engine import Blocker, CommandRejected, GameEngine, Interaction, SeatSpec
+from karak2.runtime.commands import holds_control
 from karak2.runtime.credentials import CredentialStore
 from karak2.runtime.errors import (
     AuthorizationDenied,
@@ -413,6 +413,20 @@ class GameRuntime:
             raise InvariantViolation("Seats must be locked once the game has started.")
         if self._lifecycle is Lifecycle.RESULTS and self._outcome is None:
             raise InvariantViolation("A game in RESULTS must have an outcome.")
+        if self._lifecycle is Lifecycle.IN_GAME:
+            self._check_interaction()
+
+    def _check_interaction(self) -> None:
+        """A running game names one seated, owned control owner and a seated turn owner."""
+
+        current = self._engine.interaction()
+        if current is None:
+            raise InvariantViolation("A running game must have a control owner.")
+        seated = {seat.player_id for seat in self._seats.seats()}
+        if current.turn_owner not in seated or current.control_owner not in seated:
+            raise InvariantViolation("Turn and control must belong to seated players.")
+        if self._seats.owner_of(current.control_owner) is None:
+            raise InvariantViolation("The control owner's seat has no participant.")
 
     # -- lobby: membership -----------------------------------------------------
 
@@ -599,12 +613,9 @@ class GameRuntime:
                 validated = spec.validate(dict(payload or {}))
             except ValueError as exc:
                 raise ValidationFailed(str(exc) or "Invalid payload.", code="invalid_payload") from exc
-            allowed = self._engine.allowed_actors(command, validated)
-            if not is_authorized(
-                allowed,
-                is_host=participant.is_host,
-                owned_player_ids=self._seats.owned_by(participant.participant_id),
-            ):
+            # Authority is decided here; legality is decided by the engine in apply().
+            current = self._engine.interaction()
+            if not holds_control(current.control_owner, self._seats.owned_by(participant.participant_id)):
                 raise AuthorizationDenied("You may not issue this command now.", code="command_not_allowed")
             try:
                 result = self._engine.apply(command, validated)
@@ -657,28 +668,24 @@ class GameRuntime:
                 fault=self._fault_info.to_dict() if self._fault_info else None,
                 outcome=self._outcome.to_dict() if self._outcome else None,
                 project_game=self._engine.project,
+                interaction=self._interaction(),
             )
+
+    def _interaction(self) -> Interaction | None:
+        return self._engine.interaction() if self._lifecycle is Lifecycle.IN_GAME else None
 
     def _available_commands(self, viewer: Participant) -> list[str]:
         """Commands this viewer may issue right now, as a hint for clients.
 
-        Evaluated with an empty payload, so a command whose authorisation depends on
-        its payload is not listed; it is decided when issued. The runtime re-checks
-        every command on issue, so this list never grants anything.
+        Empty unless the viewer owns the control owner's seat. The runtime re-checks
+        authority and the engine legality on every command, so this list never grants
+        anything.
         """
 
-        if self._lifecycle is not Lifecycle.IN_GAME:
+        current = self._interaction()
+        if current is None or not holds_control(current.control_owner, self._seats.owned_by(viewer.participant_id)):
             return []
-        owned = self._seats.owned_by(viewer.participant_id)
-        names: list[str] = []
-        for name, spec in sorted(self._engine.commands().items()):
-            try:
-                allowed = self._engine.allowed_actors(name, spec.validate({}))
-            except Exception:  # noqa: BLE001 - needs a payload; a read must never fail because of it
-                continue
-            if is_authorized(allowed, is_host=viewer.is_host, owned_player_ids=owned):
-                names.append(name)
-        return names
+        return sorted(current.decision.commands)
 
     def _room_view(self) -> dict[str, Any] | None:
         if self._mode is not ParticipationMode.MULTIPLAYER:
