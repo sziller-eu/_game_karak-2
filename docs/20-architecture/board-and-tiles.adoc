@@ -478,6 +478,6 @@ A future architect should be able to resume from the maintained records without 
 
 * *26 December 2026 — observed baseline.* Development at `c844fce` provides geometry and navigation. The source links above identify the inspected revision.
 * *26 December 2026 — design.* B-01 through B-07 capture the board discussion. B-08 and the <<geometry,coordinate geometry>> add what was settled about the existing prototype. The catalogue and two-tile exercise make the exit convention reproducible.
-* *Outstanding.* The proposed models and P1–P7 have no implementation or acceptance claim in this edition. The data models and demonstrator remain proposals.
+* *Outstanding.* The proposed models and P1–P7 have no implementation or acceptance claim in this edition.
 * *26 December 2026 — acceptance.* The owner accepted the document and adopted it, with B-01 through B-08, through {repo}/pull/22[PR 22]. The observed baseline above is unchanged.
 * *Recommended next action.* Reconcile the current issue list with this proposal, identify the board construction issue or prepare one for owner review, and agree on the preview boundary. Use the two-tile exercise as the first observable result.
