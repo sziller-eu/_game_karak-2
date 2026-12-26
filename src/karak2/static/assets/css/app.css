@@ -115,3 +115,24 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .badge.deciding { background: var(--accent); color: var(--accent-fg); }
 .prototype { border-style: dashed; }
 .badge.marker { border-style: dotted; }
+
+/* -- Tile demonstrator (preview page only) ------------------------------------------------ */
+@media (min-width: 52.01rem) { .game-room.editing .sidebar { position: sticky; top: 0; max-height: 100vh; overflow: auto; } }
+.tile .room { fill: #ece3c8; stroke: none; }
+.tile.selected .room { fill: #f7d48f; }
+.tile.neighbor .room { fill: #cfe3f3; }
+.tile .wall { stroke: #3a2f22; stroke-width: 5; stroke-linecap: round; }
+.tile .marker { fill: #7a1fa2; }
+.tile.occupied-neighbor > polygon { stroke: #1d2330; stroke-width: 3; stroke-dasharray: 5 3; }
+.tile .tile-label { font-size: 9px; fill: #1d2330; }
+.board-overlay { pointer-events: none; }
+.board-overlay .link { stroke: #2d7a46; stroke-width: 7; stroke-linecap: round; }
+.board-overlay .blocked { stroke: #a3262a; stroke-width: 3; }
+.tile-preview { display: block; width: 8rem; height: 8rem; margin: 0.5rem auto 0; }
+.tile-preview .room { fill: #ece3c8; stroke: #7d7665; stroke-width: 1; }
+.tile-preview .wall { stroke: #3a2f22; stroke-width: 5; stroke-linecap: round; }
+.tile-preview .marker { fill: #7a1fa2; }
+.tile-editor select { width: 100%; }
+.seams, .legend { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--muted); }
+.seams li[data-link="connected"] { color: var(--ok); }
+.seams li[data-link="blocked"] { color: var(--bad); }

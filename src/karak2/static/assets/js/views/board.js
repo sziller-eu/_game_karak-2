@@ -13,7 +13,7 @@ const ZOOM_STEP = 1.25;
 const ARROWS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 const TILE_SCALE = 0.95; // leaves a narrow gap between tiles
 
-export function createBoardView({ board, layout = createLayout() }) {
+export function createBoardView({ board, layout = createLayout(), onSelect = null }) {
   let camera = createCamera();
   let selected = null;
   let framed = false;
@@ -36,6 +36,9 @@ export function createBoardView({ board, layout = createLayout() }) {
     tiles.set(key, element);
     world.append(element);
   }
+  // Drawn above the tiles; empty unless a caller fills it. It never catches the pointer.
+  const overlay = s("g", { class: "board-overlay" });
+  world.append(overlay);
   const svg = s("svg", { class: "board-svg", "aria-hidden": "true" }, world);
   const viewport = h(
     "div",
@@ -73,6 +76,7 @@ export function createBoardView({ board, layout = createLayout() }) {
       ? `Selected (q ${selected.q}, r ${selected.r}) · ${around.size} neighbors on the board`
       : "No tile selected.";
     centerSelected.disabled = !selected;
+    onSelect?.(selected);
   }
 
   function center() {
@@ -198,6 +202,8 @@ export function createBoardView({ board, layout = createLayout() }) {
   return {
     element: h("section", { class: "board-area", onkeydown: onKey }, viewport, controls, selectedText),
     focus: () => viewport.focus({ preventScroll: true }),
+    tileElement: (key) => tiles.get(key) || null,
+    overlay,
     destroy: () => observer.disconnect(),
   };
 }

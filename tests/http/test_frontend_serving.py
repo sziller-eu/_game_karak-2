@@ -160,6 +160,22 @@ def test_the_preview_cannot_reach_any_game_code():
     assert not names & {"api.js", "store.js", "session.js", "poller.js", "controller.js", "main.js"}
 
 
+def test_the_tile_demonstrator_is_reachable_from_the_preview_only():
+    imports = re.compile(r"""^import\s+(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]""", re.MULTILINE)
+
+    def loaded_by(entry):
+        pending, loaded = [ASSETS_DIR / "js" / entry], set()
+        while pending:
+            path = pending.pop()
+            if path not in loaded:
+                loaded.add(path)
+                pending.extend((path.parent / target).resolve() for target in imports.findall(path.read_text(encoding="utf-8")))
+        return {path.name for path in loaded}
+
+    assert {"tiles.js", "tile-editor.js"} <= loaded_by("preview.js")
+    assert not loaded_by("main.js") & {"tiles.js", "tile-editor.js"}
+
+
 def test_the_preview_does_not_open_the_game_api():
     client = client_for(make_app(app_auth="required", authenticator=_Refusing()))
 

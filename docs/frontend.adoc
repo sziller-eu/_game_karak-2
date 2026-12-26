@@ -60,6 +60,8 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 |`assets/js/turn-model.js` |What is said and enabled about the current turn, from the state projection.
 |`assets/js/turn-guard.js` |Stops an accidental second turn ending (input handling only).
 |`assets/js/views/board.js` |Board viewport: SVG drawing, input, selection.
+|`assets/js/board/tiles.js` |Synthetic tile definitions, placements and connections (preview only).
+|`assets/js/views/tile-editor.js` |The board construction demonstrator (preview only).
 |`assets/js/board/hex.js` |Axial topology: neighbors, distance, rings. No pixels.
 |`assets/js/board/layout.js` |Where a tile is drawn; orientation (pointy or flat top).
 |`assets/js/board/camera.js` |Pan, zoom, centering.
@@ -100,6 +102,10 @@ or the selected tile.
 `GET /preview` serves the Game Room with labelled sample data for manual trials. It imports no API, store,
 session or polling code and shows no game state; the entry page's Content-Security-Policy applies. It is public
 static code, like the entry page, and changes no authentication or lifecycle rule.
+
+The preview also carries the link:20-architecture/board-and-tiles.adoc#demonstrator-record[tile demonstrator]: choose,
+place, turn, replace and remove synthetic tiles and see which seams connect. Its board lives in the tab and is lost
+on reload. The live Game Room does not load it.
 
 The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
 fetched; a test enforces that exception exactly.
@@ -186,7 +192,7 @@ scan the packaged files for any external host. Text from the server is only ever
 |===
 |What |How
 
-|Frontend logic (113 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
+|Frontend logic (120 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
 `pytest` runs the same suite when Node is on `PATH` or `NODE_BINARY` points to it, and skips it otherwise.
 Node is a development tool only and is never needed to run Karak 2.
 |Serving, headers, packaging |`tests/http/test_frontend_serving.py`; the wheel test serves the application from an

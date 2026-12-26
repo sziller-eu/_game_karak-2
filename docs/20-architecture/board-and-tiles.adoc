@@ -10,7 +10,7 @@
 
 *Scope* — Board construction, exit geometry, movement boundaries and preparation of tile images. +
 *Record date* — 26 December 2026. Project and Technical Owner: Sziller. +
-*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with a proposed proof of concept (PoC). The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The data models and the P1–P7 demonstrator remain proposals.
+*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC). The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. The data models remain proposals for any live game, storage or transport.
 
 A player places a tile at a location and chooses which way it faces.
 Turning it changes which exits face its neighbours.
@@ -429,7 +429,32 @@ The following is a proposed work scope. The original issue 5 covers the existing
 |P7 |Pan, zoom, centre and select on desktop and touch. Toggle labels and inspect the preview's network traffic. |The same coordinates and connections persist. The sample preview makes no game API calls.
 |===
 
-These are acceptance criteria. Execution and owner acceptance remain outstanding.
+These are acceptance criteria. Their execution is recorded below; the owner accepted the demonstrator on 26 December 2026.
+
+[[demonstrator-record]]
+=== Implementation record
+
+{repo}/issues/25[Issue 25] implements this proposal on `/preview` only. It changes no live game state, turn
+progression, authority or API. The owner accepted the demonstrator. That does not settle the data models for a server board, storage or transport.
+
+[cols="2,5",options="header"]
+|===
+|Part |Where
+|Definitions, placements, connections |`board/tiles.js`: pure, with the fields `tile_id`, `exits` and `rotation`. Connections are derived on demand.
+|Drawing and controls |`views/tile-editor.js`, attached to the existing board view. The live Game Room does not load either module; a test enforces it.
+|===
+
+* The board starts empty, with all 61 positions selectable. A button loads the two-tile example.
+* Occupied tiles show dark walls and a dot towards their own edge 0. An empty position keeps the plain grid.
+* A green bar marks each connected seam on the whole board. Red crosses mark blocked seams of the selected tile only.
+* P1 and P3 to P6 are covered by `tests/frontend/tiles.test.mjs`; P2 to P5 and P7 were also driven in headless
+Chromium. P6 is checked on the data functions, since the controls cannot produce an invalid record.
+* P7 touch was emulated; no physical touch device, Firefox or Safari was used.
+
+*Karak 1 comparison* (read-only, `development` at `7317546`). Karak 1 keeps a tile's base doors and a quarter-turn
+rotation, derives the placed doors, and requires facing doors on both sides, which agrees with B-02, B-03 and B-05.
+It has four directions and caches passability per tile, so a change must patch its neighbours. Karak 2 derives
+connections instead and reuses no source. Movement abilities are outside this work and were not compared.
 
 === Scope boundaries and open questions
 
@@ -478,6 +503,7 @@ A future architect should be able to resume from the maintained records without 
 
 * *26 December 2026 — observed baseline.* Development at `c844fce` provides geometry and navigation. The source links above identify the inspected revision.
 * *26 December 2026 — design.* B-01 through B-07 capture the board discussion. B-08 and the <<geometry,coordinate geometry>> add what was settled about the existing prototype. The catalogue and two-tile exercise make the exit convention reproducible.
-* *Outstanding.* The proposed models and P1–P7 have no implementation or acceptance claim in this edition.
+* *Outstanding.* A server board, discovery, movement and the open questions above are not decided or authorized.
 * *26 December 2026 — acceptance.* The owner accepted the document and adopted it, with B-01 through B-08, through {repo}/pull/22[PR 22]. The observed baseline above is unchanged.
-* *Recommended next action.* Reconcile the current issue list with this proposal, identify the board construction issue or prepare one for owner review, and agree on the preview boundary. Use the two-tile exercise as the first observable result.
+* *26 December 2026 — demonstrator.* {repo}/issues/25[Issue 25] implemented P1–P7 on `/preview`, and the owner accepted it.
+* *Recommended next action.* None is authorized. Settle the discovery questions above before proposing a next increment.
