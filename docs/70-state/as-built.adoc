@@ -4,7 +4,7 @@
 
 *Role:* Implementation observation, not acceptance or a release record.
 
-*Observation date:* 2026-12-25. *Source revision:* the Stage 01C-1 change for https://github.com/sziller-eu/_game_karak-2/issues/3[issue 3], on top of `development` `115c611`.
+*Observation date:* 2026-12-26. *Source revision:* `development` `088396b`.
 
 == Implemented at this revision
 
@@ -17,12 +17,14 @@
 |Runtime |Game-neutral lifecycle, seats, participants, credentials, rooms, revisions and projections; process-local, one worker (link:../runtime-foundation.adoc[design]).
 |HTTP API |Health, session, seat, lifecycle, command and capability endpoints (link:../session-api.adoc[contract]).
 |Engine |Contract plus a placeholder engine used as test scaffolding. No Karak 2 gameplay.
-|Frontend |Single-page browser application served at `/`: Bootstrap complete; Lobby, Game, Results and faulted are placeholders (link:../frontend.adoc[design]).
+|Frontend |Single-page browser application served at `/`: Bootstrap, a minimal Lobby for Hotseat and Multiplayer, and a Game Room; Results and faulted are placeholders (link:../frontend.adoc[design]).
+|Board |Client-side hexagonal test board of 61 tiles with pan, zoom and selection, in the Game Room and at `/preview` with sample data. The server has no board.
+|Gameplay control |Not implemented. The reference in link:../20-architecture/game-flow.adoc[game flow] is accepted; the engine contract does not yet provide it, and the turn controls are disabled placeholders.
 |Authentication |Participant tokens enforced. Application authentication is `disabled` or `required`; no provider ships.
 |Persistence |None; a restart loses all games.
 |===
 
-Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3 (`1bff73b`), then 01C-1. The first four are signed and reported as verified by GitHub. They were rebuilt on top of `main` before first publication, so these identifiers differ from any earlier local ones.
+Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3 (`1bff73b`), then 01C-1 (https://github.com/sziller-eu/_game_karak-2/pull/4[#4]), the board prototype (https://github.com/sziller-eu/_game_karak-2/pull/11[#11]) and the minimum Lobby of 01C-2 (https://github.com/sziller-eu/_game_karak-2/pull/12[#12]). The 01B commits were rebuilt on top of `main` before first publication, so their identifiers differ from any earlier local ones.
 
 == Verification
 
@@ -30,29 +32,30 @@ Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3
 |===
 |Check |Result
 
-|`pytest` on the source of this revision |VERIFIED 2026-12-25, Python 3.10.12, existing development environment, Node available: 792 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
-|Real-browser check of Bootstrap |REPORTED from the Stage 01C-1 session (2026-12-06), before publication; not repeated for this revision.
+|`pytest` at `088396b` |VERIFIED 2026-12-26, Python 3.10.12, existing development environment, Node available: 796 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
+|Real-browser checks of board and Lobby |VERIFIED 2026-12-26 in Chromium, on `f516071`, whose tree equals `088396b`: the board checks and 33 Lobby checks passed, covering Hotseat and Multiplayer.
+|Physical phone or touch screen, Firefox, Safari |Not verified. Touch was exercised with Chromium's emulation only.
 |Python 3.14.4 and dependency floor versions |DOCUMENTED BUT NOT VERIFIED for this revision (link:../foundation.adoc[foundation], Stage 01B-0).
 |Manual server run, second LAN device, reverse proxy, Windows, macOS |Not verified.
 |===
 
 == Repository and GitHub state
 
-Read through Git and the GitHub API on 2026-12-25. link:../../GOVERNANCE.md[Governance] states the intended policy.
+Read through Git and the GitHub API on 2026-12-26. Rows on access, merge methods, vulnerability reporting and the absence of `staging` and `production` settings were read on 2026-12-25 and not re-read, except branch existence, rulesets, protection of `development` and workflows. link:../../GOVERNANCE.md[Governance] states the intended policy.
 
 [cols="2,3,3",options="header"]
 |===
 |Setting |Observed (VERIFIED) |Intended
 
 |Repository |Public, owned by `sziller-eu`; default branch `development` (changed from `main` on 2026-12-25). |Default branch `development`.
-|Remote branches |`main` at `27484cd` (a single commit holding a short `README.md`), `development` at `115c611` (governance merged through #2), and issue branches. |`development`, `staging`, `production`.
+|Remote branches |`main` at `27484cd` (a single commit holding a short `README.md`), `development` at `088396b`, and issue branches. |`development`, `staging`, `production`.
 |History |One history: `development` descends from `main`. |Same.
 |`staging`, `production` |Do not exist. |Created by owner decision.
 |Rulesets and branch protection |None; `main` and `development` unprotected. |Rules for the three lifecycle branches.
 |Merge methods |Merge commit, squash and rebase all allowed. |Merge commits.
 |Private vulnerability reporting |Disabled. |Enabled, see link:../../SECURITY.md[security policy].
 |Access |`sziller` is the only collaborator listed, with admin role; no teams assigned. |Team-based grants.
-|Workflows, issues |No Actions workflows. Issue 1 (governance) is closed; see https://github.com/sziller-eu/_game_karak-2/issues[issues] for current work. |No CI at this stage.
+|Workflows, issues |No Actions workflows. Issues for the merged work are closed; see https://github.com/sziller-eu/_game_karak-2/issues[issues] for current work. |No CI at this stage.
 |===
 
 `development` was created by a one-time direct push approved by the Project Owner, because no base branch existed for a pull request. This exception to link:../../GOVERNANCE.md[governance] ended with that push.
