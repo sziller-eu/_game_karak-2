@@ -9,6 +9,7 @@ Karak 2 is an open-source digital implementation of the Karak 2 board game, buil
 
 * A playable browser game for local single-device (Hotseat) and trusted local-network (Multiplayer) play, with documented integration for other hosting where authorized.
 * A server-authoritative, game-neutral runtime with gameplay behind the engine contract and independent of rendering.
+* Gameplay control, disclosure and interaction as set out in link:../20-architecture/game-flow.adoc[the gameplay flow reference].
 * A self-contained, portable, installable package: one server, all browser resources shipped with it, no external runtime dependency.
 * Safe authentication and authorization and predictable state synchronization.
 * Only licensed, project-authorized assets and content.
