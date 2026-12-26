@@ -23,7 +23,7 @@ One topic has one authoritative document. The rows are distinct kinds of informa
 |link:AI_DEVELOPMENT_WORKFLOW.md[AI development workflow] |Operational |Role-based working cycle and evidence report.
 |link:00-front/conventions.adoc[Conventions] |Normative |Documentation format, roles and evidence labels.
 |link:10-product/goals.adoc[Goals] |Normative direction |Product direction, not task status.
-|link:20-architecture/game-flow.adoc[Gameplay control and interaction flow] |Normative |Authoritative architectural reference for gameplay control, information disclosure and interaction flow. The Project Owner accepted decisions GF-01 to GF-03, the clarifications and the operational contracts on 2026-12-26; its open decisions remain deferred. Intended behavior, not an implementation claim.
+|link:20-architecture/game-flow.adoc[Gameplay control and interaction flow] |Normative |Authoritative architectural reference for gameplay control, information disclosure and interaction flow. The Project Owner accepted decisions GF-01 to GF-03, the clarifications and the operational contracts on 2026-12-26, and decided the player turn structure the same day; its open decisions remain deferred. Intended behavior, not an implementation claim.
 |link:70-state/as-built.adoc[As built] |Implementation |Observed baseline and limits of verification.
 |link:70-state/continuation.adoc[Continuation] |Outstanding |Entry point for next work and open decisions.
 |https://github.com/sziller-eu/_game_karak-2/issues[GitHub Issues] |Task / decision |Scope, acceptance, dependencies and owner decisions.
