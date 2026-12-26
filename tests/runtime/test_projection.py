@@ -168,7 +168,7 @@ def test_only_members_can_project():
 def test_available_commands_are_offered_only_while_a_game_runs_even_if_the_engine_would_allow_them():
     """``CounterEngine`` lists ``reset`` in its decision; the runtime must still offer nothing outside IN_GAME.
 
-    Only the control owner (p1, the host) is offered it.
+    ``add`` takes a payload and is listed all the same. Only the control owner (p1, the host) is offered them.
     """
 
     from runtime_helpers import CounterEngine, ready_game
@@ -177,7 +177,7 @@ def test_available_commands_are_offered_only_while_a_game_runs_even_if_the_engin
     assert lobby.rt.project(lobby.ha)["available_commands"] == []
 
     lobby.rt.start(lobby.ha, lobby.rev)
-    assert lobby.rt.project(lobby.ha)["available_commands"] == ["reset"]
+    assert lobby.rt.project(lobby.ha)["available_commands"] == ["add", "reset"]  # add needs a payload
     assert lobby.rt.project(lobby.guests[0].access)["available_commands"] == []
 
     lobby.rt.abort(lobby.ha, lobby.rt.revision)

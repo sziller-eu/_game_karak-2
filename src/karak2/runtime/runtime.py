@@ -617,6 +617,8 @@ class GameRuntime:
             current = self._engine.interaction()
             if not holds_control(current.control_owner, self._seats.owned_by(participant.participant_id)):
                 raise AuthorizationDenied("You may not issue this command now.", code="command_not_allowed")
+            if command not in current.decision.commands:
+                raise Conflict("That does not answer the current decision.", code="command_not_offered")
             try:
                 result = self._engine.apply(command, validated)
             except CommandRejected as exc:
@@ -685,7 +687,7 @@ class GameRuntime:
         current = self._interaction()
         if current is None or not holds_control(current.control_owner, self._seats.owned_by(viewer.participant_id)):
             return []
-        return sorted(current.decision.commands)
+        return sorted(current.decision.commands)  # whether or not a command takes a payload
 
     def _room_view(self) -> dict[str, Any] | None:
         if self._mode is not ParticipationMode.MULTIPLAYER:

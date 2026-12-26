@@ -122,6 +122,20 @@ movement phase?
 . *Outside combinations:* may a player be asked for decisions before the first or after the last one?
 . *Representation:* identifiers and the state fields for the phase, the completed count and the allowance.
 
+[[pending-decision-clarifications]]
+== Pending decisions and absent participants (owner clarifications)
+
+The Project Owner added these on 2026-12-26.
+
+* Enumerated choices are one possible representation of a pending decision, not a limit on the decision system.
+Later decisions may require structured or interactive input.
+* Choices are part of the commonly disclosed gameplay state. Receiving or viewing one grants no authority to
+execute it.
+* The server validates control ownership, the current decision, command legality, payload and revision
+independently.
+* A disconnected participant is not one who has formally left. A disconnected control owner keeps control.
+Today participants can leave only a lobby. Recovery and timeout policies remain deferred.
+
 == Terminology and authority
 
 [cols="2,5",options="header"]

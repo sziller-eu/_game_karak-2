@@ -405,11 +405,11 @@ def test_the_state_tells_each_viewer_which_commands_they_may_issue(lobby):
     client, host, guest = lobby
     mine, theirs = running(client, host, guest)
 
-    assert state(client, host).json()["available_commands"] == ["finish_game", "pass_turn"]
+    assert state(client, host).json()["available_commands"] == ["finish_game", "pass_turn", "test_request"]
     assert state(client, guest).json()["available_commands"] == []  # not the active seat, not the host
     ok(call(client, "POST", host, "/commands", json={"command": "pass_turn"}))
     assert state(client, host).json()["available_commands"] == []
-    assert state(client, guest).json()["available_commands"] == ["finish_game", "pass_turn"]
+    assert state(client, guest).json()["available_commands"] == ["finish_game", "pass_turn", "test_request"]
 
 
 @pytest.mark.usefixtures("finishable_engine")
@@ -718,3 +718,21 @@ def test_the_public_interface_cannot_finish_a_game(lobby):
     assert view["lifecycle"] == "in_game"
     assert view["interaction"] == state(client, guest).json()["interaction"]
     assert view["interaction"]["turn_owner"] == view["interaction"]["control_owner"]
+
+
+def test_a_control_transfer_over_http(lobby):
+    client, host, guest = lobby
+    mine, theirs = running(client, host, guest)
+    offered = state(client, host).json()["interaction"]["decision"]["choices"]
+    request = next(c for c in offered if c["command"] == "test_request")
+    assert request["payload"] == {"player_id": theirs}
+
+    ok(call(client, "POST", host, "/commands", json={"command": request["command"], "payload": request["payload"]}))
+    view = state(client, guest).json()
+    assert (view["interaction"]["turn_owner"], view["interaction"]["control_owner"]) == (mine, theirs)
+    assert view["available_commands"] == ["test_response"]
+    blocked = call(client, "POST", host, "/commands", json={"command": "pass_turn"})
+    assert (blocked.status_code, code(blocked)) == (403, "command_not_allowed")
+
+    ok(call(client, "POST", host, "/commands", guest, json={"command": "test_response"}))
+    assert state(client, host).json()["interaction"]["control_owner"] == mine

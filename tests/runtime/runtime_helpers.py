@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from engines_for_tests import FinishableEngine
-from karak2.engine import Blocker, CommandRejected, CommandSpec, Interaction, PendingDecision, SeatSpec, ViewerContext
+from karak2.engine import Blocker, Choice, CommandRejected, CommandSpec, Interaction, PendingDecision, SeatSpec, ViewerContext
 from karak2.runtime import Admission, GameRuntime, ParticipationMode, RuntimeAccess
 
 MULTI = ParticipationMode.MULTIPLAYER
@@ -87,7 +87,7 @@ class CounterEngine:
         if not self.player_ids or self.is_finished():
             return None
         first = self.player_ids[0]
-        return Interaction(first, first, 1, 1, PendingDecision("act", "Act.", ("reset",)))
+        return Interaction(first, first, 1, 1, PendingDecision("act", "Act.", frozenset({"add", "reset"}), (Choice("reset", "Reset"),)))
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         if command == "sealed":

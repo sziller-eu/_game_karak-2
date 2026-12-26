@@ -107,3 +107,10 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .turn-counters { margin: 0; }
 /* Make room for the turn message, so the board controls stay on screen. */
 @media (min-width: 52.01rem) { .turn-message:not([hidden]) ~ * .board-viewport { height: max(22rem, calc(100vh - 17.5rem)); } }
+
+/* Turn ownership (dashed marker) and control (filled marker) look different. */
+.players li.on-turn:not(.active) { border-left: 3px dashed var(--accent); }
+.badge { display: inline-block; margin: 0.2rem 0.35rem 0 0; padding: 0 0.4rem; border-radius: 0.3rem; font-size: 0.75rem; border: 1px solid var(--accent); }
+.badge.turn { color: var(--accent); border-style: dashed; }
+.badge.deciding { background: var(--accent); color: var(--accent-fg); }
+.prototype { border-style: dashed; }

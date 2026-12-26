@@ -1,17 +1,24 @@
 """Placeholder engine: test scaffolding for the session infrastructure.
 
 It exists to exercise the runtime (lifecycle, turn order, authority, revisions)
-and contains NO Karak 2 game rules. Its one command is scaffolding and must never
+and contains NO Karak 2 game rules. Its commands are scaffolding and must never
 become part of a production ruleset:
 
 ``pass_turn``
     Ends the current turn; turn and control move to the next seat.
+``test_request``
+    Prototype: the turn owner asks another player to respond. Control moves to that
+    player; turn ownership and the counters do not change.
+``test_response``
+    Prototype: the asked player answers; control returns to the turn owner.
+
+While a response is pending nothing else is legal. Requests do not nest.
 
 Turns follow the seat order at start. A round is complete when every seat has had
 a turn. The placeholder has no way to finish a game through a command; a running
 game ends only by the host's administrative abort.
 
-A test fails if any other registered engine declares the command name.
+A test fails if any other registered engine declares these command names.
 """
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ from typing import Any
 
 from karak2.engine import (
     Blocker,
+    Choice,
     CommandRejected,
     CommandSpec,
     Interaction,
@@ -29,7 +37,7 @@ from karak2.engine import (
     ViewerContext,
 )
 
-SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn"})
+SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response"})
 
 MIN_SEATS = 2
 MAX_SEATS = 8
@@ -41,11 +49,20 @@ def _no_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {}
 
 
+def _target_player(payload: Mapping[str, Any]) -> dict[str, Any]:
+    player_id = payload.get("player_id")
+    if set(payload) != {"player_id"} or not isinstance(player_id, str):
+        raise ValueError("this command takes exactly one player_id.")
+    return {"player_id": player_id}
+
+
 class PlaceholderEngine:
     engine_id = "placeholder"
 
     def __init__(self) -> None:
         self._player_ids: list[str] = []
+        self._names: dict[str, str] = {}
+        self._responder: str | None = None
         self._active_index = 0
         self._turns_passed = 0
         self._started = False
@@ -53,6 +70,12 @@ class PlaceholderEngine:
         self._commands: dict[str, CommandSpec] = {
             "pass_turn": CommandSpec(
                 "pass_turn", "Scaffold: end the current turn.", _no_payload
+            ),
+            "test_request": CommandSpec(
+                "test_request", "Prototype: ask another player to respond.", _target_player
+            ),
+            "test_response": CommandSpec(
+                "test_response", "Prototype: answer a request.", _no_payload
             ),
         }
 
@@ -70,6 +93,8 @@ class PlaceholderEngine:
         if not seats:
             raise CommandRejected("At least one seat is required.", code="no_seats")
         self._player_ids = [seat.player_id for seat in seats]
+        self._names = {seat.player_id: seat.display_name for seat in seats}
+        self._responder = None
         self._active_index = 0
         self._turns_passed = 0
         self._started = True
@@ -83,17 +108,54 @@ class PlaceholderEngine:
         if not self._started or self._finished:
             return None
         active = self._player_ids[self._active_index]
+        if self._responder is None:
+            control = active
+            decision = PendingDecision(
+                "end_turn",
+                "End your turn.",
+                frozenset({"pass_turn", "test_request"}),
+                (
+                    Choice("pass_turn", "End Turn"),
+                    *(
+                        Choice("test_request", f"Test: ask {self._names[other]} to respond", {"player_id": other})
+                        for other in self._player_ids
+                        if other != active
+                    ),
+                ),
+            )
+        else:
+            control = self._responder
+            decision = PendingDecision(
+                "prototype_response",
+                "Respond to hand control back.",
+                frozenset({"test_response"}),
+                (Choice("test_response", "Test: respond"),),
+                context=f"Prototype request from {self._names[active]}; not a game rule.",
+            )
         return Interaction(
             turn_owner=active,
-            control_owner=active,
+            control_owner=control,
             turn_number=self._turns_passed + 1,
             round_number=self._turns_passed // len(self._player_ids) + 1,
-            decision=PendingDecision("end_turn", "End your turn.", ("pass_turn",)),
+            decision=decision,
         )
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         if not self._started or self._finished:
             raise CommandRejected("The game is not running.", code="not_running")
+        if command == "test_response":
+            if self._responder is None:
+                raise CommandRejected("No response is pending.", code="no_response_pending")
+            responder, self._responder = self._responder, None
+            return {"responded_by": responder}
+        if self._responder is not None:
+            raise CommandRejected("A response is pending.", code="response_pending")
+        if command == "test_request":
+            target = payload["player_id"]
+            if target not in self._player_ids or target == self._player_ids[self._active_index]:
+                raise CommandRejected("Choose another player.", code="invalid_target")
+            self._responder = target
+            return {"requested": target}
         if command == "pass_turn":
             previous = self._player_ids[self._active_index]
             self._active_index = (self._active_index + 1) % len(self._player_ids)
