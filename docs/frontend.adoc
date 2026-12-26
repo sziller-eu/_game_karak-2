@@ -1,0 +1,147 @@
+= Karak 2 — Browser Application (Stage 01C-1)
+:toc:
+
+== What exists
+
+A single-page browser application in native HTML, CSS and JavaScript modules, served by `karak2-server`
+itself. Installing the package, starting the server and opening its URL is all that is needed: no separate
+frontend server, no compilation or bundling, no external service, no Node.js at run time.
+
+Stage 01C-1 delivers the foundation and *Phase 1 (Bootstrap)*. Lobby, Game, Results and "faulted" are
+placeholder views that already take part in lifecycle-driven navigation; their interactive content arrives in
+later stages. There is no gameplay, no board and no graphics.
+
+== Running it
+
+[source,bash]
+----
+pip install -c requirements/constraints.txt -e ".[dev]"   # or: pip install karak2-game
+karak2-server --app-auth disabled                          # then open http://127.0.0.1:8002/
+----
+
+`KARAK2_APP_AUTH` has no default, so it is stated explicitly. Creating games is reserved to a client that
+reaches the server directly from the same machine (`KARAK2_GAME_CREATION=local_operator`, the default). To let
+other devices on a trusted LAN create games, use the trusted-LAN profile with `KARAK2_GAME_CREATION=open`:
+
+[source,bash]
+----
+KARAK2_GAME_CREATION=open karak2-server --config config/profiles/trusted-lan.example.env
+----
+
+The page never assumes either policy; see <<capabilities>>.
+
+== Structure
+
+Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the router is
+`src/karak2/routers/frontend.py`.
+
+[cols="2,5"]
+|===
+|File |Role
+
+|`index.html` |The only page. Relative asset URLs, no inline script or style.
+|`assets/css/app.css` |Plain styling.
+|`assets/js/main.js` |Composition root: builds the pieces, renders the current view, coalesces updates.
+|`assets/js/basepath.js` |Central base-path handling.
+|`assets/js/api.js` |Central HTTP: every request, header and error goes through it.
+|`assets/js/store.js` |The one client-side state store, including the revision rules.
+|`assets/js/poller.js` |The one polling controller for the followed game.
+|`assets/js/loop.js` |A small repeating task (used to refresh the room list).
+|`assets/js/controller.js` |Create, join, restore, leave, refresh. No DOM.
+|`assets/js/navigation.js` |`viewFor(snapshot)`: the view is a pure function of the state.
+|`assets/js/session.js` |Tab-scoped credentials.
+|`assets/js/messages.js` |Human wording for server error codes.
+|`assets/js/views/bootstrap.js` |Phase 1.
+|`assets/js/views/placeholder.js` |Lobby, Game, Results, faulted, restoring.
+|`assets/js/views/dom.js` |Element builder that only ever creates text nodes.
+|===
+
+Data flow: `server -> api -> poller -> store -> render -> view`, and `view -> controller -> api/store/poller`.
+Views never touch the network or storage. Logic modules never touch the DOM, which is why Node can test them.
+
+== Revisions: received and applied
+
+Two values are tracked per game and must not be confused.
+
+`receivedRevision`:: the highest revision *any* server response has mentioned (a state projection, a create or
+join reply, a conflict error).
+`appliedRevision`:: the revision of the state projection actually stored and shown.
+
+Only an accepted state projection moves `appliedRevision`. A reply to another request can raise
+`receivedRevision`, which makes the poller refresh at once, but it can never make the client believe it has
+seen a state it has not. The poller always asks "anything newer than `appliedRevision`?". A late, repeated or
+out-of-order projection (revision not greater than applied) and a projection for a different game are
+discarded; a response that arrives after the poller was stopped or restarted is ignored (generation counter).
+The create/join reply's revision is *received* only; the user lands wherever the first state projection says.
+
+This is the correction of Karak 1's lobby revision race (findings F2 and FF1).
+
+== Lifecycle-driven navigation
+
+No URL routing and no redirects. `viewFor` maps: no session -> Bootstrap; session but no state yet ->
+"Reconnecting"; `lobby` -> Lobby; `in_game` -> Game; `results` -> Results; `faulted` -> Faulted; `closed` ->
+Bootstrap; anything else -> "Unknown game state". Hotseat and Multiplayer use the same views and code paths; they
+differ only in data (`participation_mode`, `room`).
+
+== Credentials and isolation
+
+The game id and participant token are kept in `sessionStorage`: one entry per browser tab, never shared with
+other tabs and never in `localStorage`. The token is sent only in the `X-Karak2-Participant-Token` header; it is
+never in a URL, in the page, in a notice, or in the `window.__karak2.snapshot()` development handle. A reload
+restores the tab's game by asking the server for the state; if the server rejects the credential (closed game,
+server restarted, forged token) the credential is cleared and the user is told, once, in words.
+
+*Known limit: tab duplication.* Browsers copy `sessionStorage` when a tab is duplicated or opened from another
+tab. A duplicated tab therefore holds the *same* membership and acts as the same participant. Independent
+participants must each create or join their own membership in their own tab (or browser profile); do not
+duplicate a tab to add a player. A closed tab loses its token, and lost-credential recovery is deferred (A14).
+
+== Base path and portability
+
+The page refers to its assets with relative URLs, and `basepath.js` derives the application base from its own
+location (it lives at `<base>/assets/js/basepath.js`). Nothing is injected into the page and no host, port or
+prefix is hard-coded, so the same files work at `/` and behind a reverse proxy that mounts the application at a
+prefix (the proxy should serve the application with a trailing slash). Every request goes through
+`basepath.resolve`.
+
+== Server-authorised capabilities [[capabilities]]
+
+On load and every few seconds the Bootstrap view asks `GET /api/games/capabilities`. The creation buttons are
+enabled only when the server says `can_create_games` is true, and explain why otherwise; joining never needs
+that capability. The client carries no creation policy and no gameplay rules.
+
+== No external resources
+
+All assets are local. The entry page is served with a Content-Security-Policy that allows only `'self'` (no
+inline script or style, no external host, no framing), so the browser itself refuses anything else; tests also
+scan the packaged files for any external host. Text from the server is only ever inserted as text nodes.
+
+== Testing
+
+[cols="2,5"]
+|===
+|What |How
+
+|Frontend logic (75 tests) |`node --test tests/frontend/*.test.mjs` (Node's built-in runner; no packages).
+`pytest` runs the same suite when Node is on `PATH` or `NODE_BINARY` points to it, and skips it otherwise.
+Node is a development tool only and is never needed to run Karak 2.
+|Serving, headers, packaging |`tests/http/test_frontend_serving.py`; the wheel test serves the application from an
+extracted wheel outside the source tree.
+|Real browser |Chromium driven against live `karak2-server` processes: entry page, hotseat and multiplayer
+creation, discovery, join by selection and by typed code, reload restoration, tab isolation, closed-game,
+forged-credential and server-outage handling, creation disabled for a non-operator LAN device and enabled with
+`open`, only same-origin requests, no script or CSP errors. This is a manual/scripted verification, not a
+repository test, so that no browser-automation dependency enters the project.
+|===
+
+The JavaScript tests were mutation-checked (27 injected defects across store, poller, API, controller, session,
+navigation and messages; all detected).
+
+== Limitations
+
+* Lobby, Game and Results are placeholders; Bootstrap is the only complete phase.
+* Polling, not push: the lobby view refreshes every 1.5 s, the room list every 3 s.
+* A closed tab loses its credential; there is no recovery and no deliberate "leave" or "close" control yet.
+* No automated in-repository browser test; Node does not run the DOM views (they are covered by the real-browser
+  verification above).
+* The interface is functional and unstyled beyond readability; it is not responsive-tested on small screens.

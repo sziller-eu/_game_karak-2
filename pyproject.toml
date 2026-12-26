@@ -43,6 +43,10 @@ Repository = "https://github.com/sziller-eu/_game_karak-2"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# The browser application (HTML, CSS, JavaScript modules) ships inside the package.
+[tool.setuptools.package-data]
+karak2 = ["static/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

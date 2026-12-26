@@ -1,0 +1,52 @@
+/* Karak 2 application skeleton: plain, readable, no external resources. */
+:root {
+  --fg: #1d2330;
+  --muted: #5a6376;
+  --bg: #f6f4ef;
+  --panel: #ffffff;
+  --line: #d6d1c4;
+  --accent: #2f5d8a;
+  --accent-fg: #ffffff;
+  --ok: #2d7a46;
+  --warn: #a15c00;
+  --bad: #a3262a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+#app { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+
+.app-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.app-header h1 { margin: 0; font-size: 1.6rem; }
+.status { font-size: 0.9rem; padding: 0.15rem 0.6rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--panel); }
+.status[data-state="online"] { color: var(--ok); border-color: var(--ok); }
+.status[data-state="offline"] { color: var(--bad); border-color: var(--bad); }
+.status[data-state="connecting"] { color: var(--warn); border-color: var(--warn); }
+
+.notice { margin: 0.75rem 0; padding: 0.6rem 0.8rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--panel); }
+.notice[data-kind="error"] { border-color: var(--bad); color: var(--bad); }
+.notice[data-kind="info"] { border-color: var(--accent); }
+.notice[hidden] { display: none; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem; margin: 0.75rem 0; }
+.panel h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+
+label { display: block; font-weight: 600; margin: 0.4rem 0 0.2rem; }
+input[type="text"] { width: 100%; max-width: 24rem; padding: 0.45rem 0.55rem; font: inherit; border: 1px solid var(--line); border-radius: 0.3rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+button { font: inherit; padding: 0.45rem 0.9rem; border-radius: 0.3rem; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); cursor: pointer; }
+button.secondary { background: var(--panel); color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0.4rem 0 0; }
+
+.rooms { list-style: none; margin: 0; padding: 0; }
+.rooms li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.rooms li:first-child { border-top: 0; }
+.room-name { font-weight: 600; }
+.room-meta { color: var(--muted); font-size: 0.9rem; }
+.room-code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.08em; }
+
+.dev { background: #f0eee6; border: 1px dashed var(--line); border-radius: 0.4rem; padding: 0.6rem; overflow: auto; font-size: 0.8rem; max-height: 22rem; }

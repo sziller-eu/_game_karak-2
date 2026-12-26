@@ -40,6 +40,7 @@ These are retained in place. Each records the stage that produced it, so stateme
 |link:foundation.adoc[Project foundation] |Implementation / decisions |Stage 01B-0: packaging, configuration, command line, decisions F-1 to F-11, dependencies.
 |link:runtime-foundation.adoc[Runtime foundation] |Implementation / decisions |Stage 01B-1: layers, lifecycle, mutation boundary, decisions D4 to D7, assumptions A1 to A18.
 |link:session-api.adoc[Session and lifecycle API] |Technical contract |Stages 01B-2 and 01B-3: HTTP endpoints, authentication, creation policy, rooms, errors.
+|link:frontend.adoc[Browser application] |Technical |Stage 01C-1: structure, revision rules, navigation, credentials, base path, testing.
 |link:karak1-reference-findings.adoc[Karak 1 reference findings] |Historical / evidence |Defects and patterns observed in Karak 1. Authorizes no change there.
 |===
 

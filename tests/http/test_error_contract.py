@@ -75,7 +75,8 @@ def test_unknown_routes_and_wrong_methods_use_the_envelope():
     client = local_client()
 
     assert_envelope(client.get("/api/nothing"), 404, "not_found")
-    assert_envelope(client.get("/"), 404, "not_found")
+    assert_envelope(client.get("/index.html"), 404, "not_found")
+    assert_envelope(client.get("/assets"), 404, "not_found")
     wrong = client.get("/api/games/join")
     assert_envelope(wrong, 405, "method_not_allowed")
     assert "POST" in wrong.headers["allow"]

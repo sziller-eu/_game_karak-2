@@ -91,6 +91,7 @@ INFRASTRUCTURE = [
     PACKAGE / "cli.py",
     PACKAGE / "version.py",
     PACKAGE / "routers" / "ops.py",
+    PACKAGE / "routers" / "frontend.py",
 ]
 
 
