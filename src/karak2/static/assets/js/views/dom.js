@@ -1,14 +1,25 @@
 // Tiny element builder. Text is only ever inserted as text nodes (never as markup), so
 // nothing the server or another participant sends can inject HTML.
 
+// The XML namespace that makes an element SVG. It is an identifier, never fetched.
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
 export function h(tag, props = {}, ...children) {
-  const element = document.createElement(tag);
+  return build(document.createElement(tag), props, children);
+}
+
+/** Like ``h``, for SVG elements. */
+export function s(tag, props = {}, ...children) {
+  return build(document.createElementNS(SVG_NAMESPACE, tag), props, children);
+}
+
+function build(element, props, children) {
   for (const [key, value] of Object.entries(props)) {
     if (value === undefined || value === null || value === false) {
       continue;
     }
     if (key === "class") {
-      element.className = value;
+      element.setAttribute("class", value); // SVG has no writable className
     } else if (key.startsWith("on") && typeof value === "function") {
       element.addEventListener(key.slice(2), value);
     } else if (value === true) {

@@ -56,7 +56,9 @@ Gameplay statistics are considered while action handling and gameplay events are
 
 == Current priority order
 
-Owner direction of 2026-12-06:
+Owner direction of 2026-12-25, which takes precedence over the order of 2026-12-06 below: visual progress in the Game Room comes first, starting with hexagonal board geometry and navigation (axial coordinates, pointy-top tiles), tried through a development preview that needs no finished Lobby. The remaining Lobby, Game and Results work follows. Stage history and numbering are unchanged.
+
+Earlier owner direction of 2026-12-06, still valid where not superseded:
 
 . A browser-accessible application skeleton, so later gameplay components can be tested by hand early. Its phases are Bootstrap, Lobby, Game and Results. The Game phase keeps a distinct board viewport that may stay empty, and placeholder controls.
 . Hexagonal board geometry and topology, only after the skeleton. No speculative board geometry before it.
