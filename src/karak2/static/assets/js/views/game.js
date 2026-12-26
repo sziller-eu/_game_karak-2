@@ -1,10 +1,10 @@
-// The in-game view: the Game Room, fed from the server's state projection. The board shown
-// is still a local test board; the server has no board yet.
+// The in-game view: the Game Room, fed from the server's state projection, board included.
 
 import { roomModel } from "../board/room-model.js";
 import { createTurnGuard } from "../turn-guard.js";
 import { turnModel } from "../turn-model.js";
 import { createGameRoom } from "./game-room.js";
+import { createServerBoard } from "./server-board.js";
 import { h } from "./dom.js";
 
 export function createGameView({ controller }) {
@@ -12,6 +12,7 @@ export function createGameView({ controller }) {
   let devState = null;
   let guard = null;
   let latest = null;
+  let serverBoard = null;
 
   function showTurn() {
     const turn = latest && turnModel(latest);
@@ -27,7 +28,15 @@ export function createGameView({ controller }) {
 
   return {
     mount(container) {
-      room = createGameRoom({ onEndTurn: () => controller.endTurn(), onChoose: (choice) => controller.choose(choice) });
+      serverBoard = createServerBoard();
+      room = createGameRoom({
+        onEndTurn: () => controller.endTurn(),
+        onChoose: (choice) => controller.choose(choice),
+        positions: [],
+        describeSelection: (selected) => serverBoard.describe(selected),
+        boardNote: "Synthetic test board from the server. It is not game content.",
+      });
+      serverBoard.attach(room.boardView);
       guard = createTurnGuard({ onRelease: () => room && showTurn() });
       devState = h("pre", { class: "dev", id: "dev-state" });
       document.body.classList.add("wide");
@@ -46,7 +55,8 @@ export function createGameView({ controller }) {
       }
       latest = snapshot;
       room.setModel(roomModel(state));
-      showTurn();
+      showTurn(); // first: the message takes its space before the board is framed
+      serverBoard.update(state.board);
       devState.textContent = JSON.stringify(state, null, 2);
     },
 

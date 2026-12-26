@@ -1,0 +1,198 @@
+{
+ "about": "Board conventions that the server and the browser must share. Synthetic test data.",
+ "directions": [
+  [
+   1,
+   0
+  ],
+  [
+   1,
+   -1
+  ],
+  [
+   0,
+   -1
+  ],
+  [
+   -1,
+   0
+  ],
+  [
+   -1,
+   1
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "catalogue": {
+  "HEX_0A": [],
+  "HEX_1A": [
+   0
+  ],
+  "HEX_2A": [
+   0,
+   1
+  ],
+  "HEX_2B": [
+   0,
+   2
+  ],
+  "HEX_2C": [
+   0,
+   3
+  ],
+  "HEX_3A": [
+   0,
+   1,
+   2
+  ],
+  "HEX_3B": [
+   0,
+   1,
+   3
+  ],
+  "HEX_3C": [
+   0,
+   1,
+   4
+  ],
+  "HEX_3D": [
+   0,
+   2,
+   4
+  ],
+  "HEX_4A": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "HEX_4B": [
+   0,
+   1,
+   2,
+   4
+  ],
+  "HEX_4C": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "HEX_5A": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "HEX_6A": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ "rotations": [
+  {
+   "exits": [
+    0,
+    2
+   ],
+   "rotation": 1,
+   "result": [
+    1,
+    3
+   ]
+  },
+  {
+   "exits": [
+    0,
+    3
+   ],
+   "rotation": 1,
+   "result": [
+    1,
+    4
+   ]
+  },
+  {
+   "exits": [
+    1,
+    3
+   ],
+   "rotation": 5,
+   "result": [
+    0,
+    2
+   ]
+  },
+  {
+   "exits": [
+    0,
+    1,
+    3
+   ],
+   "rotation": 4,
+   "result": [
+    1,
+    4,
+    5
+   ]
+  }
+ ],
+ "starting_board": {
+  "tiles": [
+   {
+    "q": 0,
+    "r": 0,
+    "tile_id": "HEX_4A",
+    "rotation": 0
+   },
+   {
+    "q": 1,
+    "r": 0,
+    "tile_id": "HEX_2C",
+    "rotation": 0
+   },
+   {
+    "q": 1,
+    "r": -1,
+    "tile_id": "HEX_1A",
+    "rotation": 4
+   },
+   {
+    "q": 0,
+    "r": -1,
+    "tile_id": "HEX_2B",
+    "rotation": 0
+   },
+   {
+    "q": -1,
+    "r": 0,
+    "tile_id": "HEX_2C",
+    "rotation": 1
+   },
+   {
+    "q": -1,
+    "r": 1,
+    "tile_id": "HEX_3B",
+    "rotation": 0
+   }
+  ],
+  "connected_positions": [
+   [
+    "0,0",
+    "1,-1"
+   ],
+   [
+    "0,0",
+    "1,0"
+   ]
+  ]
+ }
+}

@@ -14,6 +14,9 @@ is complete and accepted: turn progression, temporary control transfer and an au
 are scaffolding, not game rules. No next gameplay increment is authorized by it.
 . Tile placement, rotation and connectivity on `/preview` (https://github.com/sziller-eu/_game_karak-2/issues/25[issue 25]):
 is complete and accepted. Discovery, movement and a server board are not authorized, and no next implementation has been started.
+. The server-authoritative hexagonal board (https://github.com/sziller-eu/_game_karak-2/issues/27[issue 27]) is
+complete and accepted. Player positions, movement, discovery, game rules and persistence are not authorized, and no
+next implementation has been started.
 . Movement-action combinations are decided in outline and not to be implemented yet; their open questions are
 deferred (link:../20-architecture/game-flow.adoc#turn-structure-questions[game flow]).
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of

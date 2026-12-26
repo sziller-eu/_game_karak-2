@@ -1,0 +1,57 @@
+"""Test data for the placeholder engine: synthetic tiles and a fixed starting board.
+
+None of this is Karak 2 content. The ids are temporary and the layout exists only to
+show connections, blocked seams, openings and two copies of one definition.
+"""
+
+from __future__ import annotations
+
+from karak2.engine.board import Board, BoardSnapshot, Position, TileDefinition, TileInstance
+
+CATALOGUE: tuple[TileDefinition, ...] = tuple(
+    TileDefinition(tile_id, exits)
+    for tile_id, exits in (
+        ("HEX_0A", ()),
+        ("HEX_1A", (0,)),
+        ("HEX_2A", (0, 1)),
+        ("HEX_2B", (0, 2)),
+        ("HEX_2C", (0, 3)),
+        ("HEX_3A", (0, 1, 2)),
+        ("HEX_3B", (0, 1, 3)),
+        ("HEX_3C", (0, 1, 4)),
+        ("HEX_3D", (0, 2, 4)),
+        ("HEX_4A", (0, 1, 2, 3)),
+        ("HEX_4B", (0, 1, 2, 4)),
+        ("HEX_4C", (0, 1, 3, 4)),
+        ("HEX_5A", (0, 1, 2, 3, 4)),
+        ("HEX_6A", (0, 1, 2, 3, 4, 5)),
+    )
+)
+
+STARTING_TILES: tuple[tuple[Position, str, int], ...] = (
+    ((0, 0), "HEX_4A", 0),
+    ((1, 0), "HEX_2C", 0),
+    ((1, -1), "HEX_1A", 4),
+    ((0, -1), "HEX_2B", 0),
+    ((-1, 0), "HEX_2C", 1),
+    ((-1, 1), "HEX_3B", 0),
+)
+
+DISPLAY_RADIUS = 4
+"""How far around the origin the prototype draws empty positions. Not a board limit."""
+
+
+def _disk(radius: int) -> tuple[Position, ...]:
+    return tuple(
+        (q, r)
+        for q in range(-radius, radius + 1)
+        for r in range(max(-radius, -q - radius), min(radius, -q + radius) + 1)
+    )
+
+
+def starting_board() -> BoardSnapshot:
+    tiles = {
+        position: TileInstance(f"t{number}", tile_id, rotation)
+        for number, (position, tile_id, rotation) in enumerate(STARTING_TILES, start=1)
+    }
+    return BoardSnapshot(Board({d.tile_id: d for d in CATALOGUE}, tiles), _disk(DISPLAY_RADIUS))

@@ -5,7 +5,7 @@
 
 import { createCamera, centerOn, dragBy, fit, pan, zoomBy } from "../board/camera.js";
 import { createGestures } from "../board/gestures.js";
-import { ORIGIN, hexKey } from "../board/hex.js";
+import { ORIGIN, createBoard, hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
 import { h, s } from "./dom.js";
 
@@ -13,7 +13,8 @@ const ZOOM_STEP = 1.25;
 const ARROWS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 const TILE_SCALE = 0.95; // leaves a narrow gap between tiles
 
-export function createBoardView({ board, layout = createLayout(), onSelect = null }) {
+export function createBoardView({ board: initial, layout = createLayout(), onSelect = null, describe = null }) {
+  let board = initial;
   let camera = createCamera();
   let selected = null;
   let framed = false;
@@ -24,7 +25,7 @@ export function createBoardView({ board, layout = createLayout(), onSelect = nul
   const points = layout.corners(TILE_SCALE).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
   const tiles = new Map();
   const world = s("g", { class: "board-world" });
-  for (const tile of board.tiles) {
+  function addTile(tile) {
     const key = hexKey(tile);
     const at = layout.center(tile);
     const element = s(
@@ -36,6 +37,7 @@ export function createBoardView({ board, layout = createLayout(), onSelect = nul
     tiles.set(key, element);
     world.append(element);
   }
+  board.tiles.forEach(addTile);
   // Drawn above the tiles; empty unless a caller fills it. It never catches the pointer.
   const overlay = s("g", { class: "board-overlay" });
   world.append(overlay);
@@ -72,9 +74,11 @@ export function createBoardView({ board, layout = createLayout(), onSelect = nul
       element.classList.toggle("selected", selected !== null && tileKey === hexKey(selected));
       element.classList.toggle("neighbor", around.has(tileKey));
     }
-    selectedText.textContent = selected
-      ? `Selected (q ${selected.q}, r ${selected.r}) · ${around.size} neighbors on the board`
-      : "No tile selected.";
+    selectedText.textContent = describe
+      ? describe(selected)
+      : selected
+        ? `Selected (q ${selected.q}, r ${selected.r}) · ${around.size} neighbors on the board`
+        : "No tile selected.";
     centerSelected.disabled = !selected;
     onSelect?.(selected);
   }
@@ -189,7 +193,7 @@ export function createBoardView({ board, layout = createLayout(), onSelect = nul
     if (width === 0 || height === 0) {
       return;
     }
-    if (!framed) {
+    if (!framed && board.tiles.length) {
       framed = true;
       fitBoard();
     } else {
@@ -199,10 +203,34 @@ export function createBoardView({ board, layout = createLayout(), onSelect = nul
   observer.observe(viewport);
   select(null);
 
+  /** Change which positions are drawn. The camera stays, except for the first framing. */
+  function setPositions(positions) {
+    board = createBoard(positions);
+    for (const [key, element] of tiles) {
+      if (!board.get(key)) {
+        element.remove();
+        tiles.delete(key);
+      }
+    }
+    for (const tile of board.tiles) {
+      if (!tiles.has(hexKey(tile))) {
+        addTile(tile);
+      }
+    }
+    world.append(overlay); // stays above tiles added later
+    const { width, height } = size();
+    if (!framed && board.tiles.length && width && height) {
+      framed = true;
+      fitBoard();
+    }
+  }
+
   return {
     element: h("section", { class: "board-area", onkeydown: onKey }, viewport, controls, selectedText),
     focus: () => viewport.focus({ preventScroll: true }),
     tileElement: (key) => tiles.get(key) || null,
+    setPositions,
+    refreshSelection: () => select(selected && board.get(hexKey(selected)) ? hexKey(selected) : null),
     overlay,
     destroy: () => observer.disconnect(),
   };

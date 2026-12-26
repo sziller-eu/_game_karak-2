@@ -80,7 +80,9 @@ def test_engines_depend_on_the_contract_only_never_on_the_runtime(path):
 def test_the_placeholder_engine_imports_only_the_contract():
     names = imports_of(PACKAGE / "engines" / "placeholder.py")
 
-    assert {n for n in names if n.startswith("karak2")} == {"karak2.engine"}
+    assert {n for n in names if n.startswith("karak2")} == {"karak2.engine", "karak2.engines.synthetic_board"}
+    data = imports_of(PACKAGE / "engines" / "synthetic_board.py")
+    assert {n for n in data if n.startswith("karak2")} == {"karak2.engine.board"}
 
 
 INFRASTRUCTURE = [
@@ -153,7 +155,29 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
         r"(?i)\b(dungeon|tile|hero|profession|monster|treasure|dice|fight|combat|inventory|card)\b"
     )
 
-    assert _offenders(mechanics, [*modules("runtime"), *modules("engine"), *modules("engines")]) == []
+    # The board model is the one accepted place for tiles. Nothing else is exempt.
+    board_model = {PACKAGE / "engine" / "board.py", PACKAGE / "engines" / "synthetic_board.py"}
+    neutral = [p for p in [*modules("runtime"), *modules("engine"), *modules("engines")] if p not in board_model]
+    assert _offenders(mechanics, neutral) == []
+    without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))
+    assert _offenders(without_tiles, sorted(board_model)) == []
+
+
+@pytest.mark.parametrize("path", modules("runtime"), ids=lambda p: p.name)
+def test_the_runtime_passes_a_board_through_without_knowing_its_contents(path):
+    """It may name the published snapshot, never the board model behind it."""
+
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    imported = {
+        alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("karak2.engine")
+        for alias in node.names
+    }
+
+    assert not imported & {"board", "Board", "BoardError", "TileDefinition", "TileInstance"}
+    assert "karak2.engine.board" not in imports_of(path)
+    assert not re.search(r"(?i)\b(tiles?|exits?|rotation|connections?)\b", path.read_text(encoding="utf-8"))
 
 
 def test_runtime_and_contract_do_not_even_name_the_game():

@@ -83,6 +83,9 @@ class CounterEngine:
     def commands(self) -> Mapping[str, CommandSpec]:
         return self._commands
 
+    def board(self):
+        return None
+
     def interaction(self) -> Interaction | None:
         if not self.player_ids or self.is_finished():
             return None

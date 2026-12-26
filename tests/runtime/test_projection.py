@@ -12,7 +12,7 @@ from karak2.runtime import InvalidCredential, ValidationFailed
 
 ENVELOPE_KEYS = {
     "game_id", "revision", "lifecycle", "participation_mode", "engine_id", "room", "self", "participants",
-    "seats", "seat_limits", "permissions", "available_commands", "interaction", "start_readiness", "fault", "game", "results",
+    "seats", "seat_limits", "permissions", "available_commands", "interaction", "board", "start_readiness", "fault", "game", "results",
 }
 PERMISSION_KEYS = {
     "can_add_seat", "can_remove_seat", "can_assign_seat", "can_unassign_seat", "can_start",

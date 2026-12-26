@@ -70,7 +70,7 @@ body.wide #app { max-width: 90rem; }
 .board-viewport:focus-visible { outline: 3px solid var(--accent); }
 .board-svg { display: block; width: 100%; height: 100%; }
 .tile polygon { fill: #c9c2ae; stroke: #7d7665; stroke-width: 1.5; }
-.tile.origin polygon { fill: #b3ab93; }
+.tile.origin > polygon { fill: #b3ab93; }
 .tile.neighbor polygon { fill: #9fc3e0; stroke: #2f5d8a; }
 .tile.selected polygon { fill: #f2b84b; stroke: #7a4b00; stroke-width: 3; }
 .coord { display: none; font: 13px ui-monospace, Menlo, Consolas, monospace; fill: #1d2330; pointer-events: none; }

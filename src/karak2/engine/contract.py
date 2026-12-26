@@ -26,6 +26,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
+from karak2.engine.board import BoardSnapshot
+
 
 class CommandRejected(Exception):
     """The command is well-formed but not allowed by the game rules.
@@ -147,6 +149,9 @@ class GameEngine(Protocol):
 
         Must not be ``None`` while a game is set up and not finished.
         """
+
+    def board(self) -> BoardSnapshot | None:
+        """The current board, the same for every participant, or ``None``. Read-only."""
 
     def apply(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         """Execute a validated, authorised command and return a result payload.

@@ -81,6 +81,19 @@ close) and `available_commands` (the commands this viewer may issue right now) a
 owner's participant and is empty for everyone else; it is a hint, and every command is re-checked when issued. `permissions.can_issue_commands` is true
 only for that participant.
 
+While a game runs the state also carries `board`, identical for every participant, and `null` otherwise:
+
+[source,json]
+----
+{"display_positions": [[0, 0], [1, 0]],
+ "tiles": [{"instance_id": "t1", "q": 0, "r": 0, "tile_id": "HEX_4A", "rotation": 0, "board_exits": [0, 1, 2, 3]}],
+ "connections": [["t1", "t2"]]}
+----
+
+`board_exits` are in board directions, and `connections` lists pairs of instance ids; both are derived by the
+server. `display_positions` says what to draw and limits nothing. See
+link:20-architecture/board-and-tiles.adoc#server-board[the server board].
+
 While a game runs the state also carries `interaction`, identical for every participant, and `null` otherwise:
 
 [source,json]

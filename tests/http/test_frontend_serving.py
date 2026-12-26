@@ -173,7 +173,9 @@ def test_the_tile_demonstrator_is_reachable_from_the_preview_only():
         return {path.name for path in loaded}
 
     assert {"tiles.js", "tile-editor.js"} <= loaded_by("preview.js")
+    # The game draws the server's board and loads none of the demonstrator's own rules.
     assert not loaded_by("main.js") & {"tiles.js", "tile-editor.js"}
+    assert {"server-board.js", "server-model.js", "tile-drawing.js"} <= loaded_by("main.js")
 
 
 def test_the_preview_does_not_open_the_game_api():
