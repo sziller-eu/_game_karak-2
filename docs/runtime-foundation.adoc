@@ -124,3 +124,9 @@ or authentication):
   code is `null` once the runtime has left `LOBBY`).
 * `CREATION_REVISION` (0), the revision reported by a create response.
 * A room-code directory in `RuntimeRegistry` (`runtime/rooms.py`, `runtime/registry.py`).
+
+== Related architecture
+
+link:20-architecture/game-flow.adoc[Gameplay control, information disclosure and interaction flow] is the
+reference for how a game behaves once it is `IN_GAME`. It builds on the lifecycle, mutation boundary and engine
+contract described here.
