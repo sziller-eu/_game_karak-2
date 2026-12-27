@@ -13,7 +13,7 @@
 |===
 |Stage |Content |State
 
-|1 |Definitions, character templates, the registry, validation and this document. |Built, under architectural review.
+|1 |Definitions, character templates, the registry, validation and this document. |Accepted by the Project Owner on 2026-12-27.
 |2 |Ownership per player, computed availability, a read-only skill panel. |Not authorized.
 |3 |Activation, targeting, freeze and reset through commands, with browser controls. |Not authorized.
 |===

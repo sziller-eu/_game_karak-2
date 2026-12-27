@@ -25,7 +25,7 @@
 |Player positions |Every player stands on a server-recorded tile, shown as a numbered token (link:../20-architecture/board-and-tiles.adoc#player-positions[record]). Everyone starts on the tile at `(0,0)`; accepted by the Project Owner.
 |Elementary movement |A server-checked step to a connected neighbouring tile (link:../20-architecture/board-and-tiles.adoc#elementary-movement[record]). No reach, cost or phase rules. Accepted by the Project Owner.
 |Turn phases |Synthetic movement-action combinations with manual turn ending (link:../20-architecture/game-flow.adoc#turn-prototype[record]). No combat, inventory or skills. Accepted by the Project Owner.
-|Skills |Definitions, character templates, a validating registry, a synthetic catalogue and a roster without skills (link:../20-architecture/skills.adoc[skills]). No skill is implemented, and nothing in a running game uses them.
+|Skills |Definitions, character templates, a validating registry, a synthetic catalogue and a roster without skills (link:../20-architecture/skills.adoc[skills]). No skill is implemented, and nothing in a running game uses them. Accepted by the Project Owner.
 |Authentication |Participant tokens enforced. Application authentication is `disabled` or `required`; no provider ships.
 |Persistence |None; a restart loses all games.
 |===

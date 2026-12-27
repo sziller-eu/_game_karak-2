@@ -27,8 +27,7 @@ been started, and open turn questions are deferred
 (link:../20-architecture/game-flow.adoc#turn-structure-questions[game flow]).
 . Next by owner direction of 2026-12-27: the foundational skill architecture, ahead of tile discovery
 (link:../10-product/goals.adoc[goals]). The design is accepted (link:../20-architecture/skills.adoc[skills],
-https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); stage 1 is under architectural review, and stages 2 and 3
-are not authorized. Mount skill identifiers, mount acquisition and skill evaluation are
+https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); stage 1 is accepted, and the issue stays open for stages 2 and 3. Mount skill identifiers, mount acquisition and skill evaluation are
 link:../20-architecture/skills.adoc#skills-deferred[deferred].
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of
 01C-2 Lobby (including leave and close controls), 01C-3 Game, 01C-4 Results.
