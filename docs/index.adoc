@@ -25,6 +25,7 @@ One topic has one authoritative document. The rows are distinct kinds of informa
 |link:10-product/goals.adoc[Goals] |Normative direction |Product direction, not task status.
 |link:20-architecture/game-flow.adoc[Gameplay control and interaction flow] |Normative |Authoritative architectural reference for gameplay control, information disclosure and interaction flow. The Project Owner accepted decisions GF-01 to GF-03, the clarifications and the operational contracts on 2026-12-26, and decided the player turn structure the same day; its open decisions remain deferred. Intended behavior, not an implementation claim.
 |link:20-architecture/board-and-tiles.adoc[Board, tile orientation and travel] |Normative / proposal |Coordinate geometry of the board prototype and the accepted board decisions B-01 to B-08. The accepted demonstrator runs on `/preview`; the accepted data models and server board decisions apply to the running game.
+|link:20-architecture/skills.adoc[Skills] |Normative / implementation |Accepted skill architecture and naming; only the definitions and the registry are built.
 |link:70-state/as-built.adoc[As built] |Implementation |Observed baseline and limits of verification.
 |link:70-state/continuation.adoc[Continuation] |Outstanding |Entry point for next work and open decisions.
 |https://github.com/sziller-eu/_game_karak-2/issues[GitHub Issues] |Task / decision |Scope, acceptance, dependencies and owner decisions.
