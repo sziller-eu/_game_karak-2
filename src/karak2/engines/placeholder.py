@@ -19,10 +19,24 @@ become part of a production ruleset:
 A running game also has the fixed synthetic board of ``synthetic_board``, with every
 player standing on it. Only positions change.
 
+A turn is made of movement-action combinations (default two): a movement phase,
+then an action phase. The controlling player's ordinary commands depend on the phase:
+
 ``move``
-    Prototype elementary step: the controlling player, during their ordinary turn,
-    steps to a place connected to their own. No reach, cost, budget or phase rule
-    applies, and arriving where others stand causes nothing.
+    One step to a place connected to their own; the action phase follows. From an
+    optional action phase it first skips that action, if another combination remains.
+``skip_movement``
+    Goes to the action phase without moving.
+``test_action`` / ``skip_action``
+    Perform or skip the synthetic optional action; the combination is complete.
+``test_resolve``
+    The only command while the synthetic mandatory interaction is pending, which
+    arriving at one marked place raises. Resolving it completes the combination.
+``test_extra``
+    Synthetic modifier: one more combination, for this turn only.
+
+A combination left unfinished is discarded when the turn ends. An exhausted
+allowance ends nothing: only ``pass_turn`` ends a turn.
 
 While a response is pending nothing else is legal. Requests do not nest.
 
@@ -49,12 +63,34 @@ from karak2.engine import (
     SeatSpec,
     ViewerContext,
 )
-from karak2.engines.synthetic_board import starting_board
+from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
 
-SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response", "test_mark", "move"})
+SCAFFOLD_COMMANDS: frozenset[str] = frozenset(
+    {"pass_turn", "test_request", "test_response", "test_mark", "move", "skip_movement"}
+    | {"test_action", "skip_action", "test_resolve", "test_extra"}
+)
 
 MIN_SEATS = 2
 MAX_SEATS = 8
+DEFAULT_ALLOWANCE = 2
+
+_PROMPTS = {
+    "movement": "Move or skip movement, or end your turn.",
+    "action": "Take or skip the action, or end your turn.",
+    "spent": "No combination is left. End your turn when ready.",
+}
+_PHASE_COMMANDS = {
+    "movement": ("move", "skip_movement"),
+    "action": ("test_action", "skip_action"),
+    "spent": (),
+}
+_LABELS = {
+    "skip_movement": "Skip movement",
+    "test_action": "Test: perform action",
+    "skip_action": "Skip action",
+    "test_resolve": "Test: resolve interaction",
+    "test_extra": "Test: +1 combination",
+}
 
 
 def _no_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -88,6 +124,7 @@ class PlaceholderEngine:
         self._board: BoardSnapshot | None = None
         self._active_index = 0
         self._turns_passed = 0
+        self._new_turn()
         self._started = False
         self._finished = False
         self._commands: dict[str, CommandSpec] = {
@@ -106,7 +143,24 @@ class PlaceholderEngine:
             "test_response": CommandSpec(
                 "test_response", "Prototype: answer a request.", _no_payload
             ),
+            **{name: CommandSpec(name, f"Prototype: {label}.", _no_payload) for name, label in _LABELS.items()},
         }
+
+    # -- combinations ----------------------------------------------------------
+
+    def _new_turn(self) -> None:
+        self._allowance = DEFAULT_ALLOWANCE
+        self._completed = 0
+        self._phase = "movement"
+
+    @property
+    def _current_phase(self) -> str:
+        # Not stored: a larger allowance reopens movement by itself.
+        return "spent" if self._completed >= self._allowance else self._phase
+
+    def _complete_combination(self) -> None:
+        self._completed += 1
+        self._phase = "movement"
 
     # -- setup -----------------------------------------------------------------
 
@@ -128,6 +182,7 @@ class PlaceholderEngine:
         self._board = starting_board(tuple(self._player_ids))
         self._active_index = 0
         self._turns_passed = 0
+        self._new_turn()
         self._started = True
 
     # -- commands --------------------------------------------------------------
@@ -147,25 +202,7 @@ class PlaceholderEngine:
         active = self._player_ids[self._active_index]
         if self._responder is None:
             control = active
-            decision = PendingDecision(
-                "end_turn",
-                "Move, or end your turn.",
-                frozenset({"pass_turn", "test_request", "test_mark", "move"}),
-                (
-                    Choice("pass_turn", "End Turn"),
-                    *(
-                        Choice("test_request", f"Test: ask {self._names[other]} to respond", {"player_id": other})
-                        for other in self._player_ids
-                        if other != active
-                    ),
-                    *(
-                        Choice("test_mark", f"Test: add marker to {self._names[other]}", {"player_id": other})
-                        for other in self._player_ids
-                        if other != active
-                    ),
-                    *self._move_choices(active),
-                ),
-            )
+            decision = self._ordinary_decision(active)
         else:
             control = self._responder
             decision = PendingDecision(
@@ -181,6 +218,44 @@ class PlaceholderEngine:
             turn_number=self._turns_passed + 1,
             round_number=self._turns_passed // len(self._player_ids) + 1,
             decision=decision,
+        )
+
+    def _ordinary_decision(self, active: str) -> PendingDecision:
+        phase = self._current_phase
+        if phase == "mandatory":
+            # Nothing else is offered, so nothing can bypass it.
+            return PendingDecision(
+                "test_mandatory",
+                "Resolve the test interaction first.",
+                frozenset({"test_resolve"}),
+                (Choice("test_resolve", _LABELS["test_resolve"]),),
+                context="Synthetic mandatory interaction; not a game rule.",
+            )
+        steps = [name for name in _PHASE_COMMANDS[phase] if name != "move"]
+        # From an action phase a move starts the next combination, so one must remain.
+        may_move = phase == "movement" or (phase == "action" and self._completed + 1 < self._allowance)
+        others = [other for other in self._player_ids if other != active]
+        commands = {"pass_turn", "test_request", "test_mark", "test_extra", *steps}
+        if may_move:
+            commands.add("move")
+        return PendingDecision(
+            "end_turn",
+            _PROMPTS[phase],
+            frozenset(commands),
+            (
+                Choice("pass_turn", "End Turn"),
+                *(Choice(name, _LABELS[name]) for name in steps),
+                Choice("test_extra", _LABELS["test_extra"]),
+                *(
+                    Choice("test_request", f"Test: ask {self._names[other]} to respond", {"player_id": other})
+                    for other in others
+                ),
+                *(
+                    Choice("test_mark", f"Test: add marker to {self._names[other]}", {"player_id": other})
+                    for other in others
+                ),
+                *(self._move_choices(active) if may_move else ()),
+            ),
         )
 
     def _other_player(self, player_id: str) -> str:
@@ -201,6 +276,17 @@ class PlaceholderEngine:
             return {"responded_by": responder}
         if self._responder is not None:
             raise CommandRejected("A response is pending.", code="response_pending")
+        if command not in self._ordinary_decision(self._player_ids[self._active_index]).commands:
+            raise CommandRejected("That is not possible now.", code="not_in_this_phase")
+        if command == "skip_movement":
+            self._phase = "action"
+            return {"phase": self._current_phase}
+        if command in ("test_action", "skip_action", "test_resolve"):
+            self._complete_combination()
+            return {"completed": self._completed}
+        if command == "test_extra":
+            self._allowance += 1
+            return {"allowance": self._allowance}
         if command == "move":
             # The mover is whoever holds control, never a player named by the client.
             mover = self.interaction().control_owner
@@ -208,6 +294,9 @@ class PlaceholderEngine:
             if target not in self._board.destinations(mover):
                 raise CommandRejected("That place cannot be reached from here.", code="invalid_destination")
             self._board = self._board.moved(mover, target).require_players(self._player_ids)
+            if self._phase == "action":
+                self._complete_combination()  # the optional action is skipped
+            self._phase = "mandatory" if target == TEST_INTERACTION_AT else "action"
             return {"moved": mover, "instance_id": target}
         if command == "test_mark":
             target = self._other_player(payload["player_id"])
@@ -221,6 +310,7 @@ class PlaceholderEngine:
             previous = self._player_ids[self._active_index]
             self._active_index = (self._active_index + 1) % len(self._player_ids)
             self._turns_passed += 1
+            self._new_turn()
             return {"passed_by": previous, "active_player_id": self._player_ids[self._active_index]}
         raise CommandRejected("Unknown command.", code="unknown_command")
 
@@ -236,6 +326,11 @@ class PlaceholderEngine:
             "active_player_id": self._player_ids[self._active_index] if self._started else None,
             "turns_passed": self._turns_passed,
             "test_markers": dict(self._markers),
+            "turn_progress": {
+                "phase": self._current_phase,
+                "completed": self._completed,
+                "allowance": self._allowance,
+            },
             "finished": self._finished,
             "commands": sorted(self._commands),
         }

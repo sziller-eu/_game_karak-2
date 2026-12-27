@@ -23,6 +23,7 @@ export function createGameView({ controller }) {
         canEndTurn: turn.canEndTurn && !held,
         choices: turn.choices.map((c) => ({ ...c, enabled: c.enabled && !held })),
         moves: turn.moves.map((c) => ({ ...c, enabled: c.enabled && !held })),
+        steps: turn.steps.map((c) => ({ ...c, enabled: c.enabled && !held })),
       },
     );
   }

@@ -1,7 +1,7 @@
 """Test data for the placeholder engine: synthetic tiles and a fixed starting board.
 
 None of this is Karak 2 content. The ids are temporary and the layout exists only to
-show connections, blocked seams, openings and two copies of one definition.
+show connections, loops, blocked seams, openings and repeated definitions.
 """
 
 from __future__ import annotations
@@ -30,13 +30,28 @@ CATALOGUE: tuple[TileDefinition, ...] = tuple(
 
 STARTING_TILES: tuple[tuple[Position, str, int], ...] = (
     ((0, 0), "HEX_4A", 0),
-    ((1, 0), "HEX_2C", 0),
-    ((1, -1), "HEX_1A", 4),
-    ((0, -1), "HEX_2B", 0),
-    ((-1, 0), "HEX_2C", 1),
-    ((-1, 1), "HEX_3B", 0),
-    ((2, 0), "HEX_2C", 0),
+    ((1, 0), "HEX_3B", 3),
+    ((1, -1), "HEX_4C", 0),
+    ((0, -1), "HEX_5A", 5),
+    ((-1, 0), "HEX_4C", 2),
+    ((-1, 1), "HEX_5A", 1),
+    ((2, 0), "HEX_4B", 2),
+    ((0, -2), "HEX_2A", 5),
+    ((1, -2), "HEX_3B", 3),
+    ((2, -2), "HEX_3A", 3),
+    ((-1, -1), "HEX_3A", 4),
+    ((2, -1), "HEX_3B", 2),
+    ((-2, 0), "HEX_4B", 5),
+    ((-2, 1), "HEX_3B", 5),
+    ((0, 1), "HEX_3A", 5),
+    ((1, 1), "HEX_3C", 3),
+    ((-2, 2), "HEX_3A", 0),
+    ((-1, 2), "HEX_3C", 2),
+    ((0, 2), "HEX_4B", 1),
 )
+
+TEST_INTERACTION_AT = "t2"
+"""Arriving here raises the synthetic mandatory interaction: test setup, not a game rule."""
 
 DISPLAY_RADIUS = 4
 """How far around the origin the prototype draws empty positions. Not a board limit."""

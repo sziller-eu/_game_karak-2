@@ -402,8 +402,9 @@ board changes nothing.
 * The model lives in `karak2.engine.board`; the runtime stays free of board rules.
 * `tests/fixtures/board-conventions.json` states the shared conventions and is checked by Python and JavaScript.
 
-The starting board is fixed test data: `HEX_4A` at `(0,0)`, `HEX_2C` at `(1,0)`, `HEX_1A` turned 4 at `(1,−1)`,
-`HEX_2B` at `(0,−1)`, `HEX_2C` turned 1 at `(−1,0)` and `HEX_3B` at `(−1,1)`. No command changes it.
+The starting board is fixed test data: 19 tiles filling radius 2 around `(0,0)`, with 31 connections, loops,
+several walls, one seam open on one side only and three openings to empty positions. The layout is listed in
+`karak2.engines.synthetic_board`. No command changes the tiles.
 
 [[player-positions]]
 == Player positions
@@ -435,9 +436,8 @@ non-neighbours and the current tile are refused.
 * A move changes one position. Turn and control ownership and both counters stay. Arriving where others stand causes
 nothing.
 * Everyone sees the offered destinations, outlined on the board. Selecting never moves; the *Move* button does.
-* Repeated steps in one turn are prototype behavior. Reach, costs, action budgets and movement-phase completion are
-undecided.
-* The synthetic test board has a seventh tile, `HEX_2C` at `(2,0)`, so that a two-step path exists.
+* A step ends the movement phase; see the link:game-flow.adoc#turn-prototype[phase progression prototype] (https://github.com/sziller-eu/_game_karak-2/issues/33[issue 33]). Extended reach and its traversal are undecided.
+* The synthetic test board was enlarged on 27 December 2026, at the Owner's request, to give more movement choices.
 
 [[assets]]
 == Preparing physical tiles for the screen
