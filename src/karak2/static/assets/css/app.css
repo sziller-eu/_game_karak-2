@@ -153,3 +153,11 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .token .ring.turn { stroke: #1d2330; stroke-width: 1.3; stroke-dasharray: 2.5 2; }
 .tile.has-tokens .coord { transform: translateY(29px); font-size: 9px; paint-order: stroke; stroke: #f6f1e0; stroke-width: 3px; }
 .token-chip { display: inline-block; min-width: 1.35rem; margin-right: 0.4rem; border-radius: 1rem; color: #fff; font-size: 0.75rem; line-height: 1.35rem; text-align: center; }
+
+/* -- Elementary movement: where the server offers a step, and the button that takes it. --- */
+.board-overlay .eligible { fill: none; stroke: #12813f; stroke-width: 3; stroke-dasharray: 7 3; }
+.move-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.move-bar[hidden] { display: none; }
+.move-bar .hint { margin: 0; flex: 1 1 14rem; }
+/* The Move row takes its place from the board, so that it stays in the window. */
+@media (min-width: 52.01rem) { .game-main:has(.move-bar:not([hidden])) .board-viewport { height: max(22rem, calc(100vh - 21rem)); } }

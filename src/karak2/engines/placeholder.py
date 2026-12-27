@@ -17,7 +17,12 @@ become part of a production ruleset:
     Nothing is asked of that player: control, turn and counters stay as they were.
 
 A running game also has the fixed synthetic board of ``synthetic_board``, with every
-player on one of its tiles. No command changes either.
+player standing on it. Only positions change.
+
+``move``
+    Prototype elementary step: the controlling player, during their ordinary turn,
+    steps to a place connected to their own. No reach, cost, budget or phase rule
+    applies, and arriving where others stand causes nothing.
 
 While a response is pending nothing else is legal. Requests do not nest.
 
@@ -46,7 +51,7 @@ from karak2.engine import (
 )
 from karak2.engines.synthetic_board import starting_board
 
-SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response", "test_mark"})
+SCAFFOLD_COMMANDS: frozenset[str] = frozenset({"pass_turn", "test_request", "test_response", "test_mark", "move"})
 
 MIN_SEATS = 2
 MAX_SEATS = 8
@@ -56,6 +61,13 @@ def _no_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     if payload:
         raise ValueError("this command takes no payload.")
     return {}
+
+
+def _destination(payload: Mapping[str, Any]) -> dict[str, Any]:
+    instance_id = payload.get("instance_id")
+    if set(payload) != {"instance_id"} or not isinstance(instance_id, str):
+        raise ValueError("this command takes exactly one instance_id.")
+    return {"instance_id": instance_id}
 
 
 def _target_player(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -84,6 +96,9 @@ class PlaceholderEngine:
             ),
             "test_request": CommandSpec(
                 "test_request", "Prototype: ask another player to respond.", _target_player
+            ),
+            "move": CommandSpec(
+                "move", "Prototype: step to a connected neighbour.", _destination
             ),
             "test_mark": CommandSpec(
                 "test_mark", "Prototype: add a test marker to another player.", _target_player
@@ -120,6 +135,12 @@ class PlaceholderEngine:
     def commands(self) -> Mapping[str, CommandSpec]:
         return self._commands
 
+    def _move_choices(self, player_id: str) -> tuple[Choice, ...]:
+        return tuple(
+            Choice("move", f"Move to ({q},{r})", {"instance_id": instance_id})
+            for instance_id, (q, r) in self._board.destinations(player_id).items()
+        )
+
     def interaction(self) -> Interaction | None:
         if not self._started or self._finished:
             return None
@@ -128,8 +149,8 @@ class PlaceholderEngine:
             control = active
             decision = PendingDecision(
                 "end_turn",
-                "End your turn.",
-                frozenset({"pass_turn", "test_request", "test_mark"}),
+                "Move, or end your turn.",
+                frozenset({"pass_turn", "test_request", "test_mark", "move"}),
                 (
                     Choice("pass_turn", "End Turn"),
                     *(
@@ -142,6 +163,7 @@ class PlaceholderEngine:
                         for other in self._player_ids
                         if other != active
                     ),
+                    *self._move_choices(active),
                 ),
             )
         else:
@@ -179,6 +201,14 @@ class PlaceholderEngine:
             return {"responded_by": responder}
         if self._responder is not None:
             raise CommandRejected("A response is pending.", code="response_pending")
+        if command == "move":
+            # The mover is whoever holds control, never a player named by the client.
+            mover = self.interaction().control_owner
+            target = payload["instance_id"]
+            if target not in self._board.destinations(mover):
+                raise CommandRejected("That place cannot be reached from here.", code="invalid_destination")
+            self._board = self._board.moved(mover, target).require_players(self._player_ids)
+            return {"moved": mover, "instance_id": target}
         if command == "test_mark":
             target = self._other_player(payload["player_id"])
             self._markers[target] += 1

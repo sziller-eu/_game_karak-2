@@ -40,7 +40,7 @@ class BoardEditingEngine(PlaceholderEngine):
         if payload["what"] == "turn":
             board = board.turned((1, 0), 1)
         elif payload["what"] == "swap":
-            board = board.removed((1, 0)).placed((1, 0), TileInstance("t7", "HEX_2C"))
+            board = board.removed((1, 0)).placed((1, 0), TileInstance("t8", "HEX_2C"))
         else:  # an illegal transition: a second tile with the same identity
             board = board.placed((3, 0), TileInstance("t1", "HEX_2C"))
         moved = self._board.player_tiles
@@ -112,8 +112,8 @@ def test_every_participant_receives_the_same_board_and_the_lobby_has_none():
     game = started_game(MULTI, guests=("Ben", "Cleo"), engine=PlaceholderEngine())
     views = [view(game, a) for a in (game.ha, game.guests[0].access, game.guests[1].access)]
     assert views[0] == views[1] == views[2]
-    assert [t["instance_id"] for t in sorted(views[0]["tiles"], key=lambda t: t["instance_id"])] == ["t1", "t2", "t3", "t4", "t5", "t6"]
-    assert len(views[0]["display_positions"]) == 61 and len(views[0]["connections"]) == 2
+    assert [t["instance_id"] for t in sorted(views[0]["tiles"], key=lambda t: t["instance_id"])] == ["t1", "t2", "t3", "t4", "t5", "t6", "t7"]
+    assert len(views[0]["display_positions"]) == 61 and len(views[0]["connections"]) == 3
     hotseat = view(started_game(HOT, engine=PlaceholderEngine()))
     assert {**hotseat, "player_tiles": None} == {**views[0], "player_tiles": None}  # two seats there, three here
 
@@ -145,7 +145,7 @@ def test_a_change_stays_in_its_own_game_and_its_own_tile():
     assert view(two) == before
 
     one.rt.execute_command(one.ha, one.rev, "edit", {"what": "swap"})
-    assert "t7" in {t["instance_id"] for t in view(one)["tiles"]}
+    assert "t8" in {t["instance_id"] for t in view(one)["tiles"]}
 
 
 def test_an_illegal_transition_faults_only_its_own_game():

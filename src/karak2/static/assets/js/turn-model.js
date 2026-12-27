@@ -2,6 +2,7 @@
 // projection. Pure; no DOM. The browser never decides whose turn it is.
 
 export const END_TURN = "pass_turn";
+export const MOVE = "move";
 
 export function turnModel(snapshot) {
   const { game, pending } = snapshot;
@@ -36,6 +37,8 @@ export function turnModel(snapshot) {
     context: decision.context,
     prompt: decision.prompt,
     canEndTurn: choices.some((c) => c.command === END_TURN && c.enabled),
-    choices: choices.filter((c) => c.command !== END_TURN),
+    actor,
+    moves: choices.filter((c) => c.command === MOVE), // offered through the board, not as buttons
+    choices: choices.filter((c) => c.command !== END_TURN && c.command !== MOVE),
   };
 }

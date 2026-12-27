@@ -22,6 +22,7 @@ export function createGameView({ controller }) {
         ...turn,
         canEndTurn: turn.canEndTurn && !held,
         choices: turn.choices.map((c) => ({ ...c, enabled: c.enabled && !held })),
+        moves: turn.moves.map((c) => ({ ...c, enabled: c.enabled && !held })),
       },
     );
   }
@@ -32,6 +33,8 @@ export function createGameView({ controller }) {
       room = createGameRoom({
         onEndTurn: () => controller.endTurn(),
         onChoose: (choice) => controller.choose(choice),
+        onMove: (choice) => controller.choose(choice),
+        destinationOf: (selected) => serverBoard.instanceAt(selected),
         positions: [],
         describeSelection: (selected) => serverBoard.describe(selected),
         boardNote: "Synthetic test board from the server. It is not game content.",

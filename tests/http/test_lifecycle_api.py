@@ -405,11 +405,11 @@ def test_the_state_tells_each_viewer_which_commands_they_may_issue(lobby):
     client, host, guest = lobby
     mine, theirs = running(client, host, guest)
 
-    assert state(client, host).json()["available_commands"] == ["finish_game", "pass_turn", "test_mark", "test_request"]
+    assert state(client, host).json()["available_commands"] == ["finish_game", "move", "pass_turn", "test_mark", "test_request"]
     assert state(client, guest).json()["available_commands"] == []  # not the active seat, not the host
     ok(call(client, "POST", host, "/commands", json={"command": "pass_turn"}))
     assert state(client, host).json()["available_commands"] == []
-    assert state(client, guest).json()["available_commands"] == ["finish_game", "pass_turn", "test_mark", "test_request"]
+    assert state(client, guest).json()["available_commands"] == ["finish_game", "move", "pass_turn", "test_mark", "test_request"]
 
 
 @pytest.mark.usefixtures("finishable_engine")

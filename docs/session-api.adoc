@@ -11,6 +11,9 @@ seat management, readiness, start, abort, generic gameplay commands, and server-
 No Karak 2 gameplay exists; the placeholder engine offers only scaffold commands: `pass_turn` ends the current turn; `test_request`
 (`{"player_id": ...}`) and `test_response` are a prototype control transfer; `test_mark`
 (`{"player_id": ...}`) is a prototype automatic effect that adds to `game.test_markers` without moving control.
+`move` (`{"instance_id": ...}`) is a prototype step to a connected neighbouring tile; the interaction offers one
+choice per destination, and an unreachable one is refused as `invalid_destination`. See
+link:20-architecture/board-and-tiles.adoc#elementary-movement[elementary movement].
 None are game rules.
 (`finish_game` was withdrawn on 2026-12-26; see link:runtime-foundation.adoc#gameplay-authority[gameplay authority].)
 

@@ -139,6 +139,11 @@ class Board:
                     found.append(tuple(sorted((self.tiles[position].instance_id, self.tiles[other].instance_id))))
         return tuple(sorted(found))
 
+    def connected_to(self, instance_id: str) -> tuple[str, ...]:
+        """The tiles with an ordinary connection to this one."""
+
+        return tuple(b if a == instance_id else a for a, b in self.connections() if instance_id in (a, b))
+
     # -- transitions -------------------------------------------------------------
 
     def placed(self, position: Position, tile: TileInstance) -> Board:
@@ -202,6 +207,19 @@ class BoardSnapshot:
     def position_of(self, player_id: str) -> Position:
         instance_id = self.player_tiles[player_id]
         return next(position for position, tile in self.board.tiles.items() if tile.instance_id == instance_id)
+
+    def destinations(self, player_id: str) -> Mapping[str, Position]:
+        """Where this player could step: the connected tiles, by instance id, with their positions."""
+
+        near = set(self.board.connected_to(self.player_tiles[player_id]))
+        found = sorted((t.instance_id, at) for at, t in self.board.tiles.items() if t.instance_id in near)
+        return MappingProxyType(dict(found))
+
+    def moved(self, player_id: str, instance_id: str) -> BoardSnapshot:
+        """The same board with this player standing elsewhere."""
+
+        standing = {**self.player_tiles, player_id: instance_id}
+        return BoardSnapshot(self.board, self.display_positions, standing)
 
     def occupants(self, instance_id: str) -> tuple[str, ...]:
         return tuple(sorted(p for p, on in self.player_tiles.items() if on == instance_id))

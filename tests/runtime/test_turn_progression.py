@@ -47,7 +47,7 @@ def test_every_participant_sees_the_same_state_and_only_the_controller_may_act()
     assert [v["interaction"] for v in views] == [views[0]["interaction"]] * 3
     assert [v["game"] for v in views] == [views[0]["game"]] * 3
     assert [v["permissions"]["can_issue_commands"] for v in views] == [True, False, False]
-    assert [v["available_commands"] for v in views] == [["pass_turn", "test_mark", "test_request"], [], []]
+    assert [v["available_commands"] for v in views] == [["move", "pass_turn", "test_mark", "test_request"], [], []]
     before = views[0]
     for other in everyone[1:]:
         with pytest.raises(AuthorizationDenied):
