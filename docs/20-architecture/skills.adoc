@@ -1,0 +1,124 @@
+[[skills]]
+= Karak 2 — Skills
+:toc:
+:toclevels: 2
+
+*Document role* — Accepted design of the skill architecture (Project Owner, 2026-12-27) and record of what is built. +
+*Task* — https://github.com/sziller-eu/_game_karak-2/issues/35[Issue 35].
+
+[[skills-status]]
+== Status
+
+[cols="1,4,2",options="header"]
+|===
+|Stage |Content |State
+
+|1 |Definitions, character templates, the registry, validation and this document. |Accepted by the Project Owner on 2026-12-27.
+|2 |Ownership per player, computed availability, a read-only skill panel. |Not authorized.
+|3 |Activation, targeting, freeze and reset through commands, with browser controls. |Not authorized.
+|===
+
+No skill does anything yet: the registry records declarations, and nothing in it runs. No engine or screen uses the registry, and the runtime is unchanged.
+
+[[skills-terms]]
+== Terms
+
+These are separate and must not be merged into one flag. Only the first two have code today.
+
+[cols="1,4",options="header"]
+|===
+|Term |Meaning
+
+|Definition |What a skill is and how it is meant to behave. Fixed; independent of any character.
+|Character template |The skills a character starts with, as references.
+|Ownership |The skills a player has in one game. Copied from a template at setup and independent of it afterwards.
+|Suppression |An owned skill is blocked from outside, such as by a curse. The word is used for nothing else.
+|Rule waiver, override or exception |A skill changes a gameplay rule, such as lifting an obligation. This is the skill working, not being suppressed.
+|Availability |Whether a player can use a skill now: owned, not suppressed, its condition met. Computed with a reason, never stored.
+|Activation |What a player has declared or used. A passive skill needs none.
+|Freezing |A declaration can no longer be changed. It is not suppression.
+|Effective application |Whether the skill changes the outcome of a rule at this moment. A passive skill can apply without activation.
+|===
+
+[[skills-naming]]
+== Naming and categories
+
+A skill id is `skill_<code>_NN`, following Karak 1. It is permanent and never reused for another skill. The code names the character the skill is known by, but *nothing reads meaning from it*: any template may reference any skill, and any player may own it. The code `syn` marks synthetic skills.
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engines/character_roster.py[tags=character_roster]
+----
+
+Identifiers and codes are those of Karak 1; the displayed names are the owner's. Karak 1's battlemage (`bat`) is not yet in Karak 2. The samurai (`sam`) has no skills in Karak 1. The roster holds no skills yet.
+
+Skills are divided by story, not by movement and combat:
+
+* *hero* skills belong to a character;
+* *mount* skills are those a mount usually grants in the story.
+
+The category is descriptive. It does not determine who may own a skill or how it is acquired: a character template may name a mount skill.
+
+[[skills-definitions]]
+== Definitions
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/skills.py[tags=skill_definition]
+----
+
+The values a definition may take are closed sets. A new value is added with the first skill that needs it, together with the code that evaluates it.
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/skills.py[tags=skill_values]
+----
+
+[[skills-consistency]]
+== Validation and consistency
+
+Building a `SkillRegistry` checks the following and reports the problems together:
+
+* ids have their form and are not defined twice;
+* names, descriptions, values and combinations of values are valid (a passive skill has no target, freeze or reset; a declared one has a reset);
+* a description names exactly the skill's parameters, as `{placeholders}`, so its numbers follow the parameters;
+* templates name only registered skills, each once;
+* an implementation declaration has a definition and agrees with it in activation, target, availability, freeze, reset and parameter names.
+
+A definition may exist before its behaviour. Without a matching declaration it is *unimplemented*, and `require_implemented` refuses it.
+
+[[skills-declarations]]
+`SkillImplementation` is a matching declaration, *not proof of executable behaviour*. It holds only metadata, and anyone can construct one. "Implemented" in the registry's methods means "declared". Later stages must therefore ensure that metadata alone cannot enable a skill during play: switching one on requires the code that carries it out to be present, and tests of what that code does. `require_implemented` is necessary for that, not sufficient. No general execution framework is planned here.
+
+The checks cannot tell whether the wording of a description matches what an implementation does. That remains part of review.
+
+[[skills-values]]
+== Effect magnitudes and point values
+
+`parameters` holds effect magnitudes, such as how many extra combinations a skill gives. Designer point values (the evaluation system) are a different thing, to be added after further reconciliation. Neither is assumed fixed: a later ruleset may set both. No override mechanism exists yet.
+
+[[skills-synthetic]]
+== Synthetic catalogue
+
+Invented data that exercises the model. It is not game content, and all of it is unimplemented.
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engines/synthetic_skills.py[tags=synthetic_catalogue]
+----
+
+[[skills-later]]
+== Intended next, not built
+
+* Stage 2 assigns the synthetic templates by seat order, because the Lobby has no character selection.
+* The server alone evaluates skills. Declarations become choices offered to the control owner, within the existing pending decision; reactions outside one's own turn are left possible.
+* Rules gain named questions (such as a player's combination allowance) one at a time, when a skill needs them. There is no general hook framework.
+
+[[skills-deferred]]
+== Deferred decisions
+
+Not decided; nothing may assume an answer.
+
+* *Mount skill identifiers.* `skill_<code>_NN` is built around character codes. Real mount skills need codes of their own or another form. Only the synthetic `skill_syn_04` has the mount category today, and the registry accepts no other id form.
+* *Mount acquisition.* How a player gets a mount, and how a mount grants a skill.
+* *Skill evaluation.* The point-value system is to be added after further reconciliation. Definitions have no field for it.

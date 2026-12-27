@@ -155,12 +155,16 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
         r"(?i)\b(dungeon|tile|hero|profession|monster|treasure|dice|fight|combat|inventory|card)\b"
     )
 
-    # The board model is the one accepted place for tiles. Nothing else is exempt.
+    # The board model is the one accepted place for tiles, and the skill model and its
+    # catalogue the one accepted place for the "hero" skill category. Nothing else is exempt.
     board_model = {PACKAGE / "engine" / "board.py", PACKAGE / "engines" / "synthetic_board.py"}
-    neutral = [p for p in [*modules("runtime"), *modules("engine"), *modules("engines")] if p not in board_model]
-    assert _offenders(mechanics, neutral) == []
+    skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "synthetic_skills.py"}
+    everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
+    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model]) == []
     without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))
     assert _offenders(without_tiles, sorted(board_model)) == []
+    without_heroes = re.compile(mechanics.pattern.replace("hero|", ""))
+    assert _offenders(without_heroes, sorted(skill_model)) == []
 
 
 @pytest.mark.parametrize("path", modules("runtime"), ids=lambda p: p.name)
