@@ -57,7 +57,7 @@ SKILLS: tuple[SkillDefinition, ...] = (
     ),
 )
 
-# The mount skill is in no character template: a mount would grant it.
+# Neither template happens to name the mount skill; a template may.
 TEMPLATES: tuple[CharacterTemplate, ...] = (
     CharacterTemplate("synthetic_first", "Synthetic first", ("skill_syn_01", "skill_syn_02")),
     CharacterTemplate("synthetic_second", "Synthetic second", ("skill_syn_01", "skill_syn_03")),

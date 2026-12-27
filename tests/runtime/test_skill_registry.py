@@ -170,6 +170,26 @@ def test_a_template_keeps_its_own_copy_of_the_skill_list():
     assert registry.templates["a"].skill_ids == ("skill_syn_01",)
 
 
+@pytest.mark.parametrize("attribute", ["skills", "templates", "_implemented", "added"])
+def test_the_registry_collections_cannot_be_reassigned_or_removed(attribute):
+    registry = build_registry()
+
+    with pytest.raises(AttributeError, match="cannot be changed"):
+        setattr(registry, attribute, {})
+    with pytest.raises(AttributeError, match="cannot be changed"):
+        delattr(registry, attribute)
+
+    assert set(registry.skills) == {skill.skill_id for skill in SKILLS}
+    assert not registry.is_implemented("skill_syn_01")
+
+
+def test_a_skill_category_does_not_restrict_which_templates_name_it():
+    mount_skill = replace(PASSIVE, category=Category.MOUNT)
+    registry = SkillRegistry((mount_skill,), (CharacterTemplate("a", "A", (mount_skill.skill_id,)),))
+
+    assert registry.templates["a"].skill_ids == (mount_skill.skill_id,)
+
+
 def test_the_roster_has_the_agreed_codes_and_no_skills_yet():
     registry = SkillRegistry((), CHARACTERS)
 

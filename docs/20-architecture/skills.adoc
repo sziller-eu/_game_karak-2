@@ -18,7 +18,7 @@
 |3 |Activation, targeting, freeze and reset through commands, with browser controls. |Not authorized.
 |===
 
-No skill does anything yet. No engine or screen uses the registry, and the runtime is unchanged.
+No skill does anything yet: the registry records declarations, and nothing in it runs. No engine or screen uses the registry, and the runtime is unchanged.
 
 [[skills-terms]]
 == Terms
@@ -32,7 +32,8 @@ These are separate and must not be merged into one flag. Only the first two have
 |Definition |What a skill is and how it is meant to behave. Fixed; independent of any character.
 |Character template |The skills a character starts with, as references.
 |Ownership |The skills a player has in one game. Copied from a template at setup and independent of it afterwards.
-|Suppression |An owned skill is blocked from outside, such as by a curse.
+|Suppression |An owned skill is blocked from outside, such as by a curse. The word is used for nothing else.
+|Rule waiver, override or exception |A skill changes a gameplay rule, such as lifting an obligation. This is the skill working, not being suppressed.
 |Availability |Whether a player can use a skill now: owned, not suppressed, its condition met. Computed with a reason, never stored.
 |Activation |What a player has declared or used. A passive skill needs none.
 |Freezing |A declaration can no longer be changed. It is not suppression.
@@ -54,7 +55,9 @@ Identifiers and codes are those of Karak 1; the displayed names are the owner's.
 Skills are divided by story, not by movement and combat:
 
 * *hero* skills belong to a character;
-* *mount* skills are usually granted by the mount in use. The rules say "usually", so the registry does not forbid a template to name one.
+* *mount* skills are those a mount usually grants in the story.
+
+The category is descriptive. It does not determine who may own a skill or how it is acquired: a character template may name a mount skill.
 
 [[skills-definitions]]
 == Definitions
@@ -80,9 +83,12 @@ Building a `SkillRegistry` checks the following and reports the problems togethe
 * names, descriptions, values and combinations of values are valid (a passive skill has no target, freeze or reset; a declared one has a reset);
 * a description names exactly the skill's parameters, as `{placeholders}`, so its numbers follow the parameters;
 * templates name only registered skills, each once;
-* an implementation has a definition and agrees with it in activation, target, availability, freeze, reset and parameter names.
+* an implementation declaration has a definition and agrees with it in activation, target, availability, freeze, reset and parameter names.
 
-A definition may exist before its behaviour. It is then *unimplemented*: `require_implemented` refuses it, and every later stage that switches a skill on must go through that check.
+A definition may exist before its behaviour. Without a matching declaration it is *unimplemented*, and `require_implemented` refuses it.
+
+[[skills-declarations]]
+`SkillImplementation` is a matching declaration, *not proof of executable behaviour*. It holds only metadata, and anyone can construct one. "Implemented" in the registry's methods means "declared". Later stages must therefore ensure that metadata alone cannot enable a skill during play: switching one on requires the code that carries it out to be present, and tests of what that code does. `require_implemented` is necessary for that, not sufficient. No general execution framework is planned here.
 
 The checks cannot tell whether the wording of a description matches what an implementation does. That remains part of review.
 
@@ -113,5 +119,6 @@ include::../../src/karak2/engines/synthetic_skills.py[tags=synthetic_catalogue]
 
 Not decided; nothing may assume an answer.
 
-* *Mount skill identifiers.* `skill_<code>_NN` is built around character codes. Real mount skills need codes of their own or another form, and a way for a mount to grant them. Only the synthetic `skill_syn_04` has the mount category today, and the registry accepts no other id form.
+* *Mount skill identifiers.* `skill_<code>_NN` is built around character codes. Real mount skills need codes of their own or another form. Only the synthetic `skill_syn_04` has the mount category today, and the registry accepts no other id form.
+* *Mount acquisition.* How a player gets a mount, and how a mount grants a skill.
 * *Skill evaluation.* The point-value system is to be added after further reconciliation. Definitions have no field for it.

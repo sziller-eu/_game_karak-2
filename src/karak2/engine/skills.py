@@ -2,7 +2,7 @@
 
 Game-neutral and pure: no state of a running game. A definition says what a skill is and
 how it is meant to behave; whether code implements that behaviour is recorded separately,
-so a definition may come first and is never mistaken for a working skill.
+so a definition may come first. A declared implementation is not proof that code runs.
 Documented in docs/20-architecture/skills.adoc.
 """
 
@@ -28,7 +28,7 @@ class Category(str, Enum):
     """Where a skill comes from in the story."""
 
     HERO = "hero"
-    MOUNT = "mount"  # usually granted by the mount in use
+    MOUNT = "mount"  # says nothing about who may own it or how it is acquired
 
 
 class Activation(str, Enum):
@@ -97,9 +97,11 @@ class SkillDefinition:
 
 @dataclass(frozen=True)
 class SkillImplementation:
-    """What the code that carries out one skill says it handles.
+    """A declaration that code handles one skill, matching its definition.
 
-    It must match the definition exactly; a definition without one is unimplemented.
+    It is metadata only: it holds nothing that runs and proves no behaviour. Whatever
+    later switches a skill on during play must have the executable behaviour itself.
+    A definition without a matching declaration is unimplemented.
     """
 
     skill_id: str
@@ -176,6 +178,14 @@ def _definition_problems(skill: SkillDefinition) -> list[str]:
 class SkillRegistry:
     """A validated, unchangeable set of definitions, templates and implementations."""
 
+    __slots__ = ("skills", "templates", "_implemented")
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError("A skill registry cannot be changed.")
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError("A skill registry cannot be changed.")
+
     def __init__(
         self,
         definitions: Iterable[SkillDefinition],
@@ -230,16 +240,22 @@ class SkillRegistry:
 
         if problems:
             raise SkillRegistryError(problems)
-        self.skills: Mapping[str, SkillDefinition] = MappingProxyType(skills)
-        self.templates: Mapping[str, CharacterTemplate] = MappingProxyType(characters)
-        self._implemented = frozenset(implemented)
+        self.skills: Mapping[str, SkillDefinition]
+        self.templates: Mapping[str, CharacterTemplate]
+        self._implemented: frozenset[str]
+        object.__setattr__(self, "skills", MappingProxyType(skills))
+        object.__setattr__(self, "templates", MappingProxyType(characters))
+        object.__setattr__(self, "_implemented", frozenset(implemented))
 
     def is_implemented(self, skill_id: str) -> bool:
         self._known(skill_id)
         return skill_id in self._implemented
 
     def require_implemented(self, skill_id: str) -> SkillDefinition:
-        """The definition of a skill that can be switched on, or an error saying why not."""
+        """The definition of a skill with a matching declaration, or an error saying why not.
+
+        Passing this check is necessary to switch a skill on, not sufficient.
+        """
 
         skill = self._known(skill_id)
         if skill_id not in self._implemented:
