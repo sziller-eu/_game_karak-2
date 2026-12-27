@@ -35,6 +35,7 @@ STARTING_TILES: tuple[tuple[Position, str, int], ...] = (
     ((0, -1), "HEX_2B", 0),
     ((-1, 0), "HEX_2C", 1),
     ((-1, 1), "HEX_3B", 0),
+    ((2, 0), "HEX_2C", 0),
 )
 
 DISPLAY_RADIUS = 4

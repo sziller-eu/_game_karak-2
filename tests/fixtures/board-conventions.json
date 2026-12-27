@@ -182,6 +182,12 @@
     "r": 1,
     "tile_id": "HEX_3B",
     "rotation": 0
+   },
+   {
+    "q": 2,
+    "r": 0,
+    "tile_id": "HEX_2C",
+    "rotation": 0
    }
   ],
   "connected_positions": [
@@ -192,6 +198,10 @@
    [
     "0,0",
     "1,0"
+   ],
+   [
+    "1,0",
+    "2,0"
    ]
   ]
  }

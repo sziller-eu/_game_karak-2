@@ -11,6 +11,7 @@ import { connectionBar, drawTile, n, tileGeometry } from "./tile-drawing.js";
 // The game's tiles keep the middle free for tokens: the dot and the bars sit further out.
 const MARKER = { markerAt: 0.74, markerRadius: 3 };
 const BAR = [0.95, 1.05];
+const OUTLINE_SCALE = 0.93;
 
 export function createServerBoard({ layout = createLayout() } = {}) {
   const shape = tileGeometry(layout);
@@ -31,6 +32,12 @@ export function createServerBoard({ layout = createLayout() } = {}) {
     );
   }
 
+  function drawEligible(at) {
+    const centre = layout.center(at);
+    const points = layout.corners(OUTLINE_SCALE).map((p) => `${n(centre.x + p.x)},${n(centre.y + p.y)}`).join(" ");
+    return s("polygon", { class: "eligible", "data-at": hexKey(at), points });
+  }
+
   function draw() {
     view.setPositions(model.positions);
     for (const position of model.positions) {
@@ -48,6 +55,7 @@ export function createServerBoard({ layout = createLayout() } = {}) {
     }
     replaceChildren(
       view.overlay,
+      model.eligible.map(drawEligible),
       model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge, BAR)),
       // Ringed tokens last, so that a ring is never hidden under a neighbour.
       [...model.tokens].sort((a, b) => a.onTurn + a.deciding - (b.onTurn + b.deciding)).map(drawToken),
@@ -65,13 +73,17 @@ export function createServerBoard({ layout = createLayout() } = {}) {
       const here = (model.occupants.get(hexKey(selected)) || []).map((p) => `${p.name} (${p.number})`).join(", ");
       return `Selected (q ${selected.q}, r ${selected.r}) · ${tile ? tile.tileId : "empty"}${here ? ` · ${here}` : ""}`;
     },
+    instanceAt(selected) {
+      return model.tiles.get(hexKey(selected))?.instanceId ?? null;
+    },
     attach(boardView) {
       view = boardView;
       rendered = null;
     },
     /** Redraws only when what is shown changed; camera and selection belong to the view and stay. */
     update({ board = null, seats = [], interaction = null }) {
-      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner]);
+      const offered = interaction?.decision?.choices.filter((c) => c.command === "move").map((c) => c.payload.instance_id);
+      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner, offered]);
       if (!view || signature === rendered) {
         return;
       }

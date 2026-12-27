@@ -12,12 +12,25 @@ export const TEST_BOARD_RADIUS = 4;
 export function createGameRoom({
   onEndTurn = null,
   onChoose = null,
+  onMove = null,
+  destinationOf = null,
   onSelect = null,
   describeSelection = null,
   positions = disk(TEST_BOARD_RADIUS),
   boardNote = "Test board for geometry and navigation. It is not game content.",
 } = {}) {
-  const boardView = createBoardView({ board: createBoard(positions), onSelect, describe: describeSelection });
+  let moves = [];
+  let target = null; // the offered move matching the selected position, if any
+  let refreshMove = () => {};
+  const boardView = createBoardView({
+    board: createBoard(positions),
+    onSelect: (selected) => {
+      refreshMove(selected);
+      onSelect?.(selected);
+    },
+    describe: describeSelection,
+  });
+  let selection = null;
   const players = h("ul", { class: "players", id: "players" });
   const info = h("dl", { id: "game-info" });
   let rendered = null;
@@ -65,11 +78,25 @@ export function createGameRoom({
     prototype,
   );
 
+  // Selecting a position never moves anyone; only this button does.
+  const moveButton = onMove && decisionButton({ id: "move" }, "Move", () => target && onMove(target));
+  const moveHint = onMove && h("p", { class: "hint", id: "move-hint" });
+  const moveBar = onMove && h("div", { class: "move-bar", hidden: true }, moveButton, moveHint);
+  refreshMove = (selected) => {
+    selection = selected;
+    if (!moveButton) {
+      return;
+    }
+    const id = selected && destinationOf?.(selected);
+    target = (id && moves.find((c) => c.payload.instance_id === id)) || null;
+    moveButton.disabled = !target?.enabled;
+  };
+
   return {
     element: h(
       "div",
       { class: "game-room" },
-      h("div", { class: "game-main" }, message, h("p", { class: "hint" }, boardNote), boardView.element),
+      h("div", { class: "game-main" }, message, h("p", { class: "hint" }, boardNote), boardView.element, moveBar),
       sidebar,
     ),
 
@@ -127,6 +154,17 @@ export function createGameRoom({
         choiceRow.children[index].disabled = !c.enabled;
       });
       prototype.hidden = !choices.length;
+      if (moveBar) {
+        moves = turn?.moves || [];
+        moveBar.hidden = !turn;
+        const hint = moves.length
+          ? `${turn.actor} can move to an outlined position: select it, then Move. Repeated steps are prototype behavior, not a movement rule.`
+          : "No movement during this decision.";
+        if (moveHint.textContent !== hint) {
+          moveHint.textContent = hint;
+        }
+        refreshMove(selection);
+      }
     },
 
     focusBoard: () => boardView.focus(),

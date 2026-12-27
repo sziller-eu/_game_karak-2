@@ -419,7 +419,25 @@ it also says where the occupants go. No gameplay rule for that exists yet, nor f
 * The engine checks that exactly its players have a position. The runtime only passes the snapshot through.
 * A token shows the seat number; its colour only helps. A solid ring marks the control owner and a dashed ring
 the turn owner.
-* Everyone starts on the tile at `(0,0)`. This is test setup, not a game rule, and no command moves a player.
+* Everyone starts on the tile at `(0,0)`. This is test setup, not a game rule.
+
+[[elementary-movement]]
+== Elementary movement
+
+{repo}/issues/31[issue 31] records these decisions.
+
+* The command is `move` with `{"instance_id": ...}`. The mover is the control owner's player; the client names no
+player.
+* The engine offers one `move` choice for each tile connected to that player's tile, only during their ordinary
+turn decision, and checks the destination again when the command arrives. Unknown tiles, blocked seams,
+non-neighbours and the current tile are refused.
+* An empty position is not a movement target. Future discovery gets its own command.
+* A move changes one position. Turn and control ownership and both counters stay. Arriving where others stand causes
+nothing.
+* Everyone sees the offered destinations, outlined on the board. Selecting never moves; the *Move* button does.
+* Repeated steps in one turn are prototype behavior. Reach, costs, action budgets and movement-phase completion are
+undecided.
+* The synthetic test board has a seventh tile, `HEX_2C` at `(2,0)`, so that a two-step path exists.
 
 [[assets]]
 == Preparing physical tiles for the screen
@@ -555,3 +573,4 @@ A future architect should be able to resume from the maintained records without 
 * *26 December 2026 — server board.* The owner accepted the data models and the server board decisions; {repo}/issues/27[issue 27] implements them.
 * *26 December 2026 — player positions.* The owner accepted the design; {repo}/issues/29[issue 29] implements it.
 * *Recommended next action.* None is authorized. Settle the discovery questions above before proposing discovery.
+* *27 December 2026 — elementary movement.* The owner accepted the design; {repo}/issues/31[issue 31] implements it.

@@ -47,5 +47,10 @@ export function boardModel(board, { seats = [], interaction = null } = {}) {
     const spots = tokenSpots(group.length);
     return group.map((player, i) => ({ ...player, at: tiles.get(key).at, offset: spots[i] }));
   });
-  return { positions: [...positions.values()], tiles, connections, occupants, tokens };
+  // Where the server offers a step; shown to everyone.
+  const eligible = (interaction?.decision?.choices || [])
+    .filter((c) => c.command === "move")
+    .map((c) => byInstance.get(c.payload.instance_id)?.at)
+    .filter(Boolean);
+  return { positions: [...positions.values()], tiles, connections, occupants, tokens, eligible };
 }
