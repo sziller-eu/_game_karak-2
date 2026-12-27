@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { boardModel } from "../../src/karak2/static/assets/js/board/server-model.js";
-import { turnModel } from "../../src/karak2/static/assets/js/turn-model.js";
+import { progressText, turnModel } from "../../src/karak2/static/assets/js/turn-model.js";
 
 const move = (id) => ({ command: "move", label: "Move", payload: { instance_id: id } });
 const interaction = (choices) => ({
@@ -35,4 +35,15 @@ test("eligible positions are the ones the server offers", () => {
   const board = { display_positions: [], tiles: [tile("t1", 0), tile("t2", 1), tile("t7", 2)], connections: [], player_tiles: {} };
   assert.deepEqual(boardModel(board, { interaction: interaction([move("t2")]) }).eligible.map((h) => h.q), [1]);
   assert.deepEqual(boardModel(board, { interaction: interaction([]) }).eligible, []);
+});
+
+test("phase steps sit apart from the other choices and progress is put in words", () => {
+  const state = snapshot(true);
+  state.game.state.game = { turn_progress: { phase: "action", completed: 1, allowance: 3 } };
+  state.game.state.interaction.decision.choices.push({ command: "skip_action", label: "Skip action", payload: {} });
+  const model = turnModel(state);
+  assert.deepEqual(model.steps.map((c) => c.command), ["skip_action"]);
+  assert.deepEqual(model.choices.map((c) => c.command), ["test_mark"]);
+  assert.equal(progressText(model.progress), "Phase: Action (optional) · Completed: 1 · Allowance: 3");
+  assert.equal(progressText(null), "");
 });

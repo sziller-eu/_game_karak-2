@@ -159,5 +159,7 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .move-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .move-bar[hidden] { display: none; }
 .move-bar .hint { margin: 0; flex: 1 1 14rem; }
+.move-bar .row { margin: 0; }
+.turn-progress { flex-basis: 100%; margin: 0; font-weight: 600; }
 /* The Move row takes its place from the board, so that it stays in the window. */
-@media (min-width: 52.01rem) { .game-main:has(.move-bar:not([hidden])) .board-viewport { height: max(22rem, calc(100vh - 21rem)); } }
+@media (min-width: 52.01rem) { .game-main:has(.move-bar:not([hidden])) .board-viewport { height: max(22rem, calc(100vh - 23rem)); } }

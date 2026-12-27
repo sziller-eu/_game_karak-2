@@ -8,7 +8,8 @@ from runtime_helpers import HOT, MULTI, ready_game
 from karak2.engines.placeholder import PlaceholderEngine
 from karak2.runtime import AuthorizationDenied, Conflict, RevisionConflict, ValidationFailed
 
-# Synthetic board: t1 (0,0) joins t2 (1,0) and t3 (1,-1); t2 also joins t7 (2,0).
+# Synthetic board: t1 (0,0) joins t2, t3, t4, t5; a wall separates it from t15 (0,1),
+# and t6 (-1,1) is open only on its own side.
 
 
 def game_of_three(mode=MULTI):
@@ -36,23 +37,21 @@ def move(game, access, target):
 def test_steps_follow_connections_and_change_only_the_movers_position(mode):
     game, players = game_of_three(mode)
     before = view(game)
-    assert offered(game) == ["t2", "t3"]
+    assert offered(game) == ["t2", "t3", "t4", "t5"]
 
-    assert move(game, players["p1"], "t2").value.result == {"moved": "p1", "instance_id": "t2"}
+    assert move(game, players["p1"], "t3").value.result == {"moved": "p1", "instance_id": "t3"}
 
     after = view(game)
-    assert after["board"]["player_tiles"] == {"p1": "t2", "p2": "t1", "p3": "t1"}
+    assert after["board"]["player_tiles"] == {"p1": "t3", "p2": "t1", "p3": "t1"}
     assert {**after["board"], "player_tiles": None} == {**before["board"], "player_tiles": None}
     for key in ("turn_owner", "control_owner", "turn_number", "round_number"):
         assert after["interaction"][key] == before["interaction"][key]
-    assert offered(game) == ["t1", "t7"]
-    move(game, players["p1"], "t7")
-    assert offered(game) == ["t2"]
+    assert offered(game) == ["t1", "t10", "t12", "t4"]
 
 
 def test_a_player_may_join_others_and_nothing_else_happens():
-    game, players = game_of_three(HOT)
-    move(game, game.ha, "t2")
+    game, _players = game_of_three(HOT)
+    move(game, game.ha, "t3")
     move(game, game.ha, "t1")  # back onto the tile the others stand on
 
     assert set(view(game)["board"]["player_tiles"].values()) == {"t1"}
@@ -62,7 +61,7 @@ def test_a_player_may_join_others_and_nothing_else_happens():
 
 @pytest.mark.parametrize(
     "target",
-    ["t1", "t4", "t6", "t7", "t99"],
+    ["t1", "t15", "t6", "t7", "t99"],
     ids=["current", "blocked", "blocked-one-sided", "not-a-neighbour", "no-such-tile"],
 )
 def test_an_unreachable_destination_is_refused_without_change(target):
@@ -89,13 +88,13 @@ def test_only_a_destination_tile_is_accepted(payload):
 
 def test_everyone_sees_the_destinations_and_only_the_controller_moves():
     game, players = game_of_three()
-    assert offered(game, players["p2"]) == offered(game, players["p3"]) == ["t2", "t3"]
+    assert offered(game, players["p2"]) == offered(game, players["p3"]) == ["t2", "t3", "t4", "t5"]
     for observer in ("p2", "p3"):
         with pytest.raises(AuthorizationDenied):
             move(game, players[observer], "t2")
 
     stale = game.rev
-    move(game, players["p1"], "t2")
+    move(game, players["p1"], "t3")
     with pytest.raises(RevisionConflict):
         game.rt.execute_command(players["p1"], stale, "move", {"instance_id": "t1"})
 
@@ -113,9 +112,9 @@ def test_no_move_while_a_response_is_pending():
 
 def test_the_next_player_moves_from_their_own_tile():
     game, players = game_of_three()
-    move(game, players["p1"], "t2")
+    move(game, players["p1"], "t3")
     game.rt.execute_command(players["p1"], game.rev, "pass_turn")
 
-    assert offered(game) == ["t2", "t3"]
-    move(game, players["p2"], "t3")
-    assert view(game)["board"]["player_tiles"] == {"p1": "t2", "p2": "t3", "p3": "t1"}
+    assert offered(game) == ["t2", "t3", "t4", "t5"]
+    move(game, players["p2"], "t2")
+    assert view(game)["board"]["player_tiles"] == {"p1": "t3", "p2": "t2", "p3": "t1"}

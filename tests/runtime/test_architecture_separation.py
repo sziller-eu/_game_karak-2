@@ -136,7 +136,7 @@ def test_scaffold_commands_exist_only_in_the_placeholder_engine():
 
 
 def test_scaffold_command_names_appear_only_in_the_placeholder_module():
-    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark")
+    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra")
     offenders = [
         str(path.relative_to(PACKAGE))
         for path in sorted(PACKAGE.rglob("*.py"))

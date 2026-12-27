@@ -4,9 +4,29 @@
 import { createBoard, disk } from "../board/hex.js";
 import { createBoardView } from "./board.js";
 import { isDeliberate } from "../turn-guard.js";
+import { progressText } from "../turn-model.js";
 import { h, replaceChildren } from "./dom.js";
 
 export const TEST_BOARD_RADIUS = 4;
+
+/** What can be done next, going by what the server offers. */
+function moveHintText({ actor, moves, progress, responding }) {
+  if (responding) {
+    return "Waiting for a response; the turn's progress is kept.";
+  }
+  switch (progress?.phase) {
+    case "mandatory":
+      return `${actor} must resolve this first; nothing else is possible.`;
+    case "spent":
+      return "No movement left this turn. End the turn when ready.";
+    case "action":
+      return moves.length
+        ? `${actor}: take or skip the action. Moving now skips it and starts the next combination.`
+        : `${actor}: take or skip the action of the last combination.`;
+    default:
+      return `${actor}: select an outlined position and Move, or skip movement.`;
+  }
+}
 
 /** Without ``onEndTurn`` (the preview page) the turn controls stay disabled. */
 export function createGameRoom({
@@ -67,7 +87,24 @@ export function createGameRoom({
     h("p", { class: "hint" }, "For testing control and effects. Not a game rule."),
     choiceRow,
   );
-  let renderedChoices = "";
+  // Rebuilds a row of decision buttons only when what it offers changes.
+  const choiceButtons = (row) => {
+    let rendered = "";
+    return (choices) => {
+      const signature = JSON.stringify(choices.map((c) => [c.command, c.label, c.payload]));
+      if (signature !== rendered) {
+        rendered = signature;
+        replaceChildren(
+          row,
+          choices.map((c) => decisionButton({ "data-command": c.command }, c.label, onChoose && (() => onChoose(c)))),
+        );
+      }
+      choices.forEach((c, index) => {
+        row.children[index].disabled = !c.enabled;
+      });
+    };
+  };
+  const showChoices = choiceButtons(choiceRow);
   const finishGame = h("button", { type: "button", id: "finish-game", class: "turn-control", disabled: true }, "Finish game");
   const sidebar = h(
     "aside",
@@ -81,7 +118,10 @@ export function createGameRoom({
   // Selecting a position never moves anyone; only this button does.
   const moveButton = onMove && decisionButton({ id: "move" }, "Move", () => target && onMove(target));
   const moveHint = onMove && h("p", { class: "hint", id: "move-hint" });
-  const moveBar = onMove && h("div", { class: "move-bar", hidden: true }, moveButton, moveHint);
+  const stepRow = onMove && h("div", { class: "row", id: "steps" });
+  const showSteps = stepRow && choiceButtons(stepRow);
+  const progress = onMove && h("p", { class: "turn-progress", id: "turn-progress", role: "status" });
+  const moveBar = onMove && h("div", { class: "move-bar", hidden: true }, progress, moveButton, stepRow, moveHint);
   refreshMove = (selected) => {
     selection = selected;
     if (!moveButton) {
@@ -142,24 +182,17 @@ export function createGameRoom({
       counters.textContent = turn ? `Turn ${turn.turnNumber} · Round ${turn.roundNumber}` : "";
       endTurn.disabled = !turn?.canEndTurn;
       const choices = turn?.choices || [];
-      const signature = JSON.stringify(choices.map((c) => [c.command, c.label, c.payload]));
-      if (signature !== renderedChoices) {
-        renderedChoices = signature;
-        replaceChildren(
-          choiceRow,
-          choices.map((c) => decisionButton({ "data-command": c.command }, c.label, onChoose && (() => onChoose(c)))),
-        );
-      }
-      choices.forEach((c, index) => {
-        choiceRow.children[index].disabled = !c.enabled;
-      });
+      showChoices(choices);
       prototype.hidden = !choices.length;
       if (moveBar) {
         moves = turn?.moves || [];
         moveBar.hidden = !turn;
-        const hint = moves.length
-          ? `${turn.actor} can move to an outlined position: select it, then Move. Repeated steps are prototype behavior, not a movement rule.`
-          : "No movement during this decision.";
+        const hint = turn ? moveHintText(turn) : "";
+        const text = progressText(turn?.progress);
+        if (progress.textContent !== text) {
+          progress.textContent = text;
+        }
+        showSteps(turn?.steps || []);
         if (moveHint.textContent !== hint) {
           moveHint.textContent = hint;
         }

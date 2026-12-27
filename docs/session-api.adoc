@@ -14,6 +14,9 @@ No Karak 2 gameplay exists; the placeholder engine offers only scaffold commands
 `move` (`{"instance_id": ...}`) is a prototype step to a connected neighbouring tile; the interaction offers one
 choice per destination, and an unreachable one is refused as `invalid_destination`. See
 link:20-architecture/board-and-tiles.adoc#elementary-movement[elementary movement].
+`skip_movement`, `test_action`, `skip_action`, `test_resolve` and `test_extra` (no payload) advance or
+modify the synthetic link:20-architecture/game-flow.adoc#turn-prototype[phase progression]; `game.turn_progress`
+gives `phase`, `completed` and `allowance`. A command the current phase does not permit is refused.
 None are game rules.
 (`finish_game` was withdrawn on 2026-12-26; see link:runtime-foundation.adoc#gameplay-authority[gameplay authority].)
 

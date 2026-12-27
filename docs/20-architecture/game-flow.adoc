@@ -62,12 +62,12 @@ gameplay decision.
 [[turn-structure]]
 == Player turn structure
 
-The Project Owner decided the following on 2026-12-26. It describes intended behaviour; movement-action
-combinations are not implemented.
+The Project Owner decided the first table on 2026-12-26 and the second on 2026-12-27. Both describe intended
+behaviour. Only the synthetic <<turn-prototype,prototype>> implements phases and combinations.
 
 [cols="2,6",options="header"]
 |===
-|Subject |Owner decision
+|Subject |Owner decision (2026-12-26)
 
 |Turn
 |A player turn consists of X movement-action combinations. X is the current combination allowance.
@@ -95,31 +95,94 @@ position. It does not skip the combination.
 |A temporary transfer of control is independent of combination consumption and phase progression.
 |===
 
-Skipping movement is a player's explicit choice. It is not the automatic pass or response that remains
-deferred under <<open-decisions,open decisions>>.
+[cols="2,6",options="header"]
+|===
+|Subject |Owner decision (2026-12-27)
 
-The End Turn control of the turn-progression prototype, which ends a turn at any moment, is prototype
-functionality for exercising turn order and control. It is not a normative gameplay rule and does not
-answer when or how a turn ends.
+|Ordinary movement
+|It reaches one neighbouring tile, and the movement phase finishes automatically on arrival.
+
+|Movement reach
+|Future abilities may modify it. Their traversal rules are deferred.
+
+|Skipping the action
+|An action is optional unless an interaction is mandatory, and may be skipped.
+
+|Implicit skip
+|Starting the next valid movement skips the preceding optional action and begins the next combination.
+
+|Mandatory interactions
+|They must be resolved before any further movement or the end of the turn.
+
+|Ending a turn
+|Always manual. A turn may be ended early through the same means. Ending skips unfinished optional actions
+and forfeits unused combinations.
+
+|Exhausted allowance
+|Using all combinations does not end the turn.
+
+|Item management
+|The item management permitted at the end of a turn remains available, including after the last combination.
+Which operations are permitted is not yet decided.
+|===
+
+Skipping is a player's explicit or implied choice within their own turn. It is not the automatic pass or response
+that remains deferred under <<open-decisions,open decisions>>.
+
+[[turn-prototype]]
+=== Phase progression prototype
+
+https://github.com/sziller-eu/_game_karak-2/issues/33[Issue 33] shows these decisions with synthetic actions in the
+placeholder engine. The Project Owner accepted its design on 2026-12-27, with these points:
+
+* A combination is complete when its action phase is performed, resolved or skipped.
+* Arriving at one marked place raises a synthetic mandatory interaction. Nothing else is permitted until it is
+resolved, and resolving it completes the combination. This does not set the consequences of any future mandatory
+interaction.
+* A synthetic `+1` modifier lasts for the current turn. How long a real modifier lasts depends on its source and on
+future rules.
+* An exhausted allowance is not final: a larger one reopens movement.
+* A temporary control transfer keeps the phase, the completed count and the allowance.
+
+[cols="2,4,2",options="header"]
+|===
+|Phase |Permitted by the server |Next
+
+|`movement`
+|A step, or skipping movement; ending the turn.
+|`action` (or `mandatory` on arrival at the marked place)
+
+|`action`
+|Performing or skipping the action; a step, if another combination remains; ending the turn.
+|`movement` or `spent`; a step leads to the next combination's `action`
+
+|`mandatory`
+|Resolving it, and nothing else.
+|`movement` or `spent`
+
+|`spent`
+|Ending the turn.
+|`movement`, if the allowance grows
+|===
+
+The response request, marker and `+1` commands stay available in every phase but `mandatory` and consume nothing.
 
 [[turn-structure-questions]]
 === Open questions
 
-The Project Owner explicitly deferred all of these on 2026-12-26. They are recorded, not decided, and none may
-be settled by an implementation without an owner decision.
+The Project Owner has not decided these. None may be settled by an implementation without an owner decision.
 
-. *Ending a turn:* does the turn end by itself when completed combinations reach the allowance, or by an
-explicit player decision? May a player end a turn with combinations or a phase still unused?
 . *Reduced allowance:* what happens if the allowance falls to, or below, the number already completed,
 including during a combination? Can it be zero, and is there an upper limit?
 . *Changing the allowance:* what may change it, can it change outside that player's own turn, and does any
 change carry over, or does every turn start at the default?
-. *Action phase:* may it be skipped too, what happens when no action is possible, and when exactly does a
-combination count as completed?
+. *Action phase:* when exactly is a combination counted as completed, what happens when no action is possible,
+and may more than one action or free action occur in one action phase?
 . *Interruption:* can an effect end or cancel a phase, a combination or the turn?
-. *Movement:* how far does one movement phase reach, and does movement forced by an effect use or affect a
-movement phase?
-. *Outside combinations:* may a player be asked for decisions before the first or after the last one?
+. *Movement:* traversal under extended reach, and whether movement forced by an effect uses or affects a movement
+phase.
+. *Outside combinations:* may a player be asked for decisions before the first or after the last one, and which
+item management is permitted, and when?
 . *Representation:* identifiers and the state fields for the phase, the completed count and the allowance.
 
 [[pending-decision-clarifications]]

@@ -3,6 +3,17 @@
 
 export const END_TURN = "pass_turn";
 export const MOVE = "move";
+// Commands that advance the phase of a turn; they sit next to the board.
+export const STEPS = ["skip_movement", "test_action", "skip_action", "test_resolve"];
+
+const PHASES = { movement: "Movement", action: "Action (optional)", mandatory: "Action (mandatory)", spent: "Spent" };
+
+/** The server's phase, completed combinations and allowance, in words. */
+export function progressText(progress) {
+  return progress
+    ? `Phase: ${PHASES[progress.phase] || progress.phase} · Completed: ${progress.completed} · Allowance: ${progress.allowance}`
+    : "";
+}
 
 export function turnModel(snapshot) {
   const { game, pending } = snapshot;
@@ -39,6 +50,9 @@ export function turnModel(snapshot) {
     canEndTurn: choices.some((c) => c.command === END_TURN && c.enabled),
     actor,
     moves: choices.filter((c) => c.command === MOVE), // offered through the board, not as buttons
-    choices: choices.filter((c) => c.command !== END_TURN && c.command !== MOVE),
+    steps: choices.filter((c) => STEPS.includes(c.command)),
+    choices: choices.filter((c) => c.command !== END_TURN && c.command !== MOVE && !STEPS.includes(c.command)),
+    progress: state.game?.turn_progress ?? null,
+    responding: decision.kind === "prototype_response",
   };
 }
