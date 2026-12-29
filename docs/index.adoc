@@ -27,7 +27,7 @@ One topic has one authoritative document. The rows are distinct kinds of informa
 |link:20-architecture/board-and-tiles.adoc[Board, tile orientation and travel] |Normative / proposal |Coordinate geometry of the board prototype and the accepted board decisions B-01 to B-08. The accepted demonstrator runs on `/preview`; the accepted data models and server board decisions apply to the running game.
 |link:20-architecture/skills.adoc[Skills] |Normative / implementation |Accepted skill architecture and naming; stages 1 and 2 are built (definitions, registry, ownership, read-only panel); no skill has an effect.
 |link:20-architecture/karak-2-rule-clarifications.adoc[Rule clarifications] |Discussion record / decisions |Rule questions of 2026-12-27: published rules, derived rules, project decisions (one provisional) and deferred points, each labelled.
-|link:references/README.adoc[Gameplay reference library] |Evidence / operational |Publisher documents (kept locally), their versions and links, and how to cite them.
+|link:20-architecture/references/rulebooks/README.adoc[Gameplay reference library] |Evidence / operational |Publisher documents (kept locally), their versions and links, and how to cite them.
 |link:20-architecture/domain-catalogue.adoc[Domain catalogue and configuration] |Normative / implementation |Catalogue and ruleset layers; first increment accepted.
 |link:70-state/as-built.adoc[As built] |Implementation |Observed baseline and limits of verification.
 |link:70-state/continuation.adoc[Continuation] |Outstanding |Entry point for next work and open decisions.
@@ -46,7 +46,7 @@ For a new session with no earlier context:
 |What has been accepted |The normative documents above; the issues and merged pull requests for how it was accepted.
 |What is implemented, and what is only prototype |link:70-state/as-built.adoc[As built].
 |What is authorized now, and what is open |link:70-state/continuation.adoc[Continuation], then the open issues.
-|What the game's rules say |link:references/README.adoc[Gameplay reference library].
+|What the game's rules say |link:20-architecture/references/rulebooks/README.adoc[Gameplay reference library].
 |===
 
 == Technical documents

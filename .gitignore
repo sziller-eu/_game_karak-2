@@ -37,5 +37,6 @@ CLAUDE.local.md
 htmlcov/
 *~
 
-# Publisher reference documents, kept locally (see docs/references/README.adoc)
-/docs/references/rulebooks/
+# Publisher reference documents, kept locally (see the README beside them)
+/docs/20-architecture/references/rulebooks/*
+!/docs/20-architecture/references/rulebooks/README.adoc

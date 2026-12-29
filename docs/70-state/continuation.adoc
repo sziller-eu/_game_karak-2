@@ -32,7 +32,7 @@ and 3. Stage 2 (ownership, availability, read-only panel) is completed and accep
 (https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]). Stage 3 is deferred and not authorized. Mount skill identifiers, mount acquisition and skill evaluation are
 link:../20-architecture/skills.adoc#skills-deferred[deferred].
 . Gameplay reference library (https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]):
-link:../references/README.adoc[inventory and citation convention]; documentation only, accepted
+link:../20-architecture/references/rulebooks/README.adoc[inventory and citation convention]; documentation only, accepted
 (https://github.com/sziller-eu/_game_karak-2/pull/41[PR 41]).
 . Domain catalogue and gameplay configuration (https://github.com/sziller-eu/_game_karak-2/issues/38[issue 38],
 link:../20-architecture/domain-catalogue.adoc[record]): the first increment is completed and
@@ -51,7 +51,7 @@ link:../20-architecture/game-flow.adoc#turn-structure-questions[turn structure],
 link:../20-architecture/board-and-tiles.adoc[board and travel],
 link:../20-architecture/skills.adoc#skills-deferred[skills],
 link:../20-architecture/karak-2-rule-clarifications.adoc[rule clarifications] (deferred review), and the reference gaps in
-link:../references/README.adoc[the library].
+link:../20-architecture/references/rulebooks/README.adoc[the library].
 
 == Pending clarifications
 

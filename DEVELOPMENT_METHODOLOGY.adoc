@@ -45,7 +45,7 @@ The precise rules are in link:GOVERNANCE.md[governance] and link:AGENTS.md[assis
 |Intended behavior and constraints, not evidence that they exist.
 
 |What do the game's published rules say?
-|The link:docs/references/README.adoc[gameplay reference library]
+|The link:docs/20-architecture/references/rulebooks/README.adoc[gameplay reference library]
 |Publisher sources, kept apart from interpretations and owner decisions.
 
 |What exists?

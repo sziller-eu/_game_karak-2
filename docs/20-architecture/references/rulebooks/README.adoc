@@ -8,7 +8,7 @@
 
 == Purpose
 
-Gameplay research must be repeatable by anyone, with no earlier conversation or assistant memory. This page says which publisher documents the project works from, how to get them and how to cite them. When and how to consult them is set out in link:../../AGENTS.md[AGENTS.md].
+Gameplay research must be repeatable by anyone, with no earlier conversation or assistant memory. This page says which publisher documents the project works from, how to get them and how to cite them. When and how to consult them is set out in link:../../../../AGENTS.md[AGENTS.md].
 
 The publisher's PDFs are kept *locally and are deliberately excluded from Git*. They are not the project's to republish. Do not commit them, their illustrations or extended rulebook text.
 
@@ -16,16 +16,15 @@ The publisher's PDFs are kept *locally and are deliberately excluded from Git*. 
 
 [source]
 ----
-docs/references/
+docs/20-architecture/references/rulebooks/
 ├── README.adoc          this page (tracked)
-└── rulebooks/           publisher PDFs (local only, ignored by Git)
-    ├── karak-2-base_EN.pdf
-    ├── karak-2-imperium_EN.pdf
-    ├── karak-2-chaos_EN.pdf
-    ├── karak-2-inferno_EN.pdf
-    ├── karak-2-victorius_EN.pdf
-    ├── karak-2-minimus_EN.pdf
-    └── karak-2-faq_EN.pdf
+├── karak-2-base_EN.pdf
+├── karak-2-imperium_EN.pdf
+├── karak-2-chaos_EN.pdf
+├── karak-2-inferno_EN.pdf
+├── karak-2-victorius_EN.pdf
+├── karak-2-minimus_EN.pdf
+└── karak-2-faq_EN.pdf
 ----
 
 == Inventory
@@ -108,7 +107,7 @@ fb60374b904914c1cc81739907dd7221c0afd373db08b33a6a8b063ec4c01f6b  karak-2-minimu
 81ae0152f14eb6cac8a40ad1aa3d94100e3f5bb8aa50f02de6f8befbecb79f18  karak-2-victorius_EN.pdf
 ----
 
-Check a local set from `docs/references/rulebooks/` with `sha256sum *.pdf`.
+Check a local set from `docs/20-architecture/references/rulebooks/` with `sha256sum *.pdf`.
 
 == Official download links
 
@@ -151,7 +150,7 @@ Checked on 29 December 2026 by asking the server for the file size only; nothing
 
 == Online-only publisher clarifications
 
-Albi also answers questions on product pages, such as https://albi.cz/karak-2-chaos/. These are not stored locally and can change. When relying on one, record the date of the answer and the date you read it, as the link:../20-architecture/karak-2-rule-clarifications.adoc[project rule clarifications] do.
+Albi also answers questions on product pages, such as https://albi.cz/karak-2-chaos/. These are not stored locally and can change. When relying on one, record the date of the answer and the date you read it, as the link:../../karak-2-rule-clarifications.adoc[project rule clarifications] do.
 
 == Coverage and missing references
 
@@ -168,8 +167,8 @@ Albi also answers questions on product pages, such as https://albi.cz/karak-2-ch
 
 == Setting up a fresh checkout
 
-. Create `docs/references/rulebooks/`.
-. Download each document above by hand from its link, and save it under the filename shown.
+. The folder `docs/20-architecture/references/rulebooks/` comes with the checkout, holding this page.
+. Download each document above by hand from its link, and save it there under the filename shown.
 . Run `sha256sum *.pdf` there and compare with the checksums. A difference means the file's contents differ, not necessarily that it is a different edition of the rulebook: compare the files and record the finding before relying on it.
 . Confirm that `git status` shows none of them.
 
