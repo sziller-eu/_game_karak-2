@@ -14,7 +14,7 @@
 
 |`karak2.engine.skills` |Shapes of skill and template, the validating registry, evaluation. |Any particular skill.
 |`karak2.engine.player` |The players of one game: seat id, template reference, owned and suppressed skills. |Names, seat ownership, positions, turn state, skill status.
-|`karak2.engine.entities` |Definitions, instances and locations of entities. |Any particular entity, rules, capacity, randomness.
+|`karak2.engine.entities` |Definitions, instances and locations of entities. |Any particular entity, rules, capacity, drawing.
 |`karak2.engines.entity_catalog` |Synthetic entity definitions. |Counts, game content.
 |`karak2.engine.rules` |The shape of a ruleset, and applying it to a registry. |Any particular value.
 |`karak2.engines.character_catalog` |Character roster and synthetic skills and templates: the one place definitions are written. |Ruleset values, session state.

@@ -1,6 +1,6 @@
 """Entities: the individual objects of a game, and where each one is.
 
-Game-neutral and pure: immutable values, no randomness and no rules. A definition says what
+Game-neutral: immutable values and no rules. The only randomness is in new instance ids. A definition says what
 a kind of entity is; an entity is one instance of it with its own identity and exactly one
 location. That location is the only record of who has it.
 
