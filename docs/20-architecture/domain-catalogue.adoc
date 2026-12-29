@@ -56,7 +56,7 @@ Read at `7317546` (`origin/development`), read-only. No code, data or assets wer
 
 == What the rulebooks ask of this design
 
-Sources and labels as in the link:../references/README.adoc#citing[reference library]. These are requirements on the *shape* of the model; no rule is implemented.
+Sources and labels as in the link:references/rulebooks/README.adoc#citing[reference library]. These are requirements on the *shape* of the model; no rule is implemented.
 
 [cols="4,3,4",options="header"]
 |===
