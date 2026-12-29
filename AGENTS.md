@@ -57,6 +57,27 @@ Before requesting a commit: inspect the diff and status, list the exact changed 
 
 At handoff give the issue, branch, baseline and resulting SHA (if committed), staged and unstaged status, scope, decisions, changed files, exact checks and results, limitations, remaining work and one recommended next step. Preserve relevant facts in issues, PRs and maintained docs rather than relying on chat memory.
 
+## Gameplay research and references
+
+Applies to any gameplay-related architectural or implementation task. The repository, its issues and PRs, and the [reference library](docs/references/README.adoc) are the record. Assistant memory and conversation history are not: anything that matters must be written down there.
+
+Before proposing or building:
+
+- read the applicable architecture documents ([documentation index](docs/index.adoc)) and check what is accepted, implemented and authorized;
+- consult the relevant local publisher documents, listed in the [reference library](docs/references/README.adoc); if one is missing, say so and do not download it yourself;
+- consult the [project rule clarifications](docs/20-architecture/karak-2-rule-clarifications.adoc);
+- inspect Karak 1 read-only where relevant, under the rules above;
+- identify the interactions with every applicable expansion;
+- identify contradictions, ambiguous rules and missing decisions, and ask the Project Owner where a decision is needed.
+
+Keep these apart and say which is which: published rules; publisher clarifications and FAQ entries; derived interpretations; Project Owner decisions; project extensions and deviations; temporary prototype behavior. Cite sources [as the library describes](docs/references/README.adoc#citing).
+
+- Never present an interpretation as a published rule.
+- Never overwrite an accepted owner decision because a publisher rule or Karak 1 differs. Report the conflict and request a decision.
+- Do not assume that Karak 1 and Karak 2 rules are the same.
+- Record consequential architectural and gameplay decisions in the authoritative document for the topic and in the issue.
+- Never commit publisher PDFs, illustrations or extended rulebook text.
+
 ## Secrets and safety
 
 Read [SECURITY.md](SECURITY.md). Never ask for, inspect, print or commit actual credentials, private keys, live tokens, signing secrets, personal data or production configuration. Use disposable synthetic values and explicit untracked configuration. If sensitive data is encountered, stop, do not reproduce it, and notify the owner privately. Tool permissions are not policy authorization.

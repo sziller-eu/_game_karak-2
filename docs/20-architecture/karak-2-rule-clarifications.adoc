@@ -1,0 +1,453 @@
+= Karak 2 -- Rule Clarifications and Design Decisions
+:toc: left
+:toclevels: 3
+:sectnums:
+:revdate: 2026-12-27
+
+.Document role
+This document records the four rule questions discussed on 2026-12-27, the conclusions reached, their reasoning, and the corresponding design guidelines.
+It distinguishes published rules from derived interpretations and provisional project decisions.
+It is a discussion record and implementation reference, not a replacement for the official rulebooks.
+
+== Scope and interpretation
+
+The discussion concerns the Base game and the Imperium expansion.
+The scope is limited to the four questions raised:
+
+. Aderyn's Sneaking: permitted actions, resource gathering, and the hero--monster occupancy invariant.
+. Argentus's King of the Wilds: relocating a monster to the Wizard's own tile.
+. The Lord of Time: reward, inventory classification, coexistence with amulets, and ownership transfer.
+. Argentus's Magical Affinity: Fireball reuse versus consumption of Blessing scrolls.
+
+The following distinction applies throughout this document.
+
+[cols="1,3", options="header"]
+|=============================================================================
+| Classification | Meaning
+| Published rule | A provision established by the official rulebook or an identified publisher clarification.
+| Derived rule | A conclusion obtained by applying the published rules together, without introducing a new effect.
+| Project decision | A deliberate design choice made for the project where the published rules leave room for interpretation.
+| Implementation guideline | A recommended technical model for the agreed behavior; not necessarily a rule in its own right.
+| Deferred question | An edge case or implementation detail that has not yet been decided.
+|=============================================================================
+
+The architectural guidelines below preserve the existing project principle that skills belong to players independently of character labels.
+The character is a template for selecting skills, rather than a runtime prerequisite for applying them.
+No implementation or verification of the Karak 1 codebase was performed during this discussion.
+
+== Q1 -- Sneaking, action availability and occupancy
+
+=== Question
+
+Aderyn can avoid ordinary monster combat.
+Does avoiding combat also prevent her from performing an action on the occupied tile?
+In particular, may she gather resources on that tile?
+May she end her turn there?
+
+These are separate questions about combat initiation, action eligibility and occupancy at turn boundaries.
+
+=== Published rules
+
+The Base rulebook describes movement and action as individually optional components of an action opportunity.
+Movement precedes the associated action.
+Normally, encountering a monster army triggers combat, and combat terminates the turn.
+
+Imperium's Sneaking ability allows the hero to traverse monster-occupied tiles without engaging the monsters.
+The Dark General is excluded from that privilege.
+Traversing an occupied tile does not itself terminate the turn; actual combat does.
+
+The Base Gathering Resources rule requires a tile without a monster army and without a city.
+The presence of the hero alone is not sufficient to make gathering legal.
+
+References: <<src-base>>, printed pp. 2--5, 6, 8; <<src-imperium>>, printed pp. 6, 8.
+
+=== Derived interpretation: Sneaking does not consume or suppress the action
+
+Avoiding combat changes only the mandatory combat trigger.
+It does not constitute a separate action, grant an additional action opportunity, or automatically require the player to skip the ordinary action.
+
+After moving onto a hostile tile and declining combat, the player retains whatever action is normally available for that movement opportunity.
+An action may be performed if all of its own prerequisites are satisfied.
+
+This distinction is important: permission to occupy or traverse a tile is not permission to perform every possible action on that tile.
+
+[cols="2,1,4", options="header"]
+|=============================================================================
+| Action while temporarily sharing a tile with a monster | Available? | Reason
+| Healing | Yes | The Base healing rule permits healing regardless of tile location.
+| Gathering resources | No | The required absence of a monster army is not satisfied. Sneaking does not liberate the tile.
+| Establishing a city | No | City establishment requires a tile free of monster armies.
+| Ordinary city-based construction or recruitment | No, in the ordinary case | The required own-city location is not present on an ordinary monster-occupied tile.
+| Picking up an already dropped item | Yes, if otherwise eligible | The item must actually exist on the tile, and inventory and other normal constraints still apply. The monster's own loot cannot be picked up before its defeat.
+| Rebels | Yes, if otherwise eligible | This skill is available on suitable forest tiles. Its stated food, frequency, army-capacity and other applicable constraints still apply. There is no separate published hostile-tile restriction.
+| Voluntarily fighting the monster | Yes | Sneaking makes ordinary combat optional; choosing combat still invokes the usual combat resolution and turn termination.
+| Skipping the action | Yes | The normal optional-action mechanism remains available.
+|=============================================================================
+
+The conclusions for Rebels and dropped-item pickup are derived from the absence of an additional occupancy requirement in their respective rules.
+They are not examples explicitly addressed by the Sneaking paragraph.
+
+=== Project decision: preserve end-of-turn exclusivity
+
+The official Sneaking description focuses on traversal.
+It does not expressly resolve the question of persistent hero--monster coexistence between turns.
+
+Two interpretations were considered:
+
+[cols="2,1,1", options="header"]
+|=============================================================================
+| Behavior | Transit-only interpretation | Persistent coexistence interpretation
+| Enter a hostile tile without fighting | Yes | Yes
+| Perform an otherwise eligible action there | Yes | Yes
+| Continue movement after avoiding combat | Yes | Yes
+| End the turn on an undefeated monster's tile | No | Yes
+| Start the next turn on a monster-occupied tile | No | Yes
+|=============================================================================
+
+The accepted working decision is the transit-only interpretation.
+
+*Temporary hero--monster coexistence during a turn is permitted through an appropriate skill. Hero--monster coexistence at turn boundaries is prohibited.*
+
+The project will preserve the exclusivity principle already established in Karak 1.
+This is a provisional project-level ruleset decision, not an explicit universal requirement established by the Karak 2 rulebook.
+It may be revisited after examination of the existing Karak 1 implementation.
+
+=== Reasoning and consequences
+
+Sneaking provides mobility and tactical choice without granting an economic exemption from normal tile conditions.
+
+A player may traverse dangerous territory, heal where permitted, and selectively engage enemies.
+The player does not gain resources, monster loot, Glory or city-establishment rights merely by bypassing an enemy.
+
+Persistent coexistence would have consequences extending beyond the skill itself:
+
+* Starting a turn on a hostile tile would require a decision about when mandatory combat is checked again.
+* A player could remain on hostile territory across rounds without resolving the occupancy conflict.
+* Future abilities or events that move, affect or target monsters and heroes could require additional special cases.
+* Losing combat from a previously occupied tile could complicate the usual directional retreat.
+
+The turn-boundary constraint limits those complications and makes the scope of Sneaking explicit.
+
+=== Example: an ordinary legal sequence
+
+Assume two action opportunities, a wounded hero and an adjacent monster-occupied tile.
+
+. Move from an unoccupied tile A to hostile tile B.
+. Decline combat by applying Sneaking.
+. Heal on B using the first action opportunity.
+. Move from B to unoccupied tile C.
+. Gather resources on C, provided all normal gathering conditions are met.
+. End the turn on C.
+
+No resources are obtained from B, and the monster remains on B.
+
+=== Retreat and the in-turn movement history
+
+The existing Karak 1 solution, described by the project owner, tracks the chronological path of the hero within the current turn.
+A forced retreat searches that history backwards and selects the most recently visited tile on which the hero can legally finish the turn.
+
+This avoids creating a retreat mechanism specific to Aderyn or Sneaking.
+
+For example:
+
+[source,text]
+----------------------------------------------------------------------------
+Movement history: A -> B -> C -> D
+
+A: legal end-of-turn position
+B: legal end-of-turn position
+C: occupied by a living monster; traversed using Sneaking
+D: occupied by a living monster; combat attempted and lost
+
+Retreat search, newest to oldest: C, B, A
+First eligible retreat position: B
+----------------------------------------------------------------------------
+
+The retreat skips C, even though C is the tile immediately preceding D.
+It restores the hero to B, which is the youngest valid position in the movement history.
+
+Retreat eligibility should be evaluated against the current board state rather than relying solely on whether a position was legal at the time it was visited.
+The turn-opening position should be considered as a natural fallback when reviewing the history mechanism.
+
+The exact existing representation of the movement history, retreat algorithm and fallback behavior must be confirmed by the later Karak 1 audit.
+
+=== Implementation guidelines
+
+Keep the following concerns independent:
+
+* Combat-trigger policy -- determines whether entering a hostile tile requires combat.
+* Action eligibility -- validates the requested action against its own prerequisites.
+* Occupancy policy -- distinguishes a temporarily valid position from a valid position at a turn boundary.
+* Turn termination -- must not commit an invalid final position.
+* Retreat resolution -- uses the movement history to restore a legal final position when necessary.
+
+A persistent HIDDEN state is not necessary for the behavior discussed.
+The monster and hero may temporarily be represented as present on the same tile.
+The Sneaking effect changes the combat-trigger policy in that situation; it does not change the monster's existence or the occupancy-sensitive action predicates.
+
+Voluntary end-of-turn requests on hostile tiles must not succeed.
+The precise interaction between the last available action opportunity, newly explored tiles, and automatic retreat or movement restrictions is deferred.
+The invariant itself is settled for now; the controller mechanism that guarantees the invariant still needs review.
+
+=== Status
+
+*Published / derived:* Avoiding ordinary combat leaves normally eligible actions available; gathering on an occupied tile remains forbidden.
+
+*Project decision:* Preserve end-of-turn exclusivity.
+
+*Deferred:* Review the Karak 1 movement-history implementation and settle how all forms of turn termination restore or maintain a legal position.
+
+== Q2 -- King of the Wilds: relocating monsters onto the Wizard's tile
+
+=== Question
+
+May Argentus use his lion's roar to move a monster army onto the landscape tile currently occupied by Argentus himself, effectively attracting a monster to his own location?
+
+=== Published rules and conclusion
+
+King of the Wilds permits relocating a monster army of strength up to 3 to an empty landscape tile suitable for establishing a city.
+The ability is limited to one use per turn, outside battle, and does not consume a normal action.
+
+Reference: <<src-imperium>>, printed p. 6.
+
+An occupied tile is not empty.
+Consequently, a tile on which Argentus stands is not an eligible destination for the roar.
+
+The same applies to a tile occupied by another hero.
+
+*Decision:* The roar cannot move a monster directly onto the acting hero or another hero.
+
+This is a derived consequence of the published destination requirement, not an additional house rule.
+
+=== Implementation guidelines
+
+Distinguish source selection from destination eligibility:
+
+* Select an eligible monster army subject to the strength restriction.
+* Independently validate the proposed destination against the empty-tile and city-location conditions.
+* Apply the relocation without initiating a hero's combat action.
+* Apply the once-per-turn usage restriction.
+
+Do not infer that a tile is empty merely because it has no monster army.
+Hero presence invalidates that destination.
+
+The roar must not operate as a remote combat initiation mechanism.
+A player who wants to fight the relocated monster must encounter it through the ordinarily applicable combat mechanic.
+
+=== Relationship to exclusivity
+
+This ability respects the Q1 occupancy invariant naturally.
+It cannot place a monster directly under a hero and thereby produce an invalid turn-boundary state.
+
+Fine-grained definitions of destination emptiness for unusual tile contents or other expansion mechanics remain subject to the corresponding tile rules; this discussion did not establish new definitions for them.
+
+== Q3 -- Lord of Time: loot, special unit and transfer
+
+=== Question
+
+What happens to the loot obtained when the Lord of Time is defeated?
+
+* Does the crystal occupy an inventory slot?
+* Can the acquired benefit coexist with an amulet, including the Amulet of the Titan?
+* Who receives it when its die produces the X symbol?
+
+=== Published rules and reward interpretation
+
+Imperium introduces a reward that releases the Lord of Time from the crystal binding him to the enemy.
+After defeat, the hero acquires the Lord of Time die as a special member of the army.
+This die is exempt from the ordinary Glory-based army-capacity limit.
+
+Reference: <<src-imperium>>, printed pp. 3--4.
+
+The crystal is the acquisition trigger, not persistent equipment.
+The resulting persistent state is ownership of the Lord of Time die.
+
+[cols="2,3", options="header"]
+|=============================================================================
+| Property | Behavior
+| Reward representation | Crystal reward resolves into acquisition of the special die.
+| Inventory slot | None: not a weapon, spell or amulet.
+| Army membership | Special die belonging to the current owner.
+| Ordinary Glory capacity | Exempt.
+| Amulet coexistence | Permitted, including coexistence with the Titan granted by its amulet.
+| Ownership | Transferable.
+|=============================================================================
+
+For example, a hero may have ordinary units up to the Glory capacity, the Titan granted by an equipped amulet, and the independently acquired Lord of Time.
+
+The successful hero does not need to unequip an amulet or discard any ordinary unit in order to acquire the Lord of Time.
+
+=== Die effect: Time Loop
+
+A Time Loop result permits rerolling a chosen set of the hero's combat dice, according to the effect's normal scope.
+
+This is an opportunity to alter the combat roll, not an action or a spell requiring an inventory slot.
+
+The specific question of whether such an effect may reroll its own originating special die was not settled during this discussion.
+It must not be resolved implicitly through an indiscriminate generic reroll operation.
+
+=== Die effect: Betrayal (X)
+
+Betrayal requires an immediate ownership transfer to a different player selected by the current owner.
+
+The rule does not impose a board-location or Glory-capacity restriction on the recipient.
+It does not prescribe that the recipient must be the next player in turn order.
+The current owner cannot choose to retain the die.
+
+The recipient may already have an amulet, additional special units or a full ordinary army.
+
+The transfer is not a movement, a dropped item, a normal recruitment action or an inventory exchange.
+
+=== Implementation guidelines
+
+Represent the Lord of Time as a separately owned special army unit, with its own capacity and transfer policy.
+
+Avoid representing the crystal as a permanent inventory item that continues to grant a die.
+This would introduce an unneeded second ownership relationship and an artificial conflict with the hero's inventory.
+
+Upon acquisition, resolve the reward once and establish ownership of the special unit.
+Upon Betrayal, transfer that ownership atomically: remove it from the previous owner's available army and assign it to the selected recipient.
+
+If a player choice is required, the transfer must be resolved at the appropriate point in combat resolution rather than silently deferred to a later voluntary action.
+
+The handling of ownership transfers during a simultaneous or multi-player combat sequence, such as a Rift event, needs a specific ordering review if that case becomes relevant.
+
+=== Status
+
+The inventory classification, Glory exemption, amulet coexistence and selection of the Betrayal recipient are settled by published rules and their direct consequences.
+Special-die reroll scope and simultaneous-combat ordering were not decisions made in this discussion.
+
+== Q4 -- Magical Affinity versus Blessing consumption
+
+=== Question
+
+Does the Wizard's reusable-scroll ability also apply to Blessing scrolls introduced in Imperium?
+
+=== Published rules and conclusion
+
+Magical Affinity is a modifier of Fireball magic specifically.
+It allows an owned Fireball scroll to contribute its normal attack bonus without consumption, and provides an enhanced, consumptive use of one Fireball per turn.
+
+Blessing has its own single-use rule and must be consumed after casting.
+The acquisition of a unit is subject to the applicable availability and Glory conditions.
+When cast at the appropriate post-combat moment, it also applies its special protection against rolled skulls, without eliminating the separately specified exceptions.
+
+References: <<src-base>>, printed p. 10; <<src-imperium>>, printed pp. 3, 6.
+
+Magical Affinity neither changes the nature of Blessing nor overrides its consumption requirement.
+
+[cols="1,1,3", options="header"]
+|=============================================================================
+| Scroll | Reusable through Magical Affinity? | Consequence
+| Fireball | Yes | An owned scroll can contribute +1 without consumption; the player may instead consume one for +2, subject to the per-turn restriction.
+| Pickpocket | No | The scroll follows its normal consumption rule.
+| Blessing | No | The scroll follows its normal consumption rule. Its recruitment and protective effects are unchanged.
+|=============================================================================
+
+=== Publisher clarification: multiple Fireball scrolls
+
+Albi has separately clarified the case in which Argentus holds multiple Fireball scrolls.
+A corrected publisher response dated 23 November 2026 confirms that each retained Fireball can contribute +1, but only one scroll per turn may be consumed for the enhanced +2 effect.
+
+Reference: <<src-albi-qa>>, publisher correction to question 4 in the discussion.
+
+The resulting maximum bonuses from Fireballs are:
+
+[cols="1,1,1,1", options="header"]
+|=============================================================================
+| Owned Fireballs before use
+| Bonus if none consumed
+| Bonus if one consumed for +2
+| Fireballs retained after enhanced use
+
+| 0 | +0 | Not available | 0
+| 1 | +1 | +2 | 0
+| 2 | +2 | +3 | 1
+| 3 | +3 | +4 | 2
+|=============================================================================
+
+These figures are the Fireball contributions only, not the hero's complete attack strength.
+They assume the appropriate combat context and that the enhanced-use allowance is available.
+No bonus is created by a Fireball that the hero neither owns nor otherwise legitimately has available to use.
+
+Consuming a scroll for +2 replaces that scroll's reusable +1 contribution.
+It does not add a separate +2 on top of that same scroll's +1.
+
+This publisher response corrects an earlier answer that erroneously allowed all three scrolls to be consumed for a total of +6.
+
+=== Architectural guideline
+
+Magical Affinity should be a spell-specific effect modifier, not a global flag that prevents all spell consumption.
+
+The spell system should retain:
+
+* The identity and availability of each spell instance.
+* Its normal lifecycle and consumption policy.
+* The timing and eligibility rules for casting it.
+* Applicable skill modifiers, limited to their defined scope.
+* Per-turn usage restrictions for enhanced effects.
+
+The player need not be identified as Argentus in order to benefit from the skill.
+Any player who legitimately possesses Magical Affinity receives the same Fireball-specific modification.
+Other inventory items continue to behave independently.
+
+No general right to reuse scrolls, cast an unavailable spell, or modify Blessing is implied by Magical Affinity.
+
+=== Status
+
+The interaction is resolved without introducing a house rule.
+Blessing remains consumable; Fireball reuse and the enhanced-use restriction are specific to Magical Affinity.
+
+== Consolidated decision register
+
+[cols="1,3,2", options="header"]
+|=============================================================================
+| Question | Conclusion | Classification
+| Q1.1 | Sneaking suppresses mandatory ordinary combat, not the associated opportunity to perform a permitted action. | Derived rule
+| Q1.2 | Resource gathering and city establishment remain unavailable on a monster-occupied tile. | Published / derived rule
+| Q1.3 | A hero must not end a turn on a tile occupied by an undefeated monster. Temporary coexistence within the turn is permitted through an appropriate skill. | Provisional project decision
+| Q1.4 | Forced retreat selects the youngest currently eligible historical tile. The established Karak 1 mechanism is to be reviewed before reuse. | Project decision / implementation guideline
+| Q2 | The Lion's roar cannot relocate a monster onto the Wizard's tile or another hero's tile. | Derived rule
+| Q3.1 | The Lord of Time is acquired as an independent, Glory-exempt special die and uses no inventory slot. | Published / derived rule
+| Q3.2 | The Lord of Time can coexist with amulets, including the Titan amulet. | Derived rule
+| Q3.3 | Betrayal immediately transfers the die to a different player chosen by the current owner. | Published rule
+| Q4.1 | Magical Affinity affects Fireball only; Blessing and Pickpocket remain consumable. | Published / derived rule
+| Q4.2 | Each retained Fireball contributes +1; at most one per turn can instead be consumed for +2. | Published rule / publisher clarification
+|=============================================================================
+
+== Deferred review
+
+All four questions raised by the project owner have been answered for the scope of the present discussion.
+The following are explicitly not additional adopted rules:
+
+* Confirm the actual Karak 1 in-turn history and retreat behavior before carrying it forward.
+* Determine how voluntary and automatic turn termination interact with exhausted action opportunities while a hero is temporarily on a hostile tile.
+* If applicable, clarify special-die self-reroll scope and transfer ordering during multi-player combat.
+* Revisit the provisional occupancy decision if subsequent ruleset analysis identifies a compelling reason to change it.
+
+These are prospective review points, not claimed defects in an existing implementation.
+
+== Sources
+
+[[src-base]]
+Base rulebook::
+Albi, _Karak 2_, English edition supplied for this discussion.
+https://albidownload.eu/file/edee/2025/10/albi-karak-2-rules-en.pdf[Official Base rulebook (PDF)].
+Relevant printed pages: 2--6, 8, 10--11.
+
+[[src-imperium]]
+Imperium rulebook::
+Albi, _Karak 2: Imperium_, English edition.
+https://albidownload.eu/file/edee/2025/10/albi-karak-2-imperium-rules-en.pdf[User-supplied Imperium rulebook (PDF)].
+https://www.albi.eu/file/edee/edeeshop/aeu/product/prilohy2/70055/albi-karak-2-imperium-rules-en.pdf[Publisher-hosted English rules, accessible alternative].
+Relevant printed pages: 3--4, 6, 8.
+The user-supplied Imperium PDF URL could not be opened by the research tool; the publisher's equivalent English edition was consulted instead.
+
+[[src-albi-qa]]
+Albi publisher clarification::
+https://albi.cz/karak-2-chaos/[Karak 2: Chaos product page -- customer questions and publisher responses].
+Corrected response to question 4 concerning Argentus and multiple Fireballs, dated 23 November 2026.
+The corrected answer takes precedence over the earlier contradictory response on the same page.
+
+The rule descriptions in this document are paraphrased.
+Printed page numbers refer to the page labels in the rulebook, rather than the PDF viewer's physical page count.

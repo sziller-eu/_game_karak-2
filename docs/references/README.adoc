@@ -1,0 +1,228 @@
+[[references]]
+= Karak 2 — Gameplay reference library
+:toc:
+:toclevels: 2
+
+*Document role* — Authoritative inventory of the gameplay sources and the way to cite them. +
+*Inventory date* — 29 December 2026 (https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]).
+
+== Purpose
+
+Gameplay research must be repeatable by anyone, with no earlier conversation or assistant memory. This page says which publisher documents the project works from, how to get them and how to cite them. When and how to consult them is set out in link:../../AGENTS.md[AGENTS.md].
+
+The publisher's PDFs are kept *locally and are deliberately excluded from Git*. They are not the project's to republish. Do not commit them, their illustrations or extended rulebook text.
+
+== Directory structure
+
+[source]
+----
+docs/references/
+├── README.adoc          this page (tracked)
+└── rulebooks/           publisher PDFs (local only, ignored by Git)
+    ├── karak-2-base_EN.pdf
+    ├── karak-2-imperium_EN.pdf
+    ├── karak-2-chaos_EN.pdf
+    ├── karak-2-inferno_EN.pdf
+    ├── karak-2-victorius_EN.pdf
+    ├── karak-2-minimus_EN.pdf
+    └── karak-2-faq_EN.pdf
+----
+
+== Inventory
+
+All seven were unencrypted and had extractable, searchable text. "Printed" dates come from the document itself; "file" dates are PDF metadata.
+
+[cols="2,4,3,1,3",options="header"]
+|===
+|ID and file |Title and content |Language |Pages |Version or date
+
+|`KR2-BASE` +
+`karak-2-base_EN.pdf`
+|_Karak II_, rulebook. Base game.
+|English
+|16
+|No printed version. File: created 2023-07-26, modified 2023-09-19.
+
+|`KR2-IMP` +
+`karak-2-imperium_EN.pdf`
+|_Karak 2: Imperium_, rules of the game. Expansion 1.
+|English
+|8
+|No printed version. File: created 2024-06-19, modified 2024-07-09.
+
+|`KR2-CHA` +
+`karak-2-chaos_EN.pdf`
+|_Karak 2: Chaos_, rulebook. Expansion with five modules.
+|English
+|7
+|Printed © 2025. File: 2025-07-15.
+
+|`KR2-INF` +
+`karak-2-inferno_EN.pdf`
+|_Karak 2: Inferno_, rulebook. Expansion with four modules.
+|English
+|16
+|Printed © 2026. File: created 2026-06-12, modified 2026-08-27.
+
+|`KR2-VIC` +
+`karak-2-victorius_EN.pdf`
+|_Victorius – The Swordsman_ (Karak 2 version). Promotional hero, with a mount.
+|Czech, English, German, French, Polish, Slovak in one file
+|2
+|No printed version. File: 2023-10-02.
+
+|`KR2-MIN` +
+`karak-2-minimus_EN.pdf`
+|_Minimus – Pilgrim_. Promotional hero.
+|Czech, Slovak, Polish, English, German, French in one file
+|2
+|Printed © 2024. File: 2024-09-06.
+
+|`KR2-FAQ` +
+`karak-2-faq_EN.pdf`
+|_Frequently asked questions and additional rules explanation_.
+|English, Czech, Slovak, Polish, French, German, one page each
+|8
+|Printed version 1.0, 14.1.2024.
+|===
+
+Publisher: Albi (Albi Česká republika, a. s.). `KR2-CHA`, `KR2-INF` and `KR2-MIN` state this in their text; `KR2-BASE` gives an Albi contact address; for `KR2-IMP`, `KR2-VIC` and `KR2-FAQ` it rests on Albi serving the document.
+
+[IMPORTANT]
+====
+The `_EN` in a filename does not mean English only, and the language pages of the FAQ differ. The Polish page (PDF p. 5) has entries on the Pickpocket spell and on Horan, and an erratum for Elspeth, that the English page (PDF p. 2) does not have; it also omits some English entries. Check both before concluding that the FAQ is silent.
+====
+
+== Checksums
+
+SHA-256 of the copies inventoried:
+
+[source]
+----
+ef0595b3151ac4eb6de2c4ab1af8b1b7edb1a1152a88e0ce2927e8f53be1c074  karak-2-base_EN.pdf
+d3d54ebd56abefd6e6100c851edb4b7b03cc9d5aa6f18fca43f3ca3e079ccded  karak-2-chaos_EN.pdf
+7545bca5eb942f2918245a8618573ddb9c836c73fec14758cd632cbe8ffe4880  karak-2-faq_EN.pdf
+cbfbff2a45773d2d0a3b092cd6f1f93a256065279978d9212a2608a07073bc91  karak-2-imperium_EN.pdf
+6c8e24b76c68591bc78c80b2631e5b74b3eac82578eff0cdb07672be40f49214  karak-2-inferno_EN.pdf
+fb60374b904914c1cc81739907dd7221c0afd373db08b33a6a8b063ec4c01f6b  karak-2-minimus_EN.pdf
+81ae0152f14eb6cac8a40ad1aa3d94100e3f5bb8aa50f02de6f8befbecb79f18  karak-2-victorius_EN.pdf
+----
+
+Check a local set from `docs/references/rulebooks/` with `sha256sum *.pdf`.
+
+== Official download links
+
+Checked on 29 December 2026 by asking the server for the file size only; nothing was downloaded. "Same size" means the publisher's file has the same byte count as the inventoried copy. It does not prove identical content: after downloading, compare the checksum.
+
+[cols="1,5,2",options="header"]
+|===
+|ID |Link |Result
+
+|`KR2-BASE`
+|https://albidownload.eu/file/edee/2025/10/albi-karak-2-rules-en.pdf
+|Same size.
+
+|`KR2-IMP`
+|https://albidownload.eu/file/edee/2025/10/albi-karak-2-imperium-rules-en.pdf
+|Same size.
+
+|`KR2-CHA`
+|https://albidownload.eu/file/edee/2025/10/albi-karak-chaos-rulebook-en.pdf
+|Same size. See the note below.
+
+|`KR2-INF`
+|https://albi.cz/data/files/products/61551/1787929461-albi-karak-2_inferno-rules.pdf
+|Same size.
+
+|`KR2-VIC`
+|https://albi.cz/data/files/products/52578/1717147039-albi-karak-2-victorius-promo.pdf
+|*Different size* (3,481,094 bytes, local 1,840,895). The origin of the local copy is unknown.
+
+|`KR2-MIN`
+|https://eshop.albi.sk/data/files/products/96829/1726229517-karak_minimus_pravidla_cz_sk_de_pl_en_fr.pdf
+|Same size.
+
+|`KR2-FAQ`
+|https://albi.cz/data/files/products/54096/1705996846-albi-karak-2-faq.pdf
+|Same size.
+|===
+
+*Chaos:* Albi's current product page links a different, larger English file (10,676,160 bytes), https://albidownload.eu/file/edee/2026/01/albi-karak-2_chaos-rules_en.pdf. Whether its rules differ is unknown; it has not been compared.
+
+== Online-only publisher clarifications
+
+Albi also answers questions on product pages, such as https://albi.cz/karak-2-chaos/. These are not stored locally and can change. When relying on one, record the date of the answer and the date you read it, as the link:../20-architecture/karak-2-rule-clarifications.adoc[project rule clarifications] do.
+
+== Coverage and missing references
+
+[cols="2,3",options="header"]
+|===
+|Area |State
+
+|Base game, Imperium, Chaos, Inferno |One rulebook each.
+|Victorius, Minimus promos |One sheet each. The Project Owner counts both in the intended roster (2026-12-29); neither is in the code's roster yet.
+|Official FAQ |Version 1.0. It predates Chaos and Inferno, so clarifications on them may exist only online.
+|Cards, tiles, hero boards |Not in the library. Text printed only on components may be missing from the rulebooks.
+|Other publisher promos or later editions |Not checked.
+|===
+
+== Setting up a fresh checkout
+
+. Create `docs/references/rulebooks/`.
+. Download each document above by hand from its link, and save it under the filename shown.
+. Run `sha256sum *.pdf` there and compare with the checksums. A difference means a different edition: record it before relying on it.
+. Confirm that `git status` shows none of them.
+
+Assistants do not download missing documents on their own; they report them to the Project Owner.
+
+== Updating references
+
+* Keep the filename pattern. Keep a replaced edition only if a recorded decision cites it.
+* Update the inventory, checksum, link and date here in the same change, under an issue.
+* Re-check decisions that cite the replaced document, and report any that no longer hold. Do not change an accepted decision on your own.
+
+[[citing]]
+== Citing gameplay sources
+
+Give as much of this as is available, in this order:
+
+. document ID, and edition or date if it matters;
+. page: `p. 6` for the printed number, `PDF p. 7` for the viewer's page;
+. section heading;
+. the rule or question, in your own words;
+. then, separately labelled, any interpretation or decision.
+
+Labels:
+
+[cols="2,5",options="header"]
+|===
+|Label |Meaning
+
+|Published rule |Stated by the publisher's rules.
+|Publisher clarification |FAQ entry, erratum or publisher answer.
+|Derived interpretation |Concluded from published rules; not itself published.
+|Owner decision |The Project Owner's choice, with its date and issue.
+|Project extension or deviation |Differs from or adds to the published game, by owner decision.
+|Prototype behaviour |Temporary scaffolding; not a rule.
+|===
+
+Example:
+
+[source]
+----
+Source: KR2-BASE, p. 6, "<section heading>". Published rule: <short paraphrase>.
+Derived interpretation: <...>
+Owner decision (date, issue): <...>
+----
+
+Printed and PDF page numbers:
+
+[cols="1,4",options="header"]
+|===
+|Document |Relation
+
+|`KR2-BASE`, `KR2-INF` |PDF page = printed page + 1.
+|`KR2-IMP`, `KR2-FAQ` |PDF page = printed page.
+|`KR2-CHA` |PDF pages 2 to 6 are two-page spreads: PDF page _n_ holds printed pages 2__n__−2 and 2__n__−1.
+|`KR2-VIC`, `KR2-MIN` |No printed numbers: give the PDF page and the language.
+|===
