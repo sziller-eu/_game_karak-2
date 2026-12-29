@@ -44,6 +44,10 @@ The precise rules are in link:GOVERNANCE.md[governance] and link:AGENTS.md[assis
 |link:docs/10-product/goals.adoc[Goals], accepted issue requirements and decisions
 |Intended behavior and constraints, not evidence that they exist.
 
+|What do the game's published rules say?
+|The link:docs/references/README.adoc[gameplay reference library]
+|Publisher sources, kept apart from interpretations and owner decisions.
+
 |What exists?
 |Source, configuration, tests and the link:docs/70-state/as-built.adoc[as-built overview]
 |An implementation description tied to an observed revision.

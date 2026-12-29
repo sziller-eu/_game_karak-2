@@ -36,3 +36,6 @@ CLAUDE.local.md
 .coverage.*
 htmlcov/
 *~
+
+# Publisher reference documents, kept locally (see docs/references/README.adoc)
+/docs/references/rulebooks/

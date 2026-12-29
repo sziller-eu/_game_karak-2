@@ -27,12 +27,40 @@ been started, and open turn questions are deferred
 (link:../20-architecture/game-flow.adoc#turn-structure-questions[game flow]).
 . Next by owner direction of 2026-12-27: the foundational skill architecture, ahead of tile discovery
 (link:../10-product/goals.adoc[goals]). The design is accepted (link:../20-architecture/skills.adoc[skills],
-https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); stage 1 is accepted, and the issue stays open for stages 2 and 3. Mount skill identifiers, mount acquisition and skill evaluation are
+https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); stage 1 is accepted (https://github.com/sziller-eu/_game_karak-2/pull/36[PR 36]), and the issue stays open for stages 2
+and 3. Stage 2 (ownership, availability, read-only panel) was authorized on 2026-12-28 and is not yet in `development`.
+Stage 3 is not authorized. Mount skill identifiers, mount acquisition and skill evaluation are
 link:../20-architecture/skills.adoc#skills-deferred[deferred].
+. Gameplay reference library (https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]):
+link:../references/README.adoc[inventory and citation convention]; documentation only.
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of
 01C-2 Lobby (including leave and close controls), 01C-3 Game, 01C-4 Results.
 
 Known limits of the accepted Lobby: no leave or close control, and the server allows two seats with the same name.
+
+== Open gameplay decisions
+
+Each is kept where it arose:
+link:../20-architecture/game-flow.adoc#turn-structure-questions[turn structure],
+link:../20-architecture/board-and-tiles.adoc[board and travel],
+link:../20-architecture/skills.adoc#skills-deferred[skills],
+link:../20-architecture/karak-2-rule-clarifications.adoc[rule clarifications] (deferred review), and the reference gaps in
+link:../references/README.adoc[the library].
+
+== Pending clarifications
+
+Noted when the link:../20-architecture/karak-2-rule-clarifications.adoc[rule clarifications] were added
+(https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]). The document is unchanged; each point needs the
+Project Owner's clarification.
+
+* *Terminology.* Q1.1 says Sneaking "suppresses" mandatory combat. link:../20-architecture/skills.adoc#skills-terms[Skills]
+reserves "suppression" for a blocked skill and calls a skill changing a rule a waiver, override or exception.
+* *Decision status.* The end-of-turn exclusivity decision is a "Project decision" in Q1 and a "Provisional project
+decision" in the register (Q1.3).
+* *Q5 (Plunder at the Goblin Cave and Stone Eater Mines).* A recommended interpretation, pending the Owner's confirmation;
+not an accepted decision.
+* *Not checked.* The publisher's correction on the Chaos product page, the second Imperium link and the described
+Karak 1 retreat history.
 
 == Owner and administrator actions
 
