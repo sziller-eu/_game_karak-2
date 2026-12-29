@@ -28,6 +28,7 @@ One topic has one authoritative document. The rows are distinct kinds of informa
 |link:20-architecture/skills.adoc[Skills] |Normative / implementation |Accepted skill architecture and naming; stages 1 and 2 are built (definitions, registry, ownership, read-only panel); no skill has an effect.
 |link:20-architecture/karak-2-rule-clarifications.adoc[Rule clarifications] |Discussion record / decisions |Rule questions of 2026-12-27: published rules, derived rules, project decisions (one provisional) and deferred points, each labelled.
 |link:references/README.adoc[Gameplay reference library] |Evidence / operational |Publisher documents (kept locally), their versions and links, and how to cite them.
+|link:20-architecture/domain-catalogue.adoc[Domain catalogue and configuration] |Normative / implementation |Catalogue and ruleset layers; first increment built.
 |link:70-state/as-built.adoc[As built] |Implementation |Observed baseline and limits of verification.
 |link:70-state/continuation.adoc[Continuation] |Outstanding |Entry point for next work and open decisions.
 |https://github.com/sziller-eu/_game_karak-2/issues[GitHub Issues] |Task / decision |Scope, acceptance, dependencies and owner decisions.

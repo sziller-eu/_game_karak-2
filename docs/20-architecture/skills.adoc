@@ -50,7 +50,7 @@ A skill id is `skill_<code>_NN`, following Karak 1. It is permanent and never re
 
 [source,python,indent=0]
 ----
-include::../../src/karak2/engines/character_roster.py[tags=character_roster]
+include::../../src/karak2/engines/character_catalog.py[tags=character_roster]
 ----
 
 Identifiers and codes are those of Karak 1; the displayed names are the owner's. Karak 1's battlemage (`bat`) is not yet in Karak 2. The samurai (`sam`) has no skills in Karak 1. The roster holds no skills yet.
@@ -98,7 +98,7 @@ The checks cannot tell whether the wording of a description matches what an impl
 [[skills-values]]
 == Effect magnitudes and point values
 
-`parameters` holds effect magnitudes, such as how many extra combinations a skill gives. Designer point values (the evaluation system) are a different thing, to be added after further reconciliation. Neither is assumed fixed: a later ruleset may set both. No override mechanism exists yet.
+`parameters` holds effect magnitudes, such as how many extra combinations a skill gives. Designer point values (the evaluation system) are a different thing, to be added after further reconciliation. Neither is assumed fixed. A link:domain-catalogue.adoc[ruleset] can set effect magnitudes; point values do not exist yet.
 
 [[skills-synthetic]]
 == Synthetic catalogue
@@ -107,7 +107,7 @@ Invented data that exercises the model. It is not game content, and none of it i
 
 [source,python,indent=0]
 ----
-include::../../src/karak2/engines/synthetic_skills.py[tags=synthetic_catalogue]
+include::../../src/karak2/engines/character_catalog.py[tags=synthetic_catalogue]
 ----
 
 [[skills-running]]
@@ -116,7 +116,7 @@ include::../../src/karak2/engines/synthetic_skills.py[tags=synthetic_catalogue]
 Stage 2, in the placeholder engine; test scaffolding, not game rules.
 
 Ownership::
-At setup each player gets a copy of a synthetic template's skill list, the templates taken in turn by seat order, because the Lobby has no character selection. Nothing changes ownership during a game yet.
+At setup each player gets a copy of a synthetic template's skill list, the ruleset's templates taken in turn by seat order, because the Lobby has no character selection. Nothing changes ownership during a game yet.
 
 Conditions::
 Evaluated by the server for every owned skill. A turn is "starting" for its owner until the first movement is made or skipped. A position is shared while another player's token stands on it.

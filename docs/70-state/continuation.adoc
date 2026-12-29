@@ -29,14 +29,15 @@ been started, and open turn questions are deferred
 (link:../10-product/goals.adoc[goals]). The design is accepted (link:../20-architecture/skills.adoc[skills],
 https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); stage 1 is accepted (https://github.com/sziller-eu/_game_karak-2/pull/36[PR 36]), and the issue stays open for stages 2
 and 3. Stage 2 (ownership, availability, read-only panel) is completed and accepted
-(https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]). Stage 3 is deferred.
-Stage 3 is not authorized. Mount skill identifiers, mount acquisition and skill evaluation are
+(https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]). Stage 3 is deferred and not authorized. Mount skill identifiers, mount acquisition and skill evaluation are
+link:../20-architecture/skills.adoc#skills-deferred[deferred].
 . Gameplay reference library (https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]):
 link:../references/README.adoc[inventory and citation convention]; documentation only, accepted
 (https://github.com/sziller-eu/_game_karak-2/pull/41[PR 41]).
-link:../20-architecture/skills.adoc#skills-deferred[deferred].
-. Gameplay reference library (https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]):
-link:../references/README.adoc[inventory and citation convention]; documentation only.
+. Domain catalogue and gameplay configuration (https://github.com/sziller-eu/_game_karak-2/issues/38[issue 38],
+link:../20-architecture/domain-catalogue.adoc[record]): authorized on 2026-12-29; the first increment awaits the owner's
+review. The player model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39]) and the game entity catalogue
+(https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]) are planned, not authorized.
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of
 01C-2 Lobby (including leave and close controls), 01C-3 Game, 01C-4 Results.
 

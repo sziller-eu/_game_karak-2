@@ -15,7 +15,7 @@ from karak2.engine.skills import (
     _CONDITIONS,
 )
 from karak2.engines.placeholder import PlaceholderEngine
-from karak2.engines.synthetic_skills import SKILLS, TEMPLATES, build_registry
+from karak2.engines.character_catalog import SKILLS, SYNTHETIC_TEMPLATES, build_registry
 from karak2.runtime import AuthorizationDenied, Conflict
 from runtime_helpers import HOT, MULTI, ready_game
 
@@ -103,7 +103,7 @@ def test_no_skill_is_declared_executable_or_usable_however_its_condition_stands(
 
 
 def test_matching_declarations_alone_make_no_skill_usable_in_a_game():
-    engine = PlaceholderEngine(SkillRegistry(SKILLS, TEMPLATES, declarations()))
+    engine = PlaceholderEngine(SkillRegistry(SKILLS, SYNTHETIC_TEMPLATES, declarations()))
     states = [s for player in skills(start(engine=engine)).values() for s in player]
 
     assert all(s["declared"] for s in states)

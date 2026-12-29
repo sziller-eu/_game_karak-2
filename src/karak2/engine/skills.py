@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from string import Formatter
 from types import MappingProxyType
@@ -296,10 +296,38 @@ class SkillRegistry:
             raise SkillRegistryError(problems)
         self.skills: Mapping[str, SkillDefinition]
         self.templates: Mapping[str, CharacterTemplate]
-        self._declared: frozenset[str]
+        self._declared: Mapping[str, SkillImplementation]
         object.__setattr__(self, "skills", MappingProxyType(skills))
         object.__setattr__(self, "templates", MappingProxyType(characters))
-        object.__setattr__(self, "_declared", frozenset(declared))
+        object.__setattr__(self, "_declared", MappingProxyType(declared))
+
+    def with_parameters(self, overrides: Mapping[str, Mapping[str, int]]) -> SkillRegistry:
+        """A registry with other effect magnitudes, validated again. Nothing else changes.
+
+        Only parameters a definition already has can be set, so a description, which
+        names every parameter, always shows the value in force.
+        """
+
+        problems = []
+        for skill_id, values in overrides.items():
+            if skill_id not in self.skills:
+                problems.append(f"{skill_id!r} is not a registered skill.")
+            else:
+                problems.extend(
+                    f"{skill_id!r} has no parameter {name!r}."
+                    for name in values
+                    if name not in self.skills[skill_id].parameters
+                )
+        if problems:
+            raise SkillRegistryError(problems)
+        return SkillRegistry(
+            (
+                replace(skill, parameters={**skill.parameters, **overrides.get(skill_id, {})})
+                for skill_id, skill in self.skills.items()
+            ),
+            self.templates.values(),
+            self._declared.values(),
+        )
 
     def is_declared(self, skill_id: str) -> bool:
         """Whether the skill has a matching implementation declaration."""
