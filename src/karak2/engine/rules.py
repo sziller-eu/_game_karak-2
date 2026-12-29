@@ -34,6 +34,8 @@ class Ruleset:
     # Effect magnitudes that differ from a definition's default, by skill id. These are
     # not designer point values.
     skill_parameters: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
+    # How many instances of each entity definition a game has.
+    entity_counts: Mapping[str, int] = field(default_factory=dict)
     # end::ruleset[]
 
     def __post_init__(self) -> None:
@@ -43,6 +45,9 @@ class Ruleset:
             "skill_parameters",
             MappingProxyType({k: MappingProxyType(dict(v)) for k, v in self.skill_parameters.items()}),
         )
+        object.__setattr__(self, "entity_counts", MappingProxyType(dict(self.entity_counts)))
+        if not all(type(count) is int and count >= 0 for count in self.entity_counts.values()):
+            raise RulesetError("Entity counts are whole numbers, not negative.")
         if not self.ruleset_id:
             raise RulesetError("A ruleset needs an id.")
         if not _is_count(self.combination_allowance):

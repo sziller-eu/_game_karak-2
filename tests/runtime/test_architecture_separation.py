@@ -82,15 +82,21 @@ def test_the_placeholder_engine_imports_only_the_contract():
 
     assert {n for n in names if n.startswith("karak2")} == {
         "karak2.engine",
+        "karak2.engine.entities",
         "karak2.engine.player",
         "karak2.engine.rules",
         "karak2.engine.skills",
         "karak2.engines.character_catalog",
+        "karak2.engines.entity_catalog",
         "karak2.engines.gameplay_config",
         "karak2.engines.synthetic_board",
     }
     player = imports_of(PACKAGE / "engine" / "player.py")
     assert {n for n in player if n.startswith("karak2")} == {"karak2.engine.skills"}
+    entities = imports_of(PACKAGE / "engine" / "entities.py")
+    assert {n for n in entities if n.startswith("karak2")} == set()
+    definitions = imports_of(PACKAGE / "engines" / "entity_catalog.py")
+    assert {n for n in definitions if n.startswith("karak2")} == {"karak2.engine.entities"}
     catalogue = imports_of(PACKAGE / "engines" / "character_catalog.py")
     assert {n for n in catalogue if n.startswith("karak2")} == {"karak2.engine.skills"}
     config = imports_of(PACKAGE / "engines" / "gameplay_config.py")
