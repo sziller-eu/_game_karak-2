@@ -19,7 +19,7 @@ become part of a production ruleset:
 A running game also has the fixed synthetic board of ``synthetic_board``, with every
 player standing on it. Only positions change.
 
-A turn is made of movement-action combinations (default two): a movement phase,
+A turn is made of movement-action combinations (as many as the ruleset allows): a movement phase,
 then an action phase. The controlling player's ordinary commands depend on the phase:
 
 ``move``
@@ -35,8 +35,8 @@ then an action phase. The controlling player's ordinary commands depend on the p
 ``test_extra``
     Synthetic modifier: one more combination, for this turn only.
 
-Each player owns synthetic skills, copied at setup from the templates in turn by seat
-order. They are shown with their state and none of them does anything.
+Each player owns synthetic skills, copied at setup from the ruleset's templates in turn by
+seat order. They are shown with their state and none of them does anything.
 
 ``test_suppress``
     Prototype: the turn owner blocks, or restores, one of their own skills.
@@ -69,18 +69,16 @@ from karak2.engine import (
     SeatSpec,
     ViewerContext,
 )
+from karak2.engine.rules import Ruleset
 from karak2.engine.skills import SkillRegistry, Situation
 from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
-from karak2.engines.synthetic_skills import build_registry
+from karak2.engines.character_catalog import build_registry
+from karak2.engines.gameplay_config import PROTOTYPE
 
 SCAFFOLD_COMMANDS: frozenset[str] = frozenset(
     {"pass_turn", "test_request", "test_response", "test_mark", "move", "skip_movement"}
     | {"test_action", "skip_action", "test_resolve", "test_extra", "test_suppress"}
 )
-
-MIN_SEATS = 2
-MAX_SEATS = 8
-DEFAULT_ALLOWANCE = 2
 
 _PROMPTS = {
     "movement": "Move or skip movement, or end your turn.",
@@ -131,8 +129,9 @@ def _own_skill(payload: Mapping[str, Any]) -> dict[str, Any]:
 class PlaceholderEngine:
     engine_id = "placeholder"
 
-    def __init__(self, skills: SkillRegistry | None = None) -> None:
-        self._registry = skills or build_registry()
+    def __init__(self, skills: SkillRegistry | None = None, ruleset: Ruleset = PROTOTYPE) -> None:
+        self._rules = ruleset
+        self._registry = ruleset.apply(skills or build_registry())
         self._owned: dict[str, tuple[str, ...]] = {}
         self._suppressed: set[tuple[str, str]] = set()  # (player, skill)
         self._player_ids: list[str] = []
@@ -170,7 +169,7 @@ class PlaceholderEngine:
     # -- combinations ----------------------------------------------------------
 
     def _new_turn(self) -> None:
-        self._allowance = DEFAULT_ALLOWANCE
+        self._allowance = self._rules.combination_allowance
         self._completed = 0
         self._phase = "movement"
 
@@ -186,7 +185,7 @@ class PlaceholderEngine:
     # -- setup -----------------------------------------------------------------
 
     def seat_limits(self) -> tuple[int, int]:
-        return (MIN_SEATS, MAX_SEATS)
+        return (self._rules.min_seats, self._rules.max_seats)
 
     def start_blockers(self, seats: Sequence[SeatSpec]) -> list[Blocker]:
         return []
@@ -202,7 +201,7 @@ class PlaceholderEngine:
         self._markers = dict.fromkeys(self._player_ids, 0)
         self._board = starting_board(tuple(self._player_ids))
         # A player's own copy: what is owned is no longer tied to the template.
-        templates = tuple(self._registry.templates.values())
+        templates = [self._registry.templates[t] for t in self._rules.template_ids]
         self._owned = {
             player_id: templates[seat % len(templates)].skill_ids if templates else ()
             for seat, player_id in enumerate(self._player_ids)

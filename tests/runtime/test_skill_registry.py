@@ -20,8 +20,7 @@ from karak2.engine.skills import (
     SkillRegistryError,
     Target,
 )
-from karak2.engines.character_roster import CHARACTERS
-from karak2.engines.synthetic_skills import SKILLS, TEMPLATES, build_registry
+from karak2.engines.character_catalog import CHARACTERS, SKILLS, SYNTHETIC_TEMPLATES, build_registry
 
 PASSIVE = SkillDefinition("skill_syn_01", "One", "Does nothing.", Category.HERO, Activation.PASSIVE)
 DECLARED = SkillDefinition(
@@ -53,7 +52,7 @@ def test_the_synthetic_catalogue_is_valid_and_wholly_undeclared():
     registry = build_registry()
 
     assert set(registry.skills) == {skill.skill_id for skill in SKILLS}
-    assert set(registry.templates) == {template.template_id for template in TEMPLATES}
+    assert set(registry.templates) == {template.template_id for template in (*CHARACTERS, *SYNTHETIC_TEMPLATES)}
     assert not any(registry.is_declared(skill_id) or registry.is_executable(skill_id) for skill_id in registry.skills)
     for skill_id in registry.skills:
         with pytest.raises(SkillRegistryError, match="no matching implementation declaration"):

@@ -82,12 +82,16 @@ def test_the_placeholder_engine_imports_only_the_contract():
 
     assert {n for n in names if n.startswith("karak2")} == {
         "karak2.engine",
+        "karak2.engine.rules",
         "karak2.engine.skills",
+        "karak2.engines.character_catalog",
+        "karak2.engines.gameplay_config",
         "karak2.engines.synthetic_board",
-        "karak2.engines.synthetic_skills",
     }
-    catalogue = imports_of(PACKAGE / "engines" / "synthetic_skills.py")
+    catalogue = imports_of(PACKAGE / "engines" / "character_catalog.py")
     assert {n for n in catalogue if n.startswith("karak2")} == {"karak2.engine.skills"}
+    config = imports_of(PACKAGE / "engines" / "gameplay_config.py")
+    assert {n for n in config if n.startswith("karak2")} == {"karak2.engine.rules"}
     data = imports_of(PACKAGE / "engines" / "synthetic_board.py")
     assert {n for n in data if n.startswith("karak2")} == {"karak2.engine.board"}
 
@@ -165,7 +169,7 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     # The board model is the one accepted place for tiles, and the skill model and its
     # catalogue the one accepted place for the "hero" skill category. Nothing else is exempt.
     board_model = {PACKAGE / "engine" / "board.py", PACKAGE / "engines" / "synthetic_board.py"}
-    skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "synthetic_skills.py"}
+    skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
     assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model]) == []
     without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))

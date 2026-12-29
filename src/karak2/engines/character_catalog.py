@@ -1,7 +1,10 @@
-"""A small invented catalogue that exercises the skill architecture.
+"""The character catalogue: every character template and skill definition the engines know.
 
-None of this is game content. The code ``syn`` marks synthetic skills. None has an
-implementation declaration or executable behaviour, so none is usable.
+Static definitions only: nothing here belongs to a running game, and no number a ruleset
+may change is decided here (see ``gameplay_config``). The characters have their stable
+identifiers and codes and no skills yet. The skills are invented, marked ``syn``; none has
+an implementation declaration or executable behaviour, so none is usable. None of this is
+published game content.
 """
 
 from __future__ import annotations
@@ -17,6 +20,28 @@ from karak2.engine.skills import (
     SkillRegistry,
     Target,
 )
+
+# tag::character_roster[]
+CHARACTERS: tuple[CharacterTemplate, ...] = tuple(
+    CharacterTemplate(template_id, name, code=code)
+    for template_id, code, name in (
+        ("beasthunter", "bea", "Beastmaster"),
+        ("acrobat", "acr", "Acrobat"),
+        ("barbarian", "bar", "Barbarian"),
+        ("warrior_princess", "pri", "Warrior Princess"),
+        ("ranger", "ran", "Ranger"),
+        ("warrior", "wrr", "Warrior"),
+        ("wizard", "wiz", "Wizard"),
+        ("thief", "thi", "Thief"),
+        ("warlock", "wlk", "Warlock"),
+        ("oracle", "ora", "Oracle"),
+        ("alchemist", "alc", "Alchemist"),
+        ("swordsman", "swo", "Swordmaster"),
+        ("scout", "sco", "Scout"),
+        ("samurai", "sam", "Samurai"),
+    )
+)
+# end::character_roster[]
 
 # tag::synthetic_catalogue[]
 SKILLS: tuple[SkillDefinition, ...] = (
@@ -58,7 +83,7 @@ SKILLS: tuple[SkillDefinition, ...] = (
 )
 
 # The second template names the mount skill: category does not restrict a template.
-TEMPLATES: tuple[CharacterTemplate, ...] = (
+SYNTHETIC_TEMPLATES: tuple[CharacterTemplate, ...] = (
     CharacterTemplate("synthetic_first", "Synthetic first", ("skill_syn_01", "skill_syn_02")),
     CharacterTemplate("synthetic_second", "Synthetic second", ("skill_syn_01", "skill_syn_03", "skill_syn_04")),
 )
@@ -66,4 +91,6 @@ TEMPLATES: tuple[CharacterTemplate, ...] = (
 
 
 def build_registry() -> SkillRegistry:
-    return SkillRegistry(SKILLS, TEMPLATES)
+    """Every character and synthetic template over the catalogue's skills."""
+
+    return SkillRegistry(SKILLS, (*CHARACTERS, *SYNTHETIC_TEMPLATES))

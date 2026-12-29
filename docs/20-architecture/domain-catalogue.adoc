@@ -1,0 +1,106 @@
+[[domain-catalogue]]
+= Karak 2 — Domain catalogue and gameplay configuration
+:toc:
+:toclevels: 2
+
+*Document role* — Authoritative record of the catalogue and configuration layers. +
+*Task* — https://github.com/sziller-eu/_game_karak-2/issues/38[Issue 38] (owner direction of 2026-12-29). The first increment is completed and accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]). Skill terms and naming stay in link:skills.adoc[Skills].
+
+== Layers
+
+[cols="3,4,4",options="header"]
+|===
+|Module |Holds |Does not hold
+
+|`karak2.engine.skills` |Shapes of skill and template, the validating registry, evaluation. |Any particular skill.
+|`karak2.engine.rules` |The shape of a ruleset, and applying it to a registry. |Any particular value.
+|`karak2.engines.character_catalog` |Character roster and synthetic skills and templates: the one place definitions are written. |Ruleset values, session state.
+|`karak2.engines.gameplay_config` |The rulesets: the one place gameplay values are chosen. |Definitions, deployment settings.
+|The engine (placeholder) |Per-game state: ownership, suppression, phases. |Definitions.
+|`karak2.core` |Deployment configuration, unchanged and unrelated. |Gameplay values.
+|===
+
+The character roster and the synthetic catalogue, formerly two modules, are now one.
+
+== Rulesets
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/rules.py[tags=ruleset]
+----
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engines/gameplay_config.py[tags=rulesets]
+----
+
+* Applying a ruleset builds a second registry with its values and validates it again. The catalogue is not changed.
+* A ruleset can set only parameters that a definition already has. A description names every parameter, so it shows the value in force.
+* An implementation declaration survives, because its contract names parameters, not their values. A ruleset never makes a skill declared, executable or usable: those stay apart, as in link:skills.adoc#skills-declarations[Skills].
+* Point values of the evaluation system are *not* parameters. No field exists for them while evaluation is deferred.
+* A game is built with one ruleset. No player or host can choose one yet; `prototype` is used.
+
+== Karak 1 as reference
+
+Read at `7317546` (`origin/development`), read-only. No code, data or assets were taken.
+
+[cols="3,4,4",options="header"]
+|===
+|Karak 1 |Adapted |Not adopted
+
+|`domain/character_catalog.py`: skill catalogue, character classes, lookups |One catalogue module; characters refer to skills by id; lookups through one object. |Untyped entries, image paths inside character data, unvalidated values.
+|`core/config.py`: rule values in one file, per-skill values, a copy per game, a list of what a lobby may change |One place for values, per-skill values by skill id, values fixed for each game. A lobby's list of changeable values is a later step. |Unchecked dictionaries; numbers repeated in skill descriptions; test switches among rules.
+|`domain/player.py`: player state |For https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39]: per-game state apart from definitions, suppression apart from ownership. |Presentation paths and single-skill fields on the player.
+|`domain/game_entities.py`: tiles, entities, items |For https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]: static archetypes apart from placed instances. |Its content and assets.
+|===
+
+== What the rulebooks ask of this design
+
+Sources and labels as in the link:../references/README.adoc#citing[reference library]. These are requirements on the *shape* of the model; no rule is implemented.
+
+[cols="4,3,4",options="header"]
+|===
+|Published rule (paraphrased) |Source |Consequence (derived interpretation)
+
+|Hero cards are dealt at random, or chosen by the players. |KR2-BASE, p. 2, setting up |Template assignment is a setup choice. Today: a fixed list, in seat order.
+|Expansions add heroes to the selection. |KR2-IMP, p. 1, changes in setup |Which templates are in play belongs to the ruleset.
+|Each hero is described with a mount that has its own abilities. |KR2-BASE, pp. 13–14, heroes; KR2-IMP, pp. 6–7 |The `hero`/`mount` category holds. How a mount is tied to a hero is open.
+|Expansions and their modules can be combined. |KR2-CHA, PDF p. 1; KR2-INF, PDF p. 1 |A ruleset is a combination of modules, not one of a line of versions.
+|A module can replace base components, such as buildings. |KR2-CHA, PDF p. 2 |Changing numbers will not be enough: a later ruleset must be able to replace definitions.
+|===
+
+== Owner direction
+
+Recorded on 2026-12-29, for work after this increment; the module separation was accepted the same day.
+
+* The intended roster has 17 characters and includes Victorius and Minimus. Victorius is `swo`. The code's roster holds 14 (see open decision 1).
+* Character templates, mount definitions and skill definitions stay independent of one another.
+* Skills granted by a mount must not depend on character identity.
+* Rulesets must support composable modules, not only numerical overrides. Module composition is deferred.
+
+No mount definition exists yet.
+
+== Open decisions
+
+None blocked this increment.
+
+. *The roster.* Victorius is `swo`, already in the code (Owner, 2026-12-29). Three of the 17 have no entry: by the rulebooks' class names Minimus (Pilgrim), Markul (Battle Mage; `bat` in Karak 1) and Zyrabela (Nightwing Spectre). Identifiers, codes and display names for them await the Owner.
+. *Mounts.* Identifiers and how a player acquires a mount (link:skills.adoc#skills-deferred[deferred]).
+. *Skill evaluation* (deferred).
+. *Composing rulesets:* how modules combine, replace definitions and conflict (deferred by the Owner).
+. *Choosing a ruleset and characters* in the Lobby.
+
+== Deferred extensions
+
+Recorded when the first increment was accepted. None is authorized.
+
+* Composable rule modules, including replacing definitions and resolving conflicts between modules.
+* Choosing a ruleset and characters in the Lobby.
+* Roster entries for the three characters without one, once their identifiers are given.
+* Mount definitions and mount-granted skills, independent of character identity.
+* Designer evaluation points, apart from effect magnitudes.
+* The published character abilities and any skill behaviour (skill stage 3 and later).
+
+== Next
+
+Planned, not authorized: the player domain model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39], after this increment; skill stage 2 is done), then the game entity catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]).
