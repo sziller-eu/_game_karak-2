@@ -57,6 +57,8 @@ Project Owner's clarification.
 reserves "suppression" for a blocked skill and calls a skill changing a rule a waiver, override or exception.
 * *Decision status.* The end-of-turn exclusivity decision is a "Project decision" in Q1 and a "Provisional project
 decision" in the register (Q1.3).
+* *Q5 (Plunder at the Goblin Cave and Stone Eater Mines).* A recommended interpretation, pending the Owner's confirmation;
+not an accepted decision.
 * *Not checked.* The publisher's correction on the Chaos product page, the second Imperium link and the described
 Karak 1 retreat history.
 

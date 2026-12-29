@@ -2,22 +2,23 @@
 :toc: left
 :toclevels: 3
 :sectnums:
-:revdate: 2026-12-27
+:revdate: 2026-12-28
 
 .Document role
-This document records the four rule questions discussed on 2026-12-27, the conclusions reached, their reasoning, and the corresponding design guidelines.
+This document records the five rule questions discussed on 2026-12-27 and 2026-12-28, the conclusions reached, their reasoning, and the corresponding design guidelines.
 It distinguishes published rules from derived interpretations and provisional project decisions.
 It is a discussion record and implementation reference, not a replacement for the official rulebooks.
 
 == Scope and interpretation
 
 The discussion concerns the Base game and the Imperium expansion.
-The scope is limited to the four questions raised:
+The scope is limited to the five questions raised:
 
 . Aderyn's Sneaking: permitted actions, resource gathering, and the hero--monster occupancy invariant.
 . Argentus's King of the Wilds: relocating a monster to the Wizard's own tile.
 . The Lord of Time: reward, inventory classification, coexistence with amulets, and ownership transfer.
 . Argentus's Magical Affinity: Fireball reuse versus consumption of Blessing scrolls.
+. Horan's Plunder: its interaction with the Goblin Cave and Stone Eater Mines.
 
 The following distinction applies throughout this document.
 
@@ -398,6 +399,107 @@ No general right to reuse scrolls, cast an unavailable spell, or modify Blessing
 The interaction is resolved without introducing a house rule.
 Blessing remains consumable; Fireball reuse and the enhanced-use restriction are specific to Magical Affinity.
 
+== Q5 -- Plunder: Goblin Cave and Stone Eater Mines
+
+=== Question
+
+Does Horan's Plunder ability grant additional resources after winning against the resident enemies of the Goblin Cave or Stone Eater Mines?
+Does it double the fixed victory reward?
+How does the Amulet of Resources interact with these encounters?
+
+=== Published rules
+
+Horan's Plunder grants the resources he would have obtained from a normal Gathering Resources action on the tile, after a victorious battle.
+It resolves as a skill benefit rather than consuming another ordinary action opportunity.
+The Base rulebook explicitly includes the Amulet of Resources modifier when determining the result of Plunder.
+
+Imperium's special locations have their own combat and reward rules:
+
+[cols="2,1,2,2", options="header"]
+|=============================================================================
+| Location | Resident enemy strength | Fixed victory reward | Ordinary resource gathering
+| Goblin Cave | 1 | 1 food and 1 wood | Not permitted
+| Stone Eater Mines | 2 | 1 stone | Not permitted
+|=============================================================================
+
+These encounters may benefit from otherwise applicable hero abilities.
+Defeating the inhabitants permits the tile to remain temporarily cleared while at least one hero occupies it.
+Once all heroes have left, the inhabitants return.
+Ordinary resource gathering and city establishment remain prohibited, including while the tile is cleared.
+
+References: <<src-base>>, printed pp. 6, 11, 13; <<src-imperium>>, printed p. 2.
+
+=== Derived interpretation: distinguish combat rewards from landscape yields
+
+Resources received from a combat reward and resources received from a landscape-gathering effect are different reward channels, even when both result in identical resource tokens.
+
+Plunder refers to the landscape-gathering outcome, not the defeated enemy's reward.
+It is not a general multiplier or duplicator of combat rewards.
+
+The caves and mines do not define a legal ordinary Gathering Resources outcome.
+The resources associated with them are specifically awarded for defeating the inhabitants.
+Treating that combat reward as an additional landscape yield would introduce an effect not specified in either rulebook.
+
+The general instruction that heroes can use their abilities in these encounters does not override the individual conditions and scope of each ability.
+For example, War Strategy remains applicable to the combat roll, whereas Plunder has no eligible landscape yield to award.
+
+A broader reading of Plunder's wording could suggest a special exception to ordinary gathering restrictions.
+However, neither rulebook specifies an additional gathering yield for these locations.
+There is no identified publisher clarification resolving this exact interaction.
+
+*Recommended ruling:* Horan receives the fixed victory reward once, with no extra resource award from Plunder.
+
+=== Amulet of Resources
+
+The Amulet of Resources augments a Gathering Resources outcome, including an outcome awarded through Plunder on an eligible ordinary landscape tile.
+It does not increase every resource award regardless of origin.
+
+Consequently, the fixed cave and mine victory rewards are unaffected by the amulet, including when its wearer possesses Plunder.
+
+[cols="2,2,2,2", options="header"]
+|=============================================================================
+| Encounter outcome | Ordinary victory reward | Horan with Plunder | Horan with Plunder and Amulet of Resources
+| Goblin Cave, victory | 1 food + 1 wood | 1 food + 1 wood | 1 food + 1 wood
+| Stone Eater Mines, victory | 1 stone | 1 stone | 1 stone
+| Either location, defeat | None | None | None
+| Traversal of an already cleared location | None | None | None
+|=============================================================================
+
+The amulet does not independently create an eligible Gathering Resources effect on a prohibited tile.
+
+=== Reasoning and balance
+
+Plunder normally makes a successful battle economically more valuable when it liberates a productive landscape tile.
+It does not increase the value of every possible combat reward.
+
+The cave and mine encounters differ from ordinary randomly placed monster armies: the resident enemies may reappear repeatedly as the heroes move away and return.
+Doubling the fixed reward would make these repeatable, low-strength encounters particularly attractive as resource sources.
+
+The recommended interpretation avoids that additional economic incentive without changing the general applicability of combat abilities.
+
+=== Implementation guidelines
+
+Keep the origins of resource awards distinct:
+
+* A combat reward is determined by the defeated enemy or the special encounter.
+* A landscape yield is determined by the tile's ordinary resource-gathering policy.
+* Plunder may resolve after a successful supported battle, but its additional award derives from an eligible landscape yield.
+* Gathering-specific modifiers apply only to an eligible gathering outcome.
+* Defeat and traversal of an already cleared special location do not award the inhabitants' victory reward.
+
+Do not infer a tile's ordinary gathering yield from its combat reward, from its illustrated terrain, or simply from the fact that its defenders were defeated.
+A temporarily cleared cave or mine remains a special location, not an ordinary farm, forest or rock tile.
+
+No Horan-specific exception in the special-location handler is required by this interpretation.
+The skill's resource-effect scope and the tile's gathering policy are sufficient to explain the result.
+
+=== Status
+
+*Published:* Both locations grant fixed rewards for victorious combat and do not permit ordinary resource gathering.
+
+*Recommended derived interpretation:* Plunder and the Amulet of Resources do not duplicate or augment those rewards.
+This is the recommended project ruling pending owner confirmation, not a quoted official clarification of the specific interaction.
+
 == Consolidated decision register
 
 [cols="1,3,2", options="header"]
@@ -413,11 +515,12 @@ Blessing remains consumable; Fireball reuse and the enhanced-use restriction are
 | Q3.3 | Betrayal immediately transfers the die to a different player chosen by the current owner. | Published rule
 | Q4.1 | Magical Affinity affects Fireball only; Blessing and Pickpocket remain consumable. | Published / derived rule
 | Q4.2 | Each retained Fireball contributes +1; at most one per turn can instead be consumed for +2. | Published rule / publisher clarification
+| Q5 | Goblin Caves and Stone Eater Mines grant their fixed victory rewards once; Plunder and the Amulet of Resources add no bonus. | Recommended derived interpretation
 |=============================================================================
 
 == Deferred review
 
-All four questions raised by the project owner have been answered for the scope of the present discussion.
+The five questions raised by the project owner have been addressed for the scope of the present discussion; Q5 is recorded as a recommended interpretation pending confirmation.
 The following are explicitly not additional adopted rules:
 
 * Confirm the actual Karak 1 in-turn history and retreat behavior before carrying it forward.
@@ -433,14 +536,14 @@ These are prospective review points, not claimed defects in an existing implemen
 Base rulebook::
 Albi, _Karak 2_, English edition supplied for this discussion.
 https://albidownload.eu/file/edee/2025/10/albi-karak-2-rules-en.pdf[Official Base rulebook (PDF)].
-Relevant printed pages: 2--6, 8, 10--11.
+Relevant printed pages: 2--6, 8, 10--11, 13.
 
 [[src-imperium]]
 Imperium rulebook::
 Albi, _Karak 2: Imperium_, English edition.
 https://albidownload.eu/file/edee/2025/10/albi-karak-2-imperium-rules-en.pdf[User-supplied Imperium rulebook (PDF)].
 https://www.albi.eu/file/edee/edeeshop/aeu/product/prilohy2/70055/albi-karak-2-imperium-rules-en.pdf[Publisher-hosted English rules, accessible alternative].
-Relevant printed pages: 3--4, 6, 8.
+Relevant printed pages: 2--4, 6, 8.
 The user-supplied Imperium PDF URL could not be opened by the research tool; the publisher's equivalent English edition was consulted instead.
 
 [[src-albi-qa]]

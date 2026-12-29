@@ -160,7 +160,7 @@ Albi also answers questions on product pages, such as https://albi.cz/karak-2-ch
 |Area |State
 
 |Base game, Imperium, Chaos, Inferno |One rulebook each.
-|Victorius, Minimus promos |One sheet each. The Project Owner counts both in the intended roster (2026-12-29); neither is in the code's roster yet.
+|Victorius, Minimus promos |One sheet each. Victorius is represented by `swo` (Swordmaster) in the existing roster; Minimus is not in it yet. The Project Owner's intended roster has 17 characters (2026-12-29).
 |Official FAQ |Version 1.0. It predates Chaos and Inferno, so clarifications on them may exist only online.
 |Cards, tiles, hero boards |Not in the library. Text printed only on components may be missing from the rulebooks.
 |Other publisher promos or later editions |Not checked.
@@ -170,7 +170,7 @@ Albi also answers questions on product pages, such as https://albi.cz/karak-2-ch
 
 . Create `docs/references/rulebooks/`.
 . Download each document above by hand from its link, and save it under the filename shown.
-. Run `sha256sum *.pdf` there and compare with the checksums. A difference means a different edition: record it before relying on it.
+. Run `sha256sum *.pdf` there and compare with the checksums. A difference means the file's contents differ, not necessarily that it is a different edition of the rulebook: compare the files and record the finding before relying on it.
 . Confirm that `git status` shows none of them.
 
 Assistants do not download missing documents on their own; they report them to the Project Owner.
