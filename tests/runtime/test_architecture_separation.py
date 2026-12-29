@@ -80,7 +80,14 @@ def test_engines_depend_on_the_contract_only_never_on_the_runtime(path):
 def test_the_placeholder_engine_imports_only_the_contract():
     names = imports_of(PACKAGE / "engines" / "placeholder.py")
 
-    assert {n for n in names if n.startswith("karak2")} == {"karak2.engine", "karak2.engines.synthetic_board"}
+    assert {n for n in names if n.startswith("karak2")} == {
+        "karak2.engine",
+        "karak2.engine.skills",
+        "karak2.engines.synthetic_board",
+        "karak2.engines.synthetic_skills",
+    }
+    catalogue = imports_of(PACKAGE / "engines" / "synthetic_skills.py")
+    assert {n for n in catalogue if n.startswith("karak2")} == {"karak2.engine.skills"}
     data = imports_of(PACKAGE / "engines" / "synthetic_board.py")
     assert {n for n in data if n.startswith("karak2")} == {"karak2.engine.board"}
 
@@ -136,7 +143,7 @@ def test_scaffold_commands_exist_only_in_the_placeholder_engine():
 
 
 def test_scaffold_command_names_appear_only_in_the_placeholder_module():
-    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra")
+    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra|test_suppress")
     offenders = [
         str(path.relative_to(PACKAGE))
         for path in sorted(PACKAGE.rglob("*.py"))

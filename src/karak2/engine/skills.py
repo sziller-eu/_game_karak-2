@@ -9,11 +9,12 @@ Documented in docs/20-architecture/skills.adoc.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from string import Formatter
 from types import MappingProxyType
+from typing import Any
 
 # tag::skill_values[]
 # A skill id is ``skill_<code>_NN``. The code is a naming label: nothing reads meaning
@@ -175,6 +176,57 @@ def _definition_problems(skill: SkillDefinition) -> list[str]:
     return problems
 
 
+@dataclass(frozen=True)
+class Situation:
+    """The facts about one player that availability conditions are judged by."""
+
+    starting_own_turn: bool = False
+    sharing_a_position: bool = False
+
+
+# tag::skill_conditions[]
+_CONDITIONS: Mapping[Availability, Callable[[Situation], bool]] = MappingProxyType(
+    {
+        Availability.ALWAYS: lambda situation: True,
+        Availability.TURN_START_ONLY: lambda situation: situation.starting_own_turn,
+        Availability.SHARING_A_POSITION: lambda situation: situation.sharing_a_position,
+    }
+)
+# end::skill_conditions[]
+
+
+@dataclass(frozen=True)
+class SkillStatus:
+    """One owned skill as it stands now. The facts are kept apart; usability follows from them."""
+
+    skill: SkillDefinition
+    suppressed: bool
+    condition_met: bool
+    implemented: bool
+
+    # tag::skill_usable[]
+    @property
+    def usable(self) -> bool:
+        return self.implemented and self.condition_met and not self.suppressed
+    # end::skill_usable[]
+
+    def public(self) -> dict[str, Any]:
+        """The status as every participant is shown it."""
+
+        return {
+            "skill_id": self.skill.skill_id,
+            "name": self.skill.name,
+            "description": self.skill.described(),
+            "category": self.skill.category.value,
+            "activation": self.skill.activation.value,
+            "condition": self.skill.availability.value,
+            "condition_met": self.condition_met,
+            "suppressed": self.suppressed,
+            "implemented": self.implemented,
+            "usable": self.usable,
+        }
+
+
 class SkillRegistry:
     """A validated, unchangeable set of definitions, templates and implementations."""
 
@@ -261,6 +313,17 @@ class SkillRegistry:
         if skill_id not in self._implemented:
             raise SkillRegistryError([f"{skill_id!r} has no implemented behaviour."])
         return skill
+
+    def status(self, skill_id: str, situation: Situation, *, suppressed: bool = False) -> SkillStatus:
+        """Evaluate one skill that a player owns. Ownership is the caller's to know."""
+
+        skill = self._known(skill_id)
+        return SkillStatus(
+            skill,
+            suppressed=suppressed,
+            condition_met=_CONDITIONS[skill.availability](situation),
+            implemented=skill_id in self._implemented,
+        )
 
     def _known(self, skill_id: str) -> SkillDefinition:
         try:

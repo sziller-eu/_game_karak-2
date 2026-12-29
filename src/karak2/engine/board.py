@@ -208,6 +208,14 @@ class BoardSnapshot:
         instance_id = self.player_tiles[player_id]
         return next(position for position, tile in self.board.tiles.items() if tile.instance_id == instance_id)
 
+    def shares_position(self, player_id: str) -> bool:
+        """Whether another player stands where this one does."""
+
+        here = self.player_tiles.get(player_id)
+        return here is not None and any(
+            other != player_id and there == here for other, there in self.player_tiles.items()
+        )
+
     def destinations(self, player_id: str) -> Mapping[str, Position]:
         """Where this player could step: the connected tiles, by instance id, with their positions."""
 

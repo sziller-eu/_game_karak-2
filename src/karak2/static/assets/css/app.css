@@ -163,3 +163,13 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .turn-progress { flex-basis: 100%; margin: 0; font-weight: 600; }
 /* The Move row takes its place from the board, so that it stays in the window. */
 @media (min-width: 52.01rem) { .game-main:has(.move-bar:not([hidden])) .board-viewport { height: max(22rem, calc(100vh - 23rem)); } }
+
+.skill-owner h3 { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
+.skill-owner > ul { list-style: none; margin: 0; padding: 0; }
+.skill { border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.4rem 0.5rem; margin-bottom: 0.4rem; overflow-wrap: anywhere; }
+.skill.suppressed { border: 2px dashed var(--bad); }
+.skill-name, .skill-verdict { font-weight: 600; }
+.skill-kind, .skill-facts { color: var(--muted); font-size: 0.8rem; }
+.skill-description { margin: 0.25rem 0; font-size: 0.85rem; }
+.skill-verdict { font-size: 0.85rem; }
+.skill-facts { margin: 0.15rem 0 0; padding-left: 1.1rem; }

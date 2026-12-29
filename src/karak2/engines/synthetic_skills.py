@@ -57,10 +57,10 @@ SKILLS: tuple[SkillDefinition, ...] = (
     ),
 )
 
-# Neither template happens to name the mount skill; a template may.
+# The second template names the mount skill: category does not restrict a template.
 TEMPLATES: tuple[CharacterTemplate, ...] = (
     CharacterTemplate("synthetic_first", "Synthetic first", ("skill_syn_01", "skill_syn_02")),
-    CharacterTemplate("synthetic_second", "Synthetic second", ("skill_syn_01", "skill_syn_03")),
+    CharacterTemplate("synthetic_second", "Synthetic second", ("skill_syn_01", "skill_syn_03", "skill_syn_04")),
 )
 # end::synthetic_catalogue[]
 

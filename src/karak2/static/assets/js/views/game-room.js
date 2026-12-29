@@ -28,6 +28,35 @@ function moveHintText({ actor, moves, progress, responding }) {
   }
 }
 
+function skillGroup(group) {
+  return h(
+    "section",
+    { class: "skill-owner", "data-player": group.id },
+    h(
+      "h3",
+      {},
+      group.token ? h("span", { class: `token-chip tone-${group.token.tone}` }, group.token.number) : null,
+      group.token ? " " : null,
+      group.name,
+    ),
+    h(
+      "ul",
+      {},
+      group.skills.map((skill) =>
+        h(
+          "li",
+          { class: skill.suppressed ? "skill suppressed" : "skill", "data-skill": skill.id, "data-usable": String(skill.usable) },
+          h("div", { class: "skill-name" }, skill.name),
+          h("div", { class: "skill-kind" }, skill.kind),
+          h("p", { class: "skill-description" }, skill.description),
+          h("div", { class: "skill-verdict" }, skill.verdict),
+          h("ul", { class: "skill-facts" }, skill.facts.map((fact) => h("li", {}, fact))),
+        ),
+      ),
+    ),
+  );
+}
+
 /** Without ``onEndTurn`` (the preview page) the turn controls stay disabled. */
 export function createGameRoom({
   onEndTurn = null,
@@ -53,6 +82,15 @@ export function createGameRoom({
   let selection = null;
   const players = h("ul", { class: "players", id: "players" });
   const info = h("dl", { id: "game-info" });
+  const skillList = h("div", { id: "skill-list" });
+  // Read-only: it shows what each player owns and why it can or cannot be used.
+  const skillPanel = h(
+    "section",
+    { class: "panel skills", id: "skills", hidden: true },
+    h("h2", {}, "Skills"),
+    h("p", { class: "hint" }, "Synthetic skills for testing. None of them has an effect yet."),
+    skillList,
+  );
   let rendered = null;
 
   const message = h("p", { class: "turn-message", id: "turn-message", role: "status", hidden: true });
@@ -113,6 +151,7 @@ export function createGameRoom({
     h("section", { class: "panel" }, h("h2", {}, "Game"), info),
     h("section", { class: "panel" }, h("h2", {}, "Turn"), counters, h("div", { class: "row" }, endTurn, finishGame)),
     prototype,
+    skillPanel,
   );
 
   // Selecting a position never moves anyone; only this button does.
@@ -168,6 +207,9 @@ export function createGameRoom({
             )
           : h("li", { class: "room-meta" }, "No players."),
       );
+      const groups = model.skills || [];
+      skillPanel.hidden = !groups.length;
+      replaceChildren(skillList, groups.map(skillGroup));
       replaceChildren(info, model.info.flatMap(([label, value]) => [h("dt", {}, label), h("dd", {}, value)]));
     },
 
