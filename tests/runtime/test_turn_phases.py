@@ -39,7 +39,7 @@ def commands(game):
     return set(view(game)["interaction"]["decision"]["commands"])
 
 
-ALWAYS = {"pass_turn", "test_request", "test_mark", "test_extra"}
+ALWAYS = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress"}
 
 
 def test_each_phase_offers_its_own_commands():

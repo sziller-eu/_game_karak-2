@@ -17,6 +17,8 @@ link:20-architecture/board-and-tiles.adoc#elementary-movement[elementary movemen
 `skip_movement`, `test_action`, `skip_action`, `test_resolve` and `test_extra` (no payload) advance or
 modify the synthetic link:20-architecture/game-flow.adoc#turn-prototype[phase progression]; `game.turn_progress`
 gives `phase`, `completed` and `allowance`. A command the current phase does not permit is refused.
+`test_suppress` (`{"skill_id": ...}`) blocks or restores one of the turn owner's own synthetic skills; `game.skills`
+gives each player's skills and their state, the same for every participant (link:20-architecture/skills.adoc#skills-running[skills]).
 None are game rules.
 (`finish_game` was withdrawn on 2026-12-26; see link:runtime-foundation.adoc#gameplay-authority[gameplay authority].)
 

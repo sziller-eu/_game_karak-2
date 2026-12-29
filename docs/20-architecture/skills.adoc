@@ -14,16 +14,16 @@
 |Stage |Content |State
 
 |1 |Definitions, character templates, the registry, validation and this document. |Accepted by the Project Owner on 2026-12-27.
-|2 |Ownership per player, computed availability, a read-only skill panel. |Not authorized.
+|2 |Ownership per player, computed availability, a read-only skill panel. |Built and accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]).
 |3 |Activation, targeting, freeze and reset through commands, with browser controls. |Not authorized.
 |===
 
-No skill does anything yet: the registry records declarations, and nothing in it runs. No engine or screen uses the registry, and the runtime is unchanged.
+No skill does anything yet: none has behaviour, so none is usable. The placeholder engine uses the registry with the synthetic catalogue (<<skills-running>>); the runtime is unchanged.
 
 [[skills-terms]]
 == Terms
 
-These are separate and must not be merged into one flag. Only the first two have code today.
+These are separate and must not be merged into one flag. Activation, freezing and effective application have no code yet.
 
 [cols="1,4",options="header"]
 |===
@@ -34,7 +34,10 @@ These are separate and must not be merged into one flag. Only the first two have
 |Ownership |The skills a player has in one game. Copied from a template at setup and independent of it afterwards.
 |Suppression |An owned skill is blocked from outside, such as by a curse. The word is used for nothing else.
 |Rule waiver, override or exception |A skill changes a gameplay rule, such as lifting an obligation. This is the skill working, not being suppressed.
-|Availability |Whether a player can use a skill now: owned, not suppressed, its condition met. Computed with a reason, never stored.
+|Availability condition |What must hold for the player, such as its being the start of their turn. Computed, never stored.
+|Implementation declaration |Whether there is a matching <<skills-declarations,implementation declaration>>. Metadata; it does not depend on the player.
+|Executable implementation |Whether behaviour exists that can be run. Separate from the declaration. No skill has any.
+|Usability |Owned, declared, executable, condition met and not suppressed. All five; computed, never stored.
 |Activation |What a player has declared or used. A passive skill needs none.
 |Freezing |A declaration can no longer be changed. It is not suppression.
 |Effective application |Whether the skill changes the outcome of a rule at this moment. A passive skill can apply without activation.
@@ -85,10 +88,10 @@ Building a `SkillRegistry` checks the following and reports the problems togethe
 * templates name only registered skills, each once;
 * an implementation declaration has a definition and agrees with it in activation, target, availability, freeze, reset and parameter names.
 
-A definition may exist before its behaviour. Without a matching declaration it is *unimplemented*, and `require_implemented` refuses it.
+A definition may exist before its behaviour. Without a matching declaration it is *undeclared*, and `require_declared` refuses it.
 
 [[skills-declarations]]
-`SkillImplementation` is a matching declaration, *not proof of executable behaviour*. It holds only metadata, and anyone can construct one. "Implemented" in the registry's methods means "declared". Later stages must therefore ensure that metadata alone cannot enable a skill during play: switching one on requires the code that carries it out to be present, and tests of what that code does. `require_implemented` is necessary for that, not sufficient. No general execution framework is planned here.
+`SkillImplementation` is a matching declaration, *not proof of executable behaviour*. It holds only metadata, and anyone can construct one. So declaration and execution are reported separately, and usability needs both: a declaration alone never makes a skill usable. `is_executable` answers no for every skill until a later stage provides code that carries one out, with tests of what that code does. No general execution framework is planned here.
 
 The checks cannot tell whether the wording of a description matches what an implementation does. That remains part of review.
 
@@ -100,17 +103,48 @@ The checks cannot tell whether the wording of a description matches what an impl
 [[skills-synthetic]]
 == Synthetic catalogue
 
-Invented data that exercises the model. It is not game content, and all of it is unimplemented.
+Invented data that exercises the model. It is not game content, and none of it is declared or executable.
 
 [source,python,indent=0]
 ----
 include::../../src/karak2/engines/synthetic_skills.py[tags=synthetic_catalogue]
 ----
 
+[[skills-running]]
+== In a running game
+
+Stage 2, in the placeholder engine; test scaffolding, not game rules.
+
+Ownership::
+At setup each player gets a copy of a synthetic template's skill list, the templates taken in turn by seat order, because the Lobby has no character selection. Nothing changes ownership during a game yet.
+
+Conditions::
+Evaluated by the server for every owned skill. A turn is "starting" for its owner until the first movement is made or skipped. A position is shared while another player's token stands on it.
++
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/skills.py[tags=skill_conditions]
+----
+
+Usability::
++
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/skills.py[tags=skill_usable]
+----
+
+Suppression::
+The command `test_suppress` lets the turn owner block or restore one of their own skills, so that suppression can be seen. It stays until restored, and is stored apart from ownership, declaration and execution status.
+
+Projection::
+`game.skills` maps each player id to their skills, identical for every participant: `skill_id`, `name`, `description`, `category`, `activation`, `condition`, `condition_met`, `suppressed`, `declared`, `executable`, `usable`.
+
+Panel::
+The Game Room lists every player's skills with these states in words. It has no controls and works nothing out itself. The card with its states follows Karak 1's presentation; its controls and per-skill special cases do not.
+
 [[skills-later]]
 == Intended next, not built
 
-* Stage 2 assigns the synthetic templates by seat order, because the Lobby has no character selection.
 * The server alone evaluates skills. Declarations become choices offered to the control owner, within the existing pending decision; reactions outside one's own turn are left possible.
 * Rules gain named questions (such as a player's combination allowance) one at a time, when a skill needs them. There is no general hook framework.
 

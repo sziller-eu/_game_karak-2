@@ -58,6 +58,7 @@ Served from `src/karak2/static/` (shipped in the wheel, `package-data`); the rou
 |`assets/js/views/game.js` |The in-game view: the Game Room fed from the state projection.
 |`assets/js/views/game-room.js` |Game Room layout: board, players, game information, turn message and controls.
 |`assets/js/turn-model.js` |What is said and enabled about the current turn, from the state projection.
+|`assets/js/skill-model.js` |What the read-only skill panel says about each player's skills (link:20-architecture/skills.adoc#skills-running[skills]).
 |`assets/js/turn-guard.js` |Stops an accidental second turn ending (input handling only).
 |`assets/js/views/board.js` |Board viewport: SVG drawing, input, selection.
 |`assets/js/board/tiles.js` |Synthetic tile definitions, placements and connections (preview only).

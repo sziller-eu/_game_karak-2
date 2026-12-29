@@ -15,6 +15,7 @@ from karak2.engine.skills import (
     Reset,
     SkillDefinition,
     SkillImplementation,
+    Situation,
     SkillRegistry,
     SkillRegistryError,
     Target,
@@ -48,26 +49,29 @@ def problems(definitions=(PASSIVE, DECLARED), templates=(), implementations=()) 
     return " ".join(caught.value.problems)
 
 
-def test_the_synthetic_catalogue_is_valid_and_wholly_unimplemented():
+def test_the_synthetic_catalogue_is_valid_and_wholly_undeclared():
     registry = build_registry()
 
     assert set(registry.skills) == {skill.skill_id for skill in SKILLS}
     assert set(registry.templates) == {template.template_id for template in TEMPLATES}
-    assert not any(registry.is_implemented(skill_id) for skill_id in registry.skills)
+    assert not any(registry.is_declared(skill_id) or registry.is_executable(skill_id) for skill_id in registry.skills)
     for skill_id in registry.skills:
-        with pytest.raises(SkillRegistryError, match="no implemented behaviour"):
-            registry.require_implemented(skill_id)
+        with pytest.raises(SkillRegistryError, match="no matching implementation declaration"):
+            registry.require_declared(skill_id)
 
 
-def test_only_a_matching_implementation_makes_a_skill_usable():
+def test_a_matching_declaration_declares_one_skill_and_makes_nothing_executable():
     registry = SkillRegistry((PASSIVE, DECLARED), implementations=(MATCHING,))
 
-    assert registry.require_implemented("skill_syn_02") is DECLARED
-    assert not registry.is_implemented("skill_syn_01")
+    assert registry.require_declared("skill_syn_02") is DECLARED
+    assert not registry.is_declared("skill_syn_01")
+    assert not registry.is_executable("skill_syn_02")
+    status = registry.status("skill_syn_02", Situation(starting_own_turn=True))
+    assert (status.declared, status.condition_met, status.executable, status.usable) == (True, True, False, False)
 
 
-@pytest.mark.parametrize("call", ["is_implemented", "require_implemented"])
-def test_an_unregistered_skill_is_an_error_not_merely_unimplemented(call):
+@pytest.mark.parametrize("call", ["is_declared", "require_declared", "is_executable"])
+def test_an_unregistered_skill_is_an_error_not_merely_undeclared(call):
     with pytest.raises(SkillRegistryError, match="not a registered skill"):
         getattr(build_registry(), call)("skill_syn_99")
 
@@ -170,7 +174,7 @@ def test_a_template_keeps_its_own_copy_of_the_skill_list():
     assert registry.templates["a"].skill_ids == ("skill_syn_01",)
 
 
-@pytest.mark.parametrize("attribute", ["skills", "templates", "_implemented", "added"])
+@pytest.mark.parametrize("attribute", ["skills", "templates", "_declared", "added"])
 def test_the_registry_collections_cannot_be_reassigned_or_removed(attribute):
     registry = build_registry()
 
@@ -180,7 +184,7 @@ def test_the_registry_collections_cannot_be_reassigned_or_removed(attribute):
         delattr(registry, attribute)
 
     assert set(registry.skills) == {skill.skill_id for skill in SKILLS}
-    assert not registry.is_implemented("skill_syn_01")
+    assert not registry.is_declared("skill_syn_01")
 
 
 def test_a_skill_category_does_not_restrict_which_templates_name_it():

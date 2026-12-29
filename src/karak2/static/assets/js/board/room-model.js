@@ -1,6 +1,7 @@
 // What the Game Room sidebar shows, built either from a server state projection or from
 // fixed sample data for the preview page. Pure functions; no DOM.
 
+import { skillGroups } from "../skill-model.js";
 import { playerTokens } from "./tokens.js";
 
 export const SAMPLE_ROOM = Object.freeze({
@@ -22,6 +23,7 @@ export function roomModel(state) {
   const owners = new Map(state.participants.map((p) => [p.participant_id, p.display_name]));
   const interaction = state.interaction || {};
   const players = state.seats.map((seat) => ({
+    id: seat.player_id,
     name: seat.display_name || owners.get(seat.owner_participant_id) || seat.player_id,
     detail: `seat ${seat.player_id} · ${owners.get(seat.owner_participant_id) || "unowned"}`,
     onTurn: seat.player_id === interaction.turn_owner,
@@ -40,5 +42,6 @@ export function roomModel(state) {
       ["Control", nameWhere("active")],
     ],
     players,
+    skills: skillGroups(state.game?.skills, players),
   };
 }

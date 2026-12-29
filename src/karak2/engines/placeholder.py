@@ -35,6 +35,12 @@ then an action phase. The controlling player's ordinary commands depend on the p
 ``test_extra``
     Synthetic modifier: one more combination, for this turn only.
 
+Each player owns synthetic skills, copied at setup from the templates in turn by seat
+order. They are shown with their state and none of them does anything.
+
+``test_suppress``
+    Prototype: the turn owner blocks, or restores, one of their own skills.
+
 A combination left unfinished is discarded when the turn ends. An exhausted
 allowance ends nothing: only ``pass_turn`` ends a turn.
 
@@ -63,11 +69,13 @@ from karak2.engine import (
     SeatSpec,
     ViewerContext,
 )
+from karak2.engine.skills import SkillRegistry, Situation
 from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
+from karak2.engines.synthetic_skills import build_registry
 
 SCAFFOLD_COMMANDS: frozenset[str] = frozenset(
     {"pass_turn", "test_request", "test_response", "test_mark", "move", "skip_movement"}
-    | {"test_action", "skip_action", "test_resolve", "test_extra"}
+    | {"test_action", "skip_action", "test_resolve", "test_extra", "test_suppress"}
 )
 
 MIN_SEATS = 2
@@ -113,10 +121,20 @@ def _target_player(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {"player_id": player_id}
 
 
+def _own_skill(payload: Mapping[str, Any]) -> dict[str, Any]:
+    skill_id = payload.get("skill_id")
+    if set(payload) != {"skill_id"} or not isinstance(skill_id, str):
+        raise ValueError("this command takes exactly one skill_id.")
+    return {"skill_id": skill_id}
+
+
 class PlaceholderEngine:
     engine_id = "placeholder"
 
-    def __init__(self) -> None:
+    def __init__(self, skills: SkillRegistry | None = None) -> None:
+        self._registry = skills or build_registry()
+        self._owned: dict[str, tuple[str, ...]] = {}
+        self._suppressed: set[tuple[str, str]] = set()  # (player, skill)
         self._player_ids: list[str] = []
         self._names: dict[str, str] = {}
         self._responder: str | None = None
@@ -139,6 +157,9 @@ class PlaceholderEngine:
             ),
             "test_mark": CommandSpec(
                 "test_mark", "Prototype: add a test marker to another player.", _target_player
+            ),
+            "test_suppress": CommandSpec(
+                "test_suppress", "Prototype: block or restore one of your own skills.", _own_skill
             ),
             "test_response": CommandSpec(
                 "test_response", "Prototype: answer a request.", _no_payload
@@ -180,6 +201,13 @@ class PlaceholderEngine:
         self._responder = None
         self._markers = dict.fromkeys(self._player_ids, 0)
         self._board = starting_board(tuple(self._player_ids))
+        # A player's own copy: what is owned is no longer tied to the template.
+        templates = tuple(self._registry.templates.values())
+        self._owned = {
+            player_id: templates[seat % len(templates)].skill_ids if templates else ()
+            for seat, player_id in enumerate(self._player_ids)
+        }
+        self._suppressed = set()
         self._active_index = 0
         self._turns_passed = 0
         self._new_turn()
@@ -195,6 +223,36 @@ class PlaceholderEngine:
             Choice("move", f"Move to ({q},{r})", {"instance_id": instance_id})
             for instance_id, (q, r) in self._board.destinations(player_id).items()
         )
+
+    # -- skills ----------------------------------------------------------------
+
+    def _suppress_choices(self, player_id: str) -> tuple[Choice, ...]:
+        return tuple(
+            Choice(
+                "test_suppress",
+                f"Test: {'restore' if (player_id, skill_id) in self._suppressed else 'suppress'} "
+                f"{self._registry.skills[skill_id].name}",
+                {"skill_id": skill_id},
+            )
+            for skill_id in self._owned[player_id]
+        )
+
+    def _skill_states(self) -> dict[str, list[dict[str, Any]]]:
+        states = {}
+        for player_id, skill_ids in self._owned.items():
+            situation = Situation(
+                starting_own_turn=player_id == self._player_ids[self._active_index]
+                and self._completed == 0
+                and self._phase == "movement",
+                sharing_a_position=self._board.shares_position(player_id),
+            )
+            states[player_id] = [
+                self._registry.status(
+                    skill_id, situation, suppressed=(player_id, skill_id) in self._suppressed
+                ).public()
+                for skill_id in skill_ids
+            ]
+        return states
 
     def interaction(self) -> Interaction | None:
         if not self._started or self._finished:
@@ -235,7 +293,7 @@ class PlaceholderEngine:
         # From an action phase a move starts the next combination, so one must remain.
         may_move = phase == "movement" or (phase == "action" and self._completed + 1 < self._allowance)
         others = [other for other in self._player_ids if other != active]
-        commands = {"pass_turn", "test_request", "test_mark", "test_extra", *steps}
+        commands = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress", *steps}
         if may_move:
             commands.add("move")
         return PendingDecision(
@@ -255,6 +313,7 @@ class PlaceholderEngine:
                     for other in others
                 ),
                 *(self._move_choices(active) if may_move else ()),
+                *self._suppress_choices(active),
             ),
         )
 
@@ -287,6 +346,13 @@ class PlaceholderEngine:
         if command == "test_extra":
             self._allowance += 1
             return {"allowance": self._allowance}
+        if command == "test_suppress":
+            owner = self._player_ids[self._active_index]
+            skill_id = payload["skill_id"]
+            if skill_id not in self._owned[owner]:
+                raise CommandRejected("That is not one of your skills.", code="not_owned")
+            self._suppressed ^= {(owner, skill_id)}
+            return {"player_id": owner, "skill_id": skill_id, "suppressed": (owner, skill_id) in self._suppressed}
         if command == "move":
             # The mover is whoever holds control, never a player named by the client.
             mover = self.interaction().control_owner
@@ -326,6 +392,7 @@ class PlaceholderEngine:
             "active_player_id": self._player_ids[self._active_index] if self._started else None,
             "turns_passed": self._turns_passed,
             "test_markers": dict(self._markers),
+            "skills": self._skill_states(),
             "turn_progress": {
                 "phase": self._current_phase,
                 "completed": self._completed,
