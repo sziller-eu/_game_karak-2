@@ -35,8 +35,9 @@ These are separate and must not be merged into one flag. Activation, freezing an
 |Suppression |An owned skill is blocked from outside, such as by a curse. The word is used for nothing else.
 |Rule waiver, override or exception |A skill changes a gameplay rule, such as lifting an obligation. This is the skill working, not being suppressed.
 |Availability condition |What must hold for the player, such as its being the start of their turn. Computed, never stored.
-|Implementation status |Whether there is a matching <<skills-declarations,implementation declaration>>. It does not depend on the player.
-|Usability |Owned, implemented, condition met and not suppressed. All four; computed, never stored.
+|Implementation declaration |Whether there is a matching <<skills-declarations,implementation declaration>>. Metadata; it does not depend on the player.
+|Executable implementation |Whether behaviour exists that can be run. Separate from the declaration. No skill has any.
+|Usability |Owned, declared, executable, condition met and not suppressed. All five; computed, never stored.
 |Activation |What a player has declared or used. A passive skill needs none.
 |Freezing |A declaration can no longer be changed. It is not suppression.
 |Effective application |Whether the skill changes the outcome of a rule at this moment. A passive skill can apply without activation.
@@ -87,10 +88,10 @@ Building a `SkillRegistry` checks the following and reports the problems togethe
 * templates name only registered skills, each once;
 * an implementation declaration has a definition and agrees with it in activation, target, availability, freeze, reset and parameter names.
 
-A definition may exist before its behaviour. Without a matching declaration it is *unimplemented*, and `require_implemented` refuses it.
+A definition may exist before its behaviour. Without a matching declaration it is *undeclared*, and `require_declared` refuses it.
 
 [[skills-declarations]]
-`SkillImplementation` is a matching declaration, *not proof of executable behaviour*. It holds only metadata, and anyone can construct one. "Implemented" in the registry's methods means "declared". Later stages must therefore ensure that metadata alone cannot enable a skill during play: switching one on requires the code that carries it out to be present, and tests of what that code does. `require_implemented` is necessary for that, not sufficient. No general execution framework is planned here.
+`SkillImplementation` is a matching declaration, *not proof of executable behaviour*. It holds only metadata, and anyone can construct one. So declaration and execution are reported separately, and usability needs both: a declaration alone never makes a skill usable. `is_executable` answers no for every skill until a later stage provides code that carries one out, with tests of what that code does. No general execution framework is planned here.
 
 The checks cannot tell whether the wording of a description matches what an implementation does. That remains part of review.
 
@@ -102,7 +103,7 @@ The checks cannot tell whether the wording of a description matches what an impl
 [[skills-synthetic]]
 == Synthetic catalogue
 
-Invented data that exercises the model. It is not game content, and all of it is unimplemented.
+Invented data that exercises the model. It is not game content, and none of it is declared or executable.
 
 [source,python,indent=0]
 ----
@@ -133,10 +134,10 @@ include::../../src/karak2/engine/skills.py[tags=skill_usable]
 ----
 
 Suppression::
-The command `test_suppress` lets the turn owner block or restore one of their own skills, so that suppression can be seen. It stays until restored, and is stored apart from ownership and implementation status.
+The command `test_suppress` lets the turn owner block or restore one of their own skills, so that suppression can be seen. It stays until restored, and is stored apart from ownership, declaration and execution status.
 
 Projection::
-`game.skills` maps each player id to their skills, identical for every participant: `skill_id`, `name`, `description`, `category`, `activation`, `condition`, `condition_met`, `suppressed`, `implemented`, `usable`.
+`game.skills` maps each player id to their skills, identical for every participant: `skill_id`, `name`, `description`, `category`, `activation`, `condition`, `condition_met`, `suppressed`, `declared`, `executable`, `usable`.
 
 Panel::
 The Game Room lists every player's skills with these states in words. It has no controls and works nothing out itself. The card with its states follows Karak 1's presentation; its controls and per-skill special cases do not.

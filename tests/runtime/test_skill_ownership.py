@@ -10,6 +10,7 @@ from karak2.engine.skills import (
     Availability,
     Situation,
     SkillImplementation,
+    SkillStatus,
     SkillRegistry,
     _CONDITIONS,
 )
@@ -85,25 +86,37 @@ def test_sharing_a_position_follows_the_board():
     assert not fact(game, "p2", "skill_syn_04", "condition_met")
 
 
-def test_no_unimplemented_skill_is_usable_however_its_condition_stands():
-    states = [s for player in skills(start()).values() for s in player]
+def declarations() -> list[SkillImplementation]:
+    """A matching declaration for every synthetic skill. Metadata only: nothing runs."""
 
-    assert any(s["condition_met"] for s in states)
-    assert not any(s["implemented"] or s["usable"] for s in states)
-
-
-def test_usability_needs_implementation_condition_and_no_suppression():
-    declared = [
+    return [
         SkillImplementation(s.skill_id, s.activation, s.target, s.availability, s.freeze, s.reset, frozenset(s.parameters))
         for s in SKILLS
     ]
-    registries = {False: build_registry(), True: SkillRegistry(SKILLS, TEMPLATES, declared)}
 
-    for implemented, met, suppressed in itertools.product((False, True), repeat=3):
-        status = registries[implemented].status("skill_syn_02", Situation(starting_own_turn=met), suppressed=suppressed)
 
-        assert (status.implemented, status.condition_met, status.suppressed) == (implemented, met, suppressed)
-        assert status.usable is (implemented and met and not suppressed)
+def test_no_skill_is_declared_executable_or_usable_however_its_condition_stands():
+    states = [s for player in skills(start()).values() for s in player]
+
+    assert any(s["condition_met"] for s in states)
+    assert not any(s["declared"] or s["executable"] or s["usable"] for s in states)
+
+
+def test_matching_declarations_alone_make_no_skill_usable_in_a_game():
+    engine = PlaceholderEngine(SkillRegistry(SKILLS, TEMPLATES, declarations()))
+    states = [s for player in skills(start(engine=engine)).values() for s in player]
+
+    assert all(s["declared"] for s in states)
+    assert any(s["condition_met"] and not s["suppressed"] for s in states)
+    assert not any(s["executable"] or s["usable"] for s in states)
+
+
+def test_usability_needs_declaration_execution_condition_and_no_suppression():
+    # The rule itself, on statuses built by hand: the registry never reports execution.
+    for declared, executable, met, suppressed in itertools.product((False, True), repeat=4):
+        status = SkillStatus(SKILLS[1], suppressed=suppressed, condition_met=met, declared=declared, executable=executable)
+
+        assert status.usable is (declared and executable and met and not suppressed)
 
 
 def test_every_availability_value_has_one_evaluator():
@@ -117,7 +130,7 @@ def test_suppression_blocks_and_restores_only_that_players_skill():
     do(game, "test_suppress", skill_id="skill_syn_01")
     assert fact(game, "p1", "skill_syn_01", "suppressed")
     assert not fact(game, "p2", "skill_syn_01", "suppressed")
-    for key in ("condition_met", "implemented"):
+    for key in ("condition_met", "declared", "executable"):
         assert fact(game, "p1", "skill_syn_01", key) == before["p1"][0][key]
 
     do(game, "pass_turn")

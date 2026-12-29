@@ -22,7 +22,8 @@ export function skillCard(skill) {
     facts: [
       skill.condition === "always" ? condition : `${condition}: ${skill.condition_met ? "met" : "not met"}`,
       skill.suppressed ? "Suppressed" : "Not suppressed",
-      skill.implemented ? "Implemented" : "Not implemented",
+      skill.declared ? "Implementation declared" : "No implementation declared",
+      skill.executable ? "Executable" : "Not executable",
     ],
   };
 }

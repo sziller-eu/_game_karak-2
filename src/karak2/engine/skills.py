@@ -1,8 +1,9 @@
 """Skill definitions, character templates and the registry that validates them.
 
 Game-neutral and pure: no state of a running game. A definition says what a skill is and
-how it is meant to behave; whether code implements that behaviour is recorded separately,
-so a definition may come first. A declared implementation is not proof that code runs.
+how it is meant to behave, so a definition may come first. Two things are recorded apart
+from it: a matching implementation *declaration*, and *executable* behaviour. A declaration
+is not proof that code runs, and no skill has executable behaviour yet.
 Documented in docs/20-architecture/skills.adoc.
 """
 
@@ -102,7 +103,6 @@ class SkillImplementation:
 
     It is metadata only: it holds nothing that runs and proves no behaviour. Whatever
     later switches a skill on during play must have the executable behaviour itself.
-    A definition without a matching declaration is unimplemented.
     """
 
     skill_id: str
@@ -202,12 +202,13 @@ class SkillStatus:
     skill: SkillDefinition
     suppressed: bool
     condition_met: bool
-    implemented: bool
+    declared: bool  # a matching implementation declaration exists
+    executable: bool  # behaviour exists that can be run
 
     # tag::skill_usable[]
     @property
     def usable(self) -> bool:
-        return self.implemented and self.condition_met and not self.suppressed
+        return self.declared and self.executable and self.condition_met and not self.suppressed
     # end::skill_usable[]
 
     def public(self) -> dict[str, Any]:
@@ -222,7 +223,8 @@ class SkillStatus:
             "condition": self.skill.availability.value,
             "condition_met": self.condition_met,
             "suppressed": self.suppressed,
-            "implemented": self.implemented,
+            "declared": self.declared,
+            "executable": self.executable,
             "usable": self.usable,
         }
 
@@ -230,7 +232,7 @@ class SkillStatus:
 class SkillRegistry:
     """A validated, unchangeable set of definitions, templates and implementations."""
 
-    __slots__ = ("skills", "templates", "_implemented")
+    __slots__ = ("skills", "templates", "_declared")
 
     def __setattr__(self, name: str, value: object) -> None:
         raise AttributeError("A skill registry cannot be changed.")
@@ -274,12 +276,12 @@ class SkillRegistry:
                 if skill_id not in skills
             )
 
-        implemented: dict[str, SkillImplementation] = {}
+        declared: dict[str, SkillImplementation] = {}
         for implementation in implementations:
             who = f"The implementation of {implementation.skill_id!r}"
-            if implementation.skill_id in implemented:
+            if implementation.skill_id in declared:
                 problems.append(f"{who} is given twice.")
-            implemented[implementation.skill_id] = implementation
+            declared[implementation.skill_id] = implementation
             skill = skills.get(implementation.skill_id)
             if skill is None:
                 problems.append(f"{who} has no definition.")
@@ -294,25 +296,33 @@ class SkillRegistry:
             raise SkillRegistryError(problems)
         self.skills: Mapping[str, SkillDefinition]
         self.templates: Mapping[str, CharacterTemplate]
-        self._implemented: frozenset[str]
+        self._declared: frozenset[str]
         object.__setattr__(self, "skills", MappingProxyType(skills))
         object.__setattr__(self, "templates", MappingProxyType(characters))
-        object.__setattr__(self, "_implemented", frozenset(implemented))
+        object.__setattr__(self, "_declared", frozenset(declared))
 
-    def is_implemented(self, skill_id: str) -> bool:
+    def is_declared(self, skill_id: str) -> bool:
+        """Whether the skill has a matching implementation declaration."""
+
         self._known(skill_id)
-        return skill_id in self._implemented
+        return skill_id in self._declared
 
-    def require_implemented(self, skill_id: str) -> SkillDefinition:
+    def require_declared(self, skill_id: str) -> SkillDefinition:
         """The definition of a skill with a matching declaration, or an error saying why not.
 
         Passing this check is necessary to switch a skill on, not sufficient.
         """
 
         skill = self._known(skill_id)
-        if skill_id not in self._implemented:
-            raise SkillRegistryError([f"{skill_id!r} has no implemented behaviour."])
+        if skill_id not in self._declared:
+            raise SkillRegistryError([f"{skill_id!r} has no matching implementation declaration."])
         return skill
+
+    def is_executable(self, skill_id: str) -> bool:
+        """Whether behaviour exists that can be run. None does: nothing here executes skills."""
+
+        self._known(skill_id)
+        return False
 
     def status(self, skill_id: str, situation: Situation, *, suppressed: bool = False) -> SkillStatus:
         """Evaluate one skill that a player owns. Ownership is the caller's to know."""
@@ -322,7 +332,8 @@ class SkillRegistry:
             skill,
             suppressed=suppressed,
             condition_met=_CONDITIONS[skill.availability](situation),
-            implemented=skill_id in self._implemented,
+            declared=self.is_declared(skill_id),
+            executable=self.is_executable(skill_id),
         )
 
     def _known(self, skill_id: str) -> SkillDefinition:

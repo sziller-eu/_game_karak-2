@@ -13,28 +13,39 @@ const skill = (extra = {}) => ({
   condition: "turn_start_only",
   condition_met: true,
   suppressed: false,
-  implemented: false,
+  declared: false,
+  executable: false,
   usable: false,
   ...extra,
 });
 
-test("a met condition does not make an unimplemented skill look usable", () => {
+test("a met condition does not make an non-executable skill look usable", () => {
   const card = skillCard(skill());
 
   assert.equal(card.verdict, "Not usable");
   assert.equal(card.kind, "Hero skill · Declared");
-  assert.deepEqual(card.facts, ["At the start of your turn: met", "Not suppressed", "Not implemented"]);
+  assert.deepEqual(card.facts, [
+    "At the start of your turn: met",
+    "Not suppressed",
+    "No implementation declared",
+    "Not executable",
+  ]);
 });
 
-test("suppression, condition and implementation are said separately", () => {
-  const card = skillCard(skill({ suppressed: true, condition_met: false, implemented: true }));
+test("suppression, condition, declaration and execution are said separately", () => {
+  const card = skillCard(skill({ suppressed: true, condition_met: false, declared: true }));
 
   assert.equal(card.suppressed, true);
-  assert.deepEqual(card.facts, ["At the start of your turn: not met", "Suppressed", "Implemented"]);
+  assert.deepEqual(card.facts, [
+    "At the start of your turn: not met",
+    "Suppressed",
+    "Implementation declared",
+    "Not executable",
+  ]);
 });
 
 test("usability is the server's answer, never worked out here", () => {
-  assert.equal(skillCard(skill({ implemented: true })).verdict, "Not usable");
+  assert.equal(skillCard(skill({ declared: true, executable: true })).verdict, "Not usable");
   assert.equal(skillCard(skill({ usable: true })).verdict, "Usable");
 });
 
