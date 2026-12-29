@@ -15,6 +15,7 @@ PROTOTYPE = Ruleset(
     min_seats=2,
     max_seats=8,
     template_ids=("synthetic_first", "synthetic_second"),
+    entity_counts={"synthetic_double_a": 3, "synthetic_double_b": 2, "synthetic_item": 1, "synthetic_opponent": 1},
 )
 
 # Shows that values depend on the ruleset. No running game selects it yet.
@@ -25,5 +26,6 @@ PROTOTYPE_VARIANT = Ruleset(
     max_seats=8,
     template_ids=("synthetic_second", "synthetic_first"),
     skill_parameters={"skill_syn_02": {"extra_combinations": 2}},
+    entity_counts={"synthetic_double_a": 1, "synthetic_double_b": 4},
 )
 # end::rulesets[]

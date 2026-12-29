@@ -14,10 +14,12 @@
 
 |`karak2.engine.skills` |Shapes of skill and template, the validating registry, evaluation. |Any particular skill.
 |`karak2.engine.player` |The players of one game: seat id, template reference, owned and suppressed skills. |Names, seat ownership, positions, turn state, skill status.
+|`karak2.engine.entities` |Definitions, instances and locations of entities. |Any particular entity, rules, capacity, drawing.
+|`karak2.engines.entity_catalog` |Synthetic entity definitions. |Counts, game content.
 |`karak2.engine.rules` |The shape of a ruleset, and applying it to a registry. |Any particular value.
 |`karak2.engines.character_catalog` |Character roster and synthetic skills and templates: the one place definitions are written. |Ruleset values, session state.
 |`karak2.engines.gameplay_config` |The rulesets: the one place gameplay values are chosen. |Definitions, deployment settings.
-|The engine (placeholder) |Per-game state: the player values, turn state, phases. |Definitions, a second copy of ownership.
+|The engine (placeholder) |Per-game state: the player values, the entities, turn state, phases. |Definitions, a second copy of ownership.
 |`karak2.core` |Deployment configuration, unchanged and unrelated. |Gameplay values.
 |===
 
@@ -70,13 +72,65 @@ One owner for each fact::
 |Scaffold test markers |Engine; test scaffolding, not player state
 |===
 +
-Later, and not built: health belongs to the player; an inventory is its own value held by the player; a player holds mount ids, while mount definitions and the skills they grant stay independent of characters; statistics are a separate record keyed by player id.
+Possession is recorded by an entity's location, in the <<entity-model,entity model>>, and nowhere on the player. This replaces the earlier line that a player would hold an inventory value (Owner, 2026-12-30).
++
+Later, and not built: health belongs to the player; a player holds mount ids, while mount definitions and the skills they grant stay independent of characters; statistics are a separate record keyed by player id.
 
 Validation::
 Ids are non-empty, unique plain text, no skill is owned twice, every skill and template is known to the registry, at setup and on every update, only owned skills can be suppressed, and every player, and no one else, has a board position after setup.
 
 Publication::
 The public projection is what it was before the model: the engine builds each published field explicitly, so a new field on a player is not published by default. There is no persistence or restore format.
+
+[[entity-model]]
+== Entity model
+
+https://github.com/sziller-eu/_game_karak-2/issues/40[Issue 40]; the proposal and its four decisions were accepted on 2026-12-30. It covers army and item tokens and items. All definitions are synthetic.
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/entities.py[tags=entity_definition]
+----
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/entities.py[tags=entity_location]
+----
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/entities.py[tags=entity]
+----
+
+Three layers:: A definition says what a kind is, a ruleset says how many there are (`entity_counts`), and an entity is one instance. Changing counts changes no definition.
+
+One owner for each fact::
+[cols="2,3",options="header"]
+|===
+|Fact |Owner
+|What a kind of entity is |Entity catalogue
+|How many are in a game |Ruleset
+|Which instances exist and where each is, so also who has it |`Entities`
+|Places and their connections |Board model, referred to by instance id
+|Players |Player model, referred to by id
+|===
+
+Inventory:: A derived view, `held_by(player_id)`, never a stored list. Capacity and equipment slots are deferred.
+
+Faces::
+An instance keeps its identity and definition through every move, and will through a face change. Which face is exposed is not stored yet, and is *not* to be inferred from the location; it will be explicit when a rule needs it.
+
+Structure and legality::
+The model refuses ids that are not plain text, unknown definitions, players and places, repeated instances and malformed definitions, at setup and on every move. It does not judge play: for example, it does not forbid a player holding an opponent-only entity or any number of items. Legality belongs to the rules that will issue the moves.
+
+Visibility::
+The contents of the supply are server-private. Instance ids are random and say nothing about their definition. Nothing about entities is published yet. When state is disclosed, every participant receives the same disclosed state, and it is listed explicitly, never the whole collection.
+
+In the running game::
+The placeholder engine creates the ruleset's synthetic entities at setup, all in the supply. No command moves them.
+
+Not entities::
+Landscape tiles stay in the board model. Unit dice and resources are interchangeable counts. Buildings, cities, single special objects, mounts and event cards are deferred.
 
 == Karak 1 as reference
 
@@ -89,7 +143,7 @@ Read at `7317546` (`origin/development`), read-only. No code, data or assets wer
 |`domain/character_catalog.py`: skill catalogue, character classes, lookups |One catalogue module; characters refer to skills by id; lookups through one object. |Untyped entries, image paths inside character data, unvalidated values.
 |`core/config.py`: rule values in one file, per-skill values, a copy per game, a list of what a lobby may change |One place for values, per-skill values by skill id, values fixed for each game. A lobby's list of changeable values is a later step. |Unchecked dictionaries; numbers repeated in skill descriptions; test switches among rules.
 |`domain/player.py`: player state |For https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39]: per-game state apart from definitions, suppression apart from ownership. |Presentation paths and single-skill fields on the player.
-|`domain/game_entities.py`: tiles, entities, items |For https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]: static archetypes apart from placed instances. |Its content and assets.
+|`domain/game_entities.py`: tiles, entities, items |For https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40], read at `7317546`: definitions apart from instances; packs that add counts, a seed for later modules. |Copies without identity, contents stored on the tile, unchecked dictionaries, image paths and point values, its content and assets.
 |===
 
 == What the rulebooks ask of this design
@@ -140,7 +194,11 @@ Recorded when the first increment was accepted. None is authorized.
 * The published character abilities and any skill behaviour (skill stage 3 and later).
 * Acquiring a skill from several sources, such as a character and a mount at once, and recording where each owned skill came from (with mounts).
 * Suppression with several causes, or with exceptions. Today it is one plain block per skill.
+* Inventory capacity, equipment slots and every rule about taking, dropping or using an entity.
+* The exposed face of an entity; drawing from the supply; more than one supply.
+* Counted supplies (unit dice, resources), buildings, single special objects, event cards.
+* Real entity content. The rulebooks do not give every token's strength and reward; the Owner would have to supply them.
 
 == Next
 
-The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). Planned, not authorized: the game entity catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]).
+The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The <<entity-model,entity model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/47[PR 47]). With it, the current milestone ends (Owner, 2026-12-30): no further implementation is authorized, including skill execution and tile rendering.

@@ -9,6 +9,10 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 
 == Immediate continuation
 
+The milestone of integrated player and entity domain foundations is reached and the development milestone is concluded
+(Project Owner, 2026-12-30). *No further implementation is authorized*, including skill execution and tile rendering.
+New work needs a new direction from the Project Owner.
+
 . The Gameplay Control and Interaction Flow Prototype (https://github.com/sziller-eu/_game_karak-2/issues/13[issue 13])
 is complete and accepted: turn progression, temporary control transfer and an automatic effect. Its interactions
 are scaffolding, not game rules. No next gameplay increment is authorized by it.
@@ -41,10 +45,11 @@ link:../20-architecture/domain-catalogue.adoc[record]): the first increment is c
 accepted (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]); deferred extensions are listed in the record. 
 . Player domain model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39],
 link:../20-architecture/domain-catalogue.adoc#player-model[record]): completed and
-accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The game entity
-catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]) is next, as a proposal before any code. The
-current milestone ends with the player and entity foundations integrated (2026-12-29); tile artwork and
-logical-visual integration are revisited after it.
+accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). 
+. Entity domain model (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40],
+link:../20-architecture/domain-catalogue.adoc#entity-model[record]): completed and
+accepted (https://github.com/sziller-eu/_game_karak-2/pull/47[PR 47]). Tile artwork and logical-visual integration
+are to be revisited after the milestone.
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of
 01C-2 Lobby (including leave and close controls), 01C-3 Game, 01C-4 Results.
 
