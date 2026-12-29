@@ -9,6 +9,10 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 
 == Immediate continuation
 
+The milestone of integrated player and entity domain foundations is reached and the development milestone is concluded
+(Project Owner, 2026-12-30). *No further implementation is authorized*, including skill execution and tile rendering.
+New work needs a new direction from the Project Owner.
+
 . The Gameplay Control and Interaction Flow Prototype (https://github.com/sziller-eu/_game_karak-2/issues/13[issue 13])
 is complete and accepted: turn progression, temporary control transfer and an automatic effect. Its interactions
 are scaffolding, not game rules. No next gameplay increment is authorized by it.
@@ -43,9 +47,9 @@ accepted (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]); deferred 
 link:../20-architecture/domain-catalogue.adoc#player-model[record]): completed and
 accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). 
 . Entity domain model (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40],
-link:../20-architecture/domain-catalogue.adoc#entity-model[record]): implemented, awaiting review. With it integrated
-the current milestone is reached (2026-12-30) and no further implementation is authorized, including skill execution
-and tile rendering. Tile artwork and logical-visual integration are to be revisited after the milestone.
+link:../20-architecture/domain-catalogue.adoc#entity-model[record]): completed and
+accepted (https://github.com/sziller-eu/_game_karak-2/pull/47[PR 47]). Tile artwork and logical-visual integration
+are to be revisited after the milestone.
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of
 01C-2 Lobby (including leave and close controls), 01C-3 Game, 01C-4 Results.
 

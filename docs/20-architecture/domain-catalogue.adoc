@@ -201,4 +201,4 @@ Recorded when the first increment was accepted. None is authorized.
 
 == Next
 
-The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The <<entity-model,entity model>> is implemented. With it integrated, the current milestone ends (Owner, 2026-12-30): no further implementation is authorized, including skill execution and tile rendering.
+The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The <<entity-model,entity model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/47[PR 47]). With it, the current milestone ends (Owner, 2026-12-30): no further implementation is authorized, including skill execution and tile rendering.
