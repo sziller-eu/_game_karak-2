@@ -40,7 +40,8 @@ The library now lives in `docs/20-architecture/references/rulebooks/`
 link:../20-architecture/domain-catalogue.adoc[record]): the first increment is completed and
 accepted (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]); deferred extensions are listed in the record. 
 . Player domain model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39],
-link:../20-architecture/domain-catalogue.adoc#player-model[record]): implemented, awaiting review. The game entity
+link:../20-architecture/domain-catalogue.adoc#player-model[record]): completed and
+accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The game entity
 catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]) is next, as a proposal before any code. The
 current milestone ends with the player and entity foundations integrated (2026-12-29); tile artwork and
 logical-visual integration are revisited after it.

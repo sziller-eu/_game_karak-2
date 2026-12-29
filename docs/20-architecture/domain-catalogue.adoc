@@ -143,4 +143,4 @@ Recorded when the first increment was accepted. None is authorized.
 
 == Next
 
-The <<player-model,player model>> is implemented. Planned, not authorized: the game entity catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]).
+The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). Planned, not authorized: the game entity catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]).

@@ -28,7 +28,7 @@
 |Skills |Definitions, character templates, a validating registry, a synthetic catalogue and a roster without skills (link:../20-architecture/skills.adoc[skills]). No skill has an implementation declaration or executable behaviour. Definitions and registry accepted by the Project Owner.
 |Skill ownership |Each player owns synthetic skills, with server-computed conditions, suppression and a read-only panel (link:../20-architecture/skills.adoc#skills-running[record]). Nothing is usable. Accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]).
 |Catalogue and rulesets |One catalogue module and central ruleset values; descriptions follow the values (link:../20-architecture/domain-catalogue.adoc[record]). One ruleset is used; none can be chosen. First increment accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]).
-|Player model |Immutable player values hold identity, template reference, owned skills and suppression; published state is unchanged (link:../20-architecture/domain-catalogue.adoc#player-model[record]).
+|Player model |Immutable player values hold identity, template reference, owned skills and suppression; published state is unchanged (link:../20-architecture/domain-catalogue.adoc#player-model[record]). Accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]).
 |Authentication |Participant tokens enforced. Application authentication is `disabled` or `required`; no provider ships.
 |Persistence |None; a restart loses all games.
 |===
@@ -41,7 +41,7 @@ Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3
 |===
 |Check |Result
 
-|`pytest` on this change |VERIFIED 2026-12-29, Python 3.10.12, existing development environment, Node available: 982 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
+|`pytest` on this change |VERIFIED 2026-12-29, Python 3.10.12, existing development environment, Node available: 996 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
 |Real-browser checks |VERIFIED 2026-12-28 in Chromium on this change: 21 skill checks in Multiplayer and Hotseat, 22 phase, 22 movement, 26 control-transfer and marker, 17 turn-progression, 12 token, 11 server-board, 23 tile-demonstrator and 33 Lobby checks, and the board checks, all passed. One movement check once failed on a timing race in the check script and passed on two reruns.
 |Browser check of the catalogue increment |VERIFIED 2026-12-29 in Chromium: 8 short checks in Hotseat and Multiplayer (assignment, description, allowance, nothing usable, declaration and execution shown apart, suppression, identical host and guest, no console errors).
 |Player model |VERIFIED 2026-12-29: published state and choice labels identical to `development` over 120 scripted games; the 8 short Chromium checks passed again.
