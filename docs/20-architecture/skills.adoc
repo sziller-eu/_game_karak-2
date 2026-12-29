@@ -14,7 +14,7 @@
 |Stage |Content |State
 
 |1 |Definitions, character templates, the registry, validation and this document. |Accepted by the Project Owner on 2026-12-27.
-|2 |Ownership per player, computed availability, a read-only skill panel. |Built, awaiting the owner's review.
+|2 |Ownership per player, computed availability, a read-only skill panel. |Built and accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]).
 |3 |Activation, targeting, freeze and reset through commands, with browser controls. |Not authorized.
 |===
 

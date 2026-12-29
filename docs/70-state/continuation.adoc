@@ -28,8 +28,8 @@ been started, and open turn questions are deferred
 . Next by owner direction of 2026-12-27: the foundational skill architecture, ahead of tile discovery
 (link:../10-product/goals.adoc[goals]). The design is accepted (link:../20-architecture/skills.adoc[skills],
 https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); stage 1 is accepted (https://github.com/sziller-eu/_game_karak-2/pull/36[PR 36]), and the issue stays open for stages 2
-and 3. Stage 2 (ownership, availability, read-only panel) was authorized on 2026-12-28; it is implemented and awaits the
-Owner's review.
+and 3. Stage 2 (ownership, availability, read-only panel) is completed and accepted
+(https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]). Stage 3 is deferred.
 Stage 3 is not authorized. Mount skill identifiers, mount acquisition and skill evaluation are
 . Gameplay reference library (https://github.com/sziller-eu/_game_karak-2/issues/37[issue 37]):
 link:../references/README.adoc[inventory and citation convention]; documentation only, accepted

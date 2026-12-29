@@ -26,7 +26,7 @@
 |Elementary movement |A server-checked step to a connected neighbouring tile (link:../20-architecture/board-and-tiles.adoc#elementary-movement[record]). No reach, cost or phase rules. Accepted by the Project Owner.
 |Turn phases |Synthetic movement-action combinations with manual turn ending (link:../20-architecture/game-flow.adoc#turn-prototype[record]). No combat, inventory or skills. Accepted by the Project Owner.
 |Skills |Definitions, character templates, a validating registry, a synthetic catalogue and a roster without skills (link:../20-architecture/skills.adoc[skills]). No skill has an implementation declaration or executable behaviour. Definitions and registry accepted by the Project Owner.
-|Skill ownership |Each player owns synthetic skills, with server-computed conditions, suppression and a read-only panel (link:../20-architecture/skills.adoc#skills-running[record]). Nothing is usable. Awaiting the owner's review.
+|Skill ownership |Each player owns synthetic skills, with server-computed conditions, suppression and a read-only panel (link:../20-architecture/skills.adoc#skills-running[record]). Nothing is usable. Accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/42[PR 42]).
 |Authentication |Participant tokens enforced. Application authentication is `disabled` or `required`; no provider ships.
 |Persistence |None; a restart loses all games.
 |===
