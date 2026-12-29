@@ -4,7 +4,7 @@
 :toclevels: 2
 
 *Document role* — Authoritative record of the catalogue and configuration layers. +
-*Task* — https://github.com/sziller-eu/_game_karak-2/issues/38[Issue 38] (owner direction of 2026-12-29). The first increment is built and awaits the owner's review. Skill terms and naming stay in link:skills.adoc[Skills].
+*Task* — https://github.com/sziller-eu/_game_karak-2/issues/38[Issue 38] (owner direction of 2026-12-29). The first increment is completed and accepted by the Project Owner (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]). Skill terms and naming stay in link:skills.adoc[Skills].
 
 == Layers
 
@@ -89,6 +89,17 @@ None blocked this increment.
 . *Skill evaluation* (deferred).
 . *Composing rulesets:* how modules combine, replace definitions and conflict (deferred by the Owner).
 . *Choosing a ruleset and characters* in the Lobby.
+
+== Deferred extensions
+
+Recorded when the first increment was accepted. None is authorized.
+
+* Composable rule modules, including replacing definitions and resolving conflicts between modules.
+* Choosing a ruleset and characters in the Lobby.
+* Roster entries for the three characters without one, once their identifiers are given.
+* Mount definitions and mount-granted skills, independent of character identity.
+* Designer evaluation points, apart from effect magnitudes.
+* The published character abilities and any skill behaviour (skill stage 3 and later).
 
 == Next
 
