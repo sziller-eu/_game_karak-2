@@ -13,10 +13,11 @@
 |Module |Holds |Does not hold
 
 |`karak2.engine.skills` |Shapes of skill and template, the validating registry, evaluation. |Any particular skill.
+|`karak2.engine.player` |The players of one game: seat id, template reference, owned and suppressed skills. |Names, seat ownership, positions, turn state, skill status.
 |`karak2.engine.rules` |The shape of a ruleset, and applying it to a registry. |Any particular value.
 |`karak2.engines.character_catalog` |Character roster and synthetic skills and templates: the one place definitions are written. |Ruleset values, session state.
 |`karak2.engines.gameplay_config` |The rulesets: the one place gameplay values are chosen. |Definitions, deployment settings.
-|The engine (placeholder) |Per-game state: ownership, suppression, phases. |Definitions.
+|The engine (placeholder) |Per-game state: the player values, turn state, phases. |Definitions, a second copy of ownership.
 |`karak2.core` |Deployment configuration, unchanged and unrelated. |Gameplay values.
 |===
 
@@ -39,6 +40,43 @@ include::../../src/karak2/engines/gameplay_config.py[tags=rulesets]
 * An implementation declaration survives, because its contract names parameters, not their values. A ruleset never makes a skill declared, executable or usable: those stay apart, as in link:skills.adoc#skills-declarations[Skills].
 * Point values of the evaluation system are *not* parameters. No field exists for them while evaluation is deferred.
 * A game is built with one ruleset. No player or host can choose one yet; `prototype` is used.
+
+[[player-model]]
+== Player model
+
+https://github.com/sziller-eu/_game_karak-2/issues/39[Issue 39]; the proposal and its four decisions were accepted on 2026-12-29.
+
+[source,python,indent=0]
+----
+include::../../src/karak2/engine/player.py[tags=player]
+----
+
+`Players` holds them in seat order. Both are immutable: a change returns a new value, so a refused command leaves nothing half-changed.
+
+Identity:: The seat id is the player's id. There is no second identifier.
+
+Template::
+A record of where the skills came from. They are copied once at setup, and nothing recalculates ownership from the template afterwards. It is stored but not published.
+
+One owner for each fact::
+[cols="2,3",options="header"]
+|===
+|Fact |Owner
+|Seats, names, which participant owns a seat |Runtime
+|Turn order, counters, phase, control transfer |Engine turn state
+|Positions |Board snapshot
+|Definitions and templates |Catalogue and registry
+|Owned skills, suppression, template reference |Player model
+|Scaffold test markers |Engine; test scaffolding, not player state
+|===
++
+Later, and not built: health belongs to the player; an inventory is its own value held by the player; a player holds mount ids, while mount definitions and the skills they grant stay independent of characters; statistics are a separate record keyed by player id.
+
+Validation::
+Ids are non-empty, unique plain text, no skill is owned twice, every skill and template is known to the registry, at setup and on every update, only owned skills can be suppressed, and every player, and no one else, has a board position after setup.
+
+Publication::
+The public projection is what it was before the model: the engine builds each published field explicitly, so a new field on a player is not published by default. There is no persistence or restore format.
 
 == Karak 1 as reference
 
@@ -100,7 +138,9 @@ Recorded when the first increment was accepted. None is authorized.
 * Mount definitions and mount-granted skills, independent of character identity.
 * Designer evaluation points, apart from effect magnitudes.
 * The published character abilities and any skill behaviour (skill stage 3 and later).
+* Acquiring a skill from several sources, such as a character and a mount at once, and recording where each owned skill came from (with mounts).
+* Suppression with several causes, or with exceptions. Today it is one plain block per skill.
 
 == Next
 
-Planned, not authorized: the player domain model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39], after this increment; skill stage 2 is done), then the game entity catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]).
+The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). Planned, not authorized: the game entity catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]).

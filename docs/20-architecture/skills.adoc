@@ -116,7 +116,7 @@ include::../../src/karak2/engines/character_catalog.py[tags=synthetic_catalogue]
 Stage 2, in the placeholder engine; test scaffolding, not game rules.
 
 Ownership::
-At setup each player gets a copy of a synthetic template's skill list, the ruleset's templates taken in turn by seat order, because the Lobby has no character selection. Nothing changes ownership during a game yet.
+At setup each player gets a copy of a synthetic template's skill list, the ruleset's templates taken in turn by seat order, because the Lobby has no character selection. Nothing changes ownership during a game yet. Ownership and suppression are held by the link:domain-catalogue.adoc#player-model[player model].
 
 Conditions::
 Evaluated by the server for every owned skill. A turn is "starting" for its owner until the first movement is made or skipped. A position is shared while another player's token stands on it.

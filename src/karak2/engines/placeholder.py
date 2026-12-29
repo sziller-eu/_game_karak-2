@@ -69,6 +69,7 @@ from karak2.engine import (
     SeatSpec,
     ViewerContext,
 )
+from karak2.engine.player import Players
 from karak2.engine.rules import Ruleset
 from karak2.engine.skills import SkillRegistry, Situation
 from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
@@ -132,9 +133,7 @@ class PlaceholderEngine:
     def __init__(self, skills: SkillRegistry | None = None, ruleset: Ruleset = PROTOTYPE) -> None:
         self._rules = ruleset
         self._registry = ruleset.apply(skills or build_registry())
-        self._owned: dict[str, tuple[str, ...]] = {}
-        self._suppressed: set[tuple[str, str]] = set()  # (player, skill)
-        self._player_ids: list[str] = []
+        self._players = Players()  # ownership and suppression
         self._names: dict[str, str] = {}
         self._responder: str | None = None
         self._markers: dict[str, int] = {}
@@ -166,6 +165,10 @@ class PlaceholderEngine:
             **{name: CommandSpec(name, f"Prototype: {label}.", _no_payload) for name, label in _LABELS.items()},
         }
 
+    @property
+    def _player_ids(self) -> tuple[str, ...]:
+        return self._players.ids
+
     # -- combinations ----------------------------------------------------------
 
     def _new_turn(self) -> None:
@@ -195,18 +198,13 @@ class PlaceholderEngine:
             raise CommandRejected("The game has already been set up.", code="already_started")
         if not seats:
             raise CommandRejected("At least one seat is required.", code="no_seats")
-        self._player_ids = [seat.player_id for seat in seats]
+        self._players = Players.create(
+            (seat.player_id for seat in seats), self._registry, self._rules.template_ids
+        ).require_known(self._registry)
         self._names = {seat.player_id: seat.display_name for seat in seats}
         self._responder = None
         self._markers = dict.fromkeys(self._player_ids, 0)
-        self._board = starting_board(tuple(self._player_ids))
-        # A player's own copy: what is owned is no longer tied to the template.
-        templates = [self._registry.templates[t] for t in self._rules.template_ids]
-        self._owned = {
-            player_id: templates[seat % len(templates)].skill_ids if templates else ()
-            for seat, player_id in enumerate(self._player_ids)
-        }
-        self._suppressed = set()
+        self._board = starting_board(self._player_ids).require_players(self._player_ids)
         self._active_index = 0
         self._turns_passed = 0
         self._new_turn()
@@ -226,19 +224,21 @@ class PlaceholderEngine:
     # -- skills ----------------------------------------------------------------
 
     def _suppress_choices(self, player_id: str) -> tuple[Choice, ...]:
+        player = self._players[player_id]
         return tuple(
             Choice(
                 "test_suppress",
-                f"Test: {'restore' if (player_id, skill_id) in self._suppressed else 'suppress'} "
+                f"Test: {'restore' if skill_id in player.suppressed else 'suppress'} "
                 f"{self._registry.skills[skill_id].name}",
                 {"skill_id": skill_id},
             )
-            for skill_id in self._owned[player_id]
+            for skill_id in player.skill_ids
         )
 
     def _skill_states(self) -> dict[str, list[dict[str, Any]]]:
         states = {}
-        for player_id, skill_ids in self._owned.items():
+        for player in self._players:
+            player_id = player.player_id
             situation = Situation(
                 starting_own_turn=player_id == self._player_ids[self._active_index]
                 and self._completed == 0
@@ -247,9 +247,9 @@ class PlaceholderEngine:
             )
             states[player_id] = [
                 self._registry.status(
-                    skill_id, situation, suppressed=(player_id, skill_id) in self._suppressed
+                    skill_id, situation, suppressed=skill_id in player.suppressed
                 ).public()
-                for skill_id in skill_ids
+                for skill_id in player.skill_ids
             ]
         return states
 
@@ -346,12 +346,17 @@ class PlaceholderEngine:
             self._allowance += 1
             return {"allowance": self._allowance}
         if command == "test_suppress":
-            owner = self._player_ids[self._active_index]
+            owner = self._players[self._player_ids[self._active_index]]
             skill_id = payload["skill_id"]
-            if skill_id not in self._owned[owner]:
+            if skill_id not in owner.skill_ids:
                 raise CommandRejected("That is not one of your skills.", code="not_owned")
-            self._suppressed ^= {(owner, skill_id)}
-            return {"player_id": owner, "skill_id": skill_id, "suppressed": (owner, skill_id) in self._suppressed}
+            owner = owner.with_suppression_toggled(skill_id)
+            self._players = self._players.updated(owner, self._registry)
+            return {
+                "player_id": owner.player_id,
+                "skill_id": skill_id,
+                "suppressed": skill_id in owner.suppressed,
+            }
         if command == "move":
             # The mover is whoever holds control, never a player named by the client.
             mover = self.interaction().control_owner

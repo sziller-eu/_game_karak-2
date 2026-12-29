@@ -38,9 +38,13 @@ The library now lives in `docs/20-architecture/references/rulebooks/`
 (https://github.com/sziller-eu/_game_karak-2/issues/44[issue 44], https://github.com/sziller-eu/_game_karak-2/pull/45[PR 45]).
 . Domain catalogue and gameplay configuration (https://github.com/sziller-eu/_game_karak-2/issues/38[issue 38],
 link:../20-architecture/domain-catalogue.adoc[record]): the first increment is completed and
-accepted (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]); deferred extensions are listed in the record. The player model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39]) and the game entity catalogue
-(https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]) are planned. For issue 39 only an architectural proposal
-is authorized (2026-12-29), for review before any code.
+accepted (https://github.com/sziller-eu/_game_karak-2/pull/43[PR 43]); deferred extensions are listed in the record. 
+. Player domain model (https://github.com/sziller-eu/_game_karak-2/issues/39[issue 39],
+link:../20-architecture/domain-catalogue.adoc#player-model[record]): completed and
+accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The game entity
+catalogue (https://github.com/sziller-eu/_game_karak-2/issues/40[issue 40]) is next, as a proposal before any code. The
+current milestone ends with the player and entity foundations integrated (2026-12-29); tile artwork and
+logical-visual integration are revisited after it.
 . Then, each on separate approval and in the order given by link:../10-product/goals.adoc[goals]: the rest of
 01C-2 Lobby (including leave and close controls), 01C-3 Game, 01C-4 Results.
 

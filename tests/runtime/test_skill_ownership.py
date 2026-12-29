@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 
 import pytest
 
@@ -53,7 +54,7 @@ def test_ownership_is_a_players_own_and_leaves_the_template_alone():
     engine = PlaceholderEngine()
     game = start(engine=engine)
 
-    engine._owned["p1"] = ("skill_syn_03",)
+    engine._players = engine._players.updated(replace(engine._players["p1"], skill_ids=("skill_syn_03",)), engine._registry)
 
     assert [s["skill_id"] for s in skills(game)["p3"]] == FIRST
     assert list(engine._registry.templates["synthetic_first"].skill_ids) == FIRST
