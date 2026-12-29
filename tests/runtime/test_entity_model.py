@@ -171,6 +171,15 @@ def test_a_ruleset_refuses_a_count_that_is_not_a_whole_number(count):
         Ruleset("r", 2, 2, 4, (), entity_counts={"synthetic_item": count})
 
 
+@pytest.mark.parametrize("key", [Text("synthetic_item"), "", 1], ids=["subclass", "empty", "number"])
+@pytest.mark.parametrize("count", [0, 1])
+def test_counts_are_keyed_by_plain_text_ids_even_when_zero(key, count):
+    with pytest.raises(RulesetError):
+        Ruleset("r", 2, 2, 4, (), entity_counts={key: count})
+    with pytest.raises(EntityError):
+        create({key: count})
+
+
 def test_an_engine_refuses_a_ruleset_naming_an_unknown_definition():
     with pytest.raises(EntityError):
         PlaceholderEngine(ruleset=Ruleset("r", 2, 2, 4, (), entity_counts={"nothing": 1}))

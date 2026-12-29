@@ -46,6 +46,8 @@ class Ruleset:
             MappingProxyType({k: MappingProxyType(dict(v)) for k, v in self.skill_parameters.items()}),
         )
         object.__setattr__(self, "entity_counts", MappingProxyType(dict(self.entity_counts)))
+        if not all(type(key) is str and key for key in self.entity_counts):
+            raise RulesetError("Entity counts are keyed by definition ids in plain text.")
         if not all(type(count) is int and count >= 0 for count in self.entity_counts.values()):
             raise RulesetError("Entity counts are whole numbers, not negative.")
         if not self.ruleset_id:

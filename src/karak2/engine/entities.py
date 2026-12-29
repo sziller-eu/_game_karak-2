@@ -83,6 +83,7 @@ class EntityCatalogue:
             raise EntityError("A definition is given twice.")
 
     def __getitem__(self, definition_id: str) -> EntityDefinition:
+        _require_id(definition_id, "A definition reference")
         for definition in self.definitions:
             if definition.definition_id == definition_id:
                 return definition
