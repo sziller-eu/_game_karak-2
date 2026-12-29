@@ -39,7 +39,7 @@ Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3
 |===
 |Check |Result
 
-|`pytest` on this change |VERIFIED 2026-12-27, Python 3.10.12, existing development environment, Node available: 942 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
+|`pytest` on this change |VERIFIED 2026-12-29, Python 3.10.12, existing development environment, Node available: 942 passed, 2 deprecation warnings from dependencies. Includes the JavaScript suite and packaging tests.
 |Real-browser checks |VERIFIED 2026-12-28 in Chromium on this change: 21 skill checks in Multiplayer and Hotseat, 22 phase, 22 movement, 26 control-transfer and marker, 17 turn-progression, 12 token, 11 server-board, 23 tile-demonstrator and 33 Lobby checks, and the board checks, all passed. One movement check once failed on a timing race in the check script and passed on two reruns.
 |Physical phone or touch screen, Firefox, Safari |Not verified. Touch was exercised with Chromium's emulation only.
 |Python 3.14.4 and dependency floor versions |DOCUMENTED BUT NOT VERIFIED for this revision (link:../foundation.adoc[foundation], Stage 01B-0).
