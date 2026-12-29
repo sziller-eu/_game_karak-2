@@ -351,7 +351,7 @@ class PlaceholderEngine:
             if skill_id not in owner.skill_ids:
                 raise CommandRejected("That is not one of your skills.", code="not_owned")
             owner = owner.with_suppression_toggled(skill_id)
-            self._players = self._players.updated(owner)
+            self._players = self._players.updated(owner, self._registry)
             return {
                 "player_id": owner.player_id,
                 "skill_id": skill_id,

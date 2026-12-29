@@ -49,7 +49,7 @@ def test_the_model_holds_only_identity_provenance_ownership_and_suppression():
         lambda: Players((Player("p1", skill_ids=("skill_syn_99",)),)).require_known(build_registry()),
         lambda: Players((Player("p1", "nobody"),)).require_known(build_registry()),
         lambda: create("p1")["p9"],
-        lambda: create("p1").updated(Player("p9")),
+        lambda: create("p1").updated(Player("p9"), build_registry()),
         lambda: create("p1")["p1"].with_suppression_toggled("skill_syn_03"),
     ],
 )
@@ -81,13 +81,13 @@ def test_neither_a_player_nor_the_collection_can_be_changed():
 def test_suppressing_makes_a_new_value_for_one_player_and_leaves_ownership():
     before = create("p1", "p2", "p3")
 
-    after = before.updated(before["p1"].with_suppression_toggled("skill_syn_01"))
+    after = before.updated(before["p1"].with_suppression_toggled("skill_syn_01"), build_registry())
 
     assert not before["p1"].suppressed
     assert after["p1"].suppressed == {"skill_syn_01"} and after["p1"].skill_ids == FIRST
     assert not after["p3"].suppressed, "players sharing a template are independent"
     assert after.ids == before.ids
-    assert after.updated(after["p1"].with_suppression_toggled("skill_syn_01")) == before
+    assert after.updated(after["p1"].with_suppression_toggled("skill_syn_01"), build_registry()) == before
 
 
 def test_a_template_changed_after_setup_changes_no_player():
@@ -114,3 +114,47 @@ def test_the_engine_keeps_one_copy_and_agrees_with_the_board():
     with pytest.raises(CommandRejected):
         engine.apply("test_suppress", {"skill_id": "skill_syn_03"})
     assert engine._players is before
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [Player("p1", "synthetic_first", ("skill_syn_99",)), Player("p1", "nobody", FIRST)],
+    ids=["unknown skill", "unknown template"],
+)
+def test_an_update_cannot_bring_in_an_unknown_reference(changed):
+    before = create("p1", "p2")
+
+    with pytest.raises(PlayerError):
+        before.updated(changed, build_registry())
+
+    assert before == create("p1", "p2")
+
+
+class Text(str):
+    """A text that can carry changeable state."""
+
+
+class Changeable(Player):
+    pass
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: Player(1),
+        lambda: Player(Text("p1")),
+        lambda: Player("p1", 1),
+        lambda: Player("p1", ""),
+        lambda: Player("p1", Text("synthetic_first")),
+        lambda: Player("p1", skill_ids="ab"),
+        lambda: Player("p1", skill_ids=(1,)),
+        lambda: Player("p1", skill_ids=(["a"],)),
+        lambda: Player("p1", skill_ids=(Text("a"),)),
+        lambda: Player("p1", skill_ids=("a",), suppressed=(Text("a"),)),
+        lambda: Player("p1", skill_ids=("a",), suppressed=(["a"],)),
+        lambda: Players((Changeable("p1"),)),
+    ],
+)
+def test_only_plain_text_ids_and_plain_players_are_accepted(build):
+    with pytest.raises(PlayerError):
+        build()

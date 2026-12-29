@@ -73,7 +73,7 @@ One owner for each fact::
 Later, and not built: health belongs to the player; an inventory is its own value held by the player; a player holds mount ids, while mount definitions and the skills they grant stay independent of characters; statistics are a separate record keyed by player id.
 
 Validation::
-Ids are non-empty and unique, no skill is owned twice, every skill and template is known to the registry, only owned skills can be suppressed, and every player, and no one else, has a board position after setup.
+Ids are non-empty, unique plain text, no skill is owned twice, every skill and template is known to the registry, at setup and on every update, only owned skills can be suppressed, and every player, and no one else, has a board position after setup.
 
 Publication::
 The public projection is what it was before the model: the engine builds each published field explicitly, so a new field on a player is not published by default. There is no persistence or restore format.

@@ -18,6 +18,11 @@ class PlayerError(ValueError):
     """Player values that do not fit together."""
 
 
+def _is_id(value: object) -> bool:
+    # Exactly ``str``: a subclass or another type could carry state that changes later.
+    return type(value) is str and value != ""
+
+
 # tag::player[]
 @dataclass(frozen=True)
 class Player:
@@ -30,10 +35,17 @@ class Player:
 
     def __post_init__(self) -> None:
         # Copies, so that nothing the caller keeps can change a player afterwards.
-        object.__setattr__(self, "skill_ids", tuple(self.skill_ids))
-        object.__setattr__(self, "suppressed", frozenset(self.suppressed))
-        if not isinstance(self.player_id, str) or not self.player_id:
+        if isinstance(self.skill_ids, str) or isinstance(self.suppressed, str):
+            raise PlayerError("Skill ids are given as a collection, not as one text.")
+        skill_ids, suppressed = tuple(self.skill_ids), tuple(self.suppressed)
+        if not _is_id(self.player_id):
             raise PlayerError("A player needs an id.")
+        if self.template_id is not None and not _is_id(self.template_id):
+            raise PlayerError(f"Player {self.player_id!r} has a template reference that is not an id.")
+        if not all(map(_is_id, skill_ids + suppressed)):
+            raise PlayerError(f"Player {self.player_id!r} has a skill reference that is not an id.")
+        object.__setattr__(self, "skill_ids", skill_ids)
+        object.__setattr__(self, "suppressed", frozenset(suppressed))
         if len(set(self.skill_ids)) != len(self.skill_ids):
             raise PlayerError(f"Player {self.player_id!r} owns a skill twice.")
         if not self.suppressed <= set(self.skill_ids):
@@ -55,7 +67,7 @@ class Players:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "members", tuple(self.members))
-        if not all(isinstance(player, Player) for player in self.members):
+        if not all(type(player) is Player for player in self.members):
             raise PlayerError("Only players can be members.")
         if len(set(self.ids)) != len(self.members):
             raise PlayerError("Two players have the same id.")
@@ -106,10 +118,13 @@ class Players:
                 return player
         raise PlayerError(f"There is no player {player_id!r}.")
 
-    def updated(self, changed: Player) -> Players:
-        """The collection with one existing player's value exchanged, in the same seat."""
+    def updated(self, changed: Player, registry: SkillRegistry) -> Players:
+        """The collection with one existing player's value exchanged, in the same seat.
+
+        Refused if it would refer to a skill or template the registry does not have.
+        """
 
         self[changed.player_id]  # refuses a player who is not there
         return Players(
             tuple(changed if p.player_id == changed.player_id else p for p in self.members)
-        )
+        ).require_known(registry)
