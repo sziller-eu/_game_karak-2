@@ -151,8 +151,13 @@ def test_the_preview_cannot_reach_any_game_code():
             continue
         loaded.add(path)
         text = path.read_text(encoding="utf-8")
-        for forbidden in ("fetch(", "/api", "sessionStorage", "localStorage", "import("):
+        for forbidden in ("/api", "sessionStorage", "localStorage", "import("):
             assert forbidden not in text, f"{path.name}: {forbidden}"
+        if path.name == "artwork-source.js":
+            # The one permitted request: read-only, to the artwork routes, by one function.
+            assert text.count("fetch(") == 1 and 'fetch(resolve("artwork/manifest.json"), { method: "GET"' in text
+        else:
+            assert "fetch(" not in text, path.name
         pending.extend((path.parent / target).resolve() for target in imports.findall(text))
 
     names = {path.name for path in loaded}
@@ -174,7 +179,7 @@ def test_the_tile_demonstrator_is_reachable_from_the_preview_only():
 
     assert {"tiles.js", "tile-editor.js"} <= loaded_by("preview.js")
     # The game draws the server's board and loads none of the demonstrator's own rules.
-    assert not loaded_by("main.js") & {"tiles.js", "tile-editor.js"}
+    assert not loaded_by("main.js") & {"tiles.js", "tile-editor.js", "artwork.js", "artwork-source.js"}
     assert {"server-board.js", "server-model.js", "tile-drawing.js", "tokens.js"} <= loaded_by("main.js")
 
 

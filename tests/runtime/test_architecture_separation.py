@@ -114,6 +114,7 @@ INFRASTRUCTURE = [
     PACKAGE / "version.py",
     PACKAGE / "routers" / "ops.py",
     PACKAGE / "routers" / "frontend.py",
+    PACKAGE / "routers" / "artwork.py",
 ]
 
 

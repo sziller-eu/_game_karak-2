@@ -460,8 +460,11 @@ An operator need not stop to classify or orient every piece on the scanner.
 . Overlay the six edge labels and inspect each opening at rotation zero and after one turn. Check the right edge, the top point and the seam with a neighbour.
 . Keep one runtime image per distinct artwork. Apply placement rotation when drawing. Record the source crop, reference turn and definition ID so another person can repeat the preparation.
 
-The final asset resolution, file naming, distribution and storage of archival scans remain open.
-The prototype requires no scanned media.
+Runtime naming, the manifest and storage are settled for local preview use
+(link:../frontend.adoc#preview-artwork[local tile artwork], https://github.com/sziller-eu/_game_karak-2/issues/48[issue 48]):
+runtime images live in a configured folder outside the repository, apart from scans and editing masters, already
+in canonical orientation. Distribution of artwork, and artwork in a running game, remain open.
+The geometric drawing requires no scanned media.
 
 [[prototype]]
 == Proposed board construction demonstrator

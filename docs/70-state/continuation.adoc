@@ -9,9 +9,12 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 
 == Immediate continuation
 
-The milestone of integrated player and entity domain foundations is reached and the development milestone is concluded
-(Project Owner, 2026-12-30). *No further implementation is authorized*, including skill execution and tile rendering.
-New work needs a new direction from the Project Owner.
+The milestone of integrated player and entity domain foundations is reached and concluded (Project Owner,
+2026-12-30). A new increment, tile artwork on `/preview`
+(https://github.com/sziller-eu/_game_karak-2/issues/48[issue 48], link:../frontend.adoc#preview-artwork[record]),
+is implemented, and the Project Owner passed its visual acceptance on 2026-12-30, including the optional tile
+outlines. *Its pull request awaits architectural review; it is not to be merged without the owner's direction.*
+Live Game Room artwork, discovery, gameplay mechanics and skill execution are not authorized.
 
 . The Gameplay Control and Interaction Flow Prototype (https://github.com/sziller-eu/_game_karak-2/issues/13[issue 13])
 is complete and accepted: turn progression, temporary control transfer and an automatic effect. Its interactions

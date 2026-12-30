@@ -110,12 +110,54 @@ positions and tile contents only, so state polling leaves them alone.
 or the selected tile.
 
 `GET /preview` serves the Game Room with labelled sample data for manual trials. It imports no API, store,
-session or polling code and shows no game state; the entry page's Content-Security-Policy applies. It is public
+session or polling code and shows no game state (its only request is for <<preview-artwork,local artwork>>); the entry page's Content-Security-Policy applies. It is public
 static code, like the entry page, and changes no authentication or lifecycle rule.
 
 The preview also carries the link:20-architecture/board-and-tiles.adoc#demonstrator-record[tile demonstrator]: choose,
 place, turn, replace and remove synthetic tiles and see which seams connect. Its board lives in the tab and is lost
 on reload. The live Game Room does not load it.
+
+[[preview-artwork]]
+=== Local tile artwork on the preview
+
+The preview can draw its tiles with the operator's own local images
+(https://github.com/sziller-eu/_game_karak-2/issues/48[issue 48]). No artwork is part of the repository or package.
+The Project Owner passed the demonstrator's visual acceptance on 2026-12-30.
+
+*Switching it on.* Set `KARAK2_ARTWORK_DIR`, in an untracked instance file or the environment, to a folder
+holding `manifest.json` and the images it names. It is unset by default and then nothing is served. It is for
+this computer only: start-up refuses it unless the mode is `standalone_local`, the bind host is loopback and no
+public origin or base path is set, and each request must come from a loopback address with a loopback host name
+and no forwarding header.
+
+[source,json]
+----
+{"version": 1, "artworks": [
+  {"artwork_id": "base_001", "tile_id": "HEX_6A", "file": "base_001.png", "label": "optional"}
+]}
+----
+
+`artwork_id` is unique and says nothing about exits or positions. `tile_id` is the only link to geometry; a
+definition may have several artworks or none. `file` is a plain PNG or WebP name inside the folder, at most
+8 MiB; links are refused. An invalid folder or manifest stops start-up. A listed file that is absent is logged
+and drawn as geometry. The match of picture to definition is reviewed by a person with the exit overlay; the
+application reads no property from a picture or its name.
+
+*Images* are supplied already in the definition's canonical orientation, on a transparent canvas that is the
+bounding box of a pointy-top tile (`√3 : 2`, for example 866 × 1000). An image is placed by its canvas, never
+by its trimmed pixels, and turned by `−60° × rotation`. The application does not crop or alter it, so
+transparent or antialiased pixels inside a canvas show as such at a seam.
+
+*Routes*, outside the documented API: `GET /artwork/manifest.json` (ids, definitions and labels, no file names)
+and `GET /artwork/images/{artwork_id}`. One module, `board/artwork-source.js`, makes the request.
+
+*On the preview.* Choose a definition, then one of its artworks; switch between geometric and artwork
+rendering; show tile outlines, walls, exits, connections, coordinates, definition ids, artwork ids and rotation, each
+independently. _Tile outlines_ are the rings around placed tiles, including the neighbour highlight; they are
+off by default over pictures and on over geometry, remembered for each. The selected tile keeps its ring,
+which lies above the picture. The chosen artwork belongs to the position in this tab: turning keeps
+it, replacing sets it, removing drops it. Without a usable picture the tile is drawn as geometry, marked
+"no art", and stays selectable.
 
 The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
 fetched; a test enforces that exception exactly.

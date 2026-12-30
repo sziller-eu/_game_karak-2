@@ -163,7 +163,7 @@ def test_safe_dict_lists_every_setting_and_no_extras():
 
     assert set(data) == {
         "instance_name", "mode", "host", "port", "workers", "reload", "advertised_origin", "public_base_path",
-        "app_auth", "app_auth_provider", "game_creation", "engine_id",
+        "app_auth", "app_auth_provider", "game_creation", "engine_id", "artwork",
     }
 
 

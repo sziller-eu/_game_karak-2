@@ -218,6 +218,7 @@ needs: advance the "applied" revision only when the corresponding state was appl
 |`KARAK2_APP_AUTH_PROVIDER` |provider name; only with `required`
 |`KARAK2_GAME_CREATION` |`local_operator` (default) or `open` (trusted_lan only)
 |`KARAK2_ENGINE` |game module name; `placeholder` is the only one and is test scaffolding
+|`KARAK2_ARTWORK_DIR` |optional folder of local images for `/preview`; unset (the default) serves none. Loopback only (link:frontend.adoc#preview-artwork[artwork])
 |===
 
 == Limitations

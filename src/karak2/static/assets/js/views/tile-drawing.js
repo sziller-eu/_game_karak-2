@@ -15,8 +15,11 @@ export function tileGeometry(layout) {
   });
   const at = (angle, radius) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
   const inner = (layout.size * Math.sqrt(3)) / 2; // centre to the middle of an edge
+  const outline = (scale) => layout.corners(scale).map((p) => `${n(p.x)},${n(p.y)}`).join(" ");
   return {
-    corners: layout.corners(TILE_SHAPE_SCALE).map((p) => `${n(p.x)},${n(p.y)}`).join(" "),
+    size: layout.size,
+    outline,
+    corners: outline(TILE_SHAPE_SCALE),
     side: (edge, scale) => [at(angles[edge] - Math.PI / 6, layout.size * scale), at(angles[edge] + Math.PI / 6, layout.size * scale)],
     toward: (edge, fraction) => at(angles[edge], inner * fraction),
   };
