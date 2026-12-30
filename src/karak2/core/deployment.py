@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from karak2.core.network import (
     is_loopback_host,
@@ -47,6 +48,7 @@ KEY_APP_AUTH = "KARAK2_APP_AUTH"
 KEY_APP_AUTH_PROVIDER = "KARAK2_APP_AUTH_PROVIDER"
 KEY_GAME_CREATION = "KARAK2_GAME_CREATION"
 KEY_ENGINE = "KARAK2_ENGINE"
+KEY_ARTWORK_DIR = "KARAK2_ARTWORK_DIR"
 
 SETTING_KEYS: tuple[str, ...] = (
     KEY_INSTANCE_NAME,
@@ -61,6 +63,7 @@ SETTING_KEYS: tuple[str, ...] = (
     KEY_APP_AUTH_PROVIDER,
     KEY_GAME_CREATION,
     KEY_ENGINE,
+    KEY_ARTWORK_DIR,
 )
 
 # KEY_APP_AUTH is deliberately absent: application authentication has no default.
@@ -76,6 +79,7 @@ DEFAULTS: dict[str, str] = {
     KEY_APP_AUTH_PROVIDER: "",
     KEY_GAME_CREATION: "local_operator",
     KEY_ENGINE: "placeholder",
+    KEY_ARTWORK_DIR: "",
 }
 
 _INSTANCE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -132,6 +136,7 @@ class DeploymentConfig:
     app_auth_provider: str | None
     game_creation: GameCreationMode
     engine_id: str
+    artwork_dir: str | None = None  # local images for the board preview; off by default
 
     @property
     def bind_url(self) -> str:
@@ -166,6 +171,7 @@ class DeploymentConfig:
             "app_auth_provider": self.app_auth_provider,
             "game_creation": self.game_creation.value,
             "engine_id": self.engine_id,
+            "artwork": "disabled" if self.artwork_dir is None else "configured",  # never the path
         }
 
 
@@ -251,6 +257,7 @@ def validate_deployment_config(config: DeploymentConfig) -> None:
             f"{KEY_HOST}={config.host} accepts non-local connections; this requires "
             f"{KEY_DEPLOYMENT_MODE}={DeploymentMode.TRUSTED_LAN.value}."
         )
+    require_local_artwork(config)
     if config.app_auth is AppAuthMode.DISABLED and config.app_auth_provider is not None:
         raise ConfigError(
             f"{KEY_APP_AUTH_PROVIDER} is set but {KEY_APP_AUTH}=disabled; "
@@ -260,6 +267,34 @@ def validate_deployment_config(config: DeploymentConfig) -> None:
         raise ConfigError(
             f"{KEY_GAME_CREATION}=open is an explicit opt-in that requires "
             f"{KEY_DEPLOYMENT_MODE}={DeploymentMode.TRUSTED_LAN.value}."
+        )
+
+
+def require_local_artwork(config: DeploymentConfig) -> None:
+    """Refuse an artwork folder on anything but a plain loopback setup.
+
+    Local images are not for distribution: this computer only, and no proxy in front. Also
+    applied where the folder is mounted, for a configuration built without the loader.
+    """
+
+    if config.artwork_dir is None:
+        return
+    local_origin = config.advertised_origin is None
+    if not local_origin:
+        try:
+            local_origin = is_loopback_host(urlsplit(config.advertised_origin).hostname or "")
+        except ValueError:
+            local_origin = False
+    if (
+        not config.artwork_dir.strip()  # a blank path would mean the working directory
+        or config.mode is not DeploymentMode.STANDALONE_LOCAL
+        or not is_loopback_host(config.host)
+        or not local_origin
+        or config.public_base_path
+    ):
+        raise ConfigError(
+            f"{KEY_ARTWORK_DIR} is for local loopback use only: {KEY_DEPLOYMENT_MODE}=standalone_local, "
+            f"a loopback {KEY_HOST}, no public origin and no {KEY_PUBLIC_BASE_PATH}."
         )
 
 
@@ -277,6 +312,7 @@ def _build_config(values: Mapping[str, str]) -> DeploymentConfig:
         app_auth_provider=_parse(KEY_APP_AUTH_PROVIDER, values, _optional_identifier),
         game_creation=_parse(KEY_GAME_CREATION, values, _game_creation),
         engine_id=_parse(KEY_ENGINE, values, _identifier),
+        artwork_dir=values[KEY_ARTWORK_DIR].strip() or None,
     )
 
 
