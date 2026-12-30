@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import dataclasses
 import json
 import os
 import subprocess
@@ -11,8 +13,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from http_helpers import config as make_config, make_app
+from karak2.app import create_app
 from karak2.core.artwork import ArtworkError, load_artwork_library
-from karak2.core.deployment import ConfigError
+from karak2.core.deployment import ConfigError, DeploymentMode
 from synthetic_images import artwork_folder, marked_hexagon
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,6 +123,69 @@ def test_the_usual_loopback_names_work(folder, host):
 def test_configuration_refuses_artwork_beyond_loopback(folder, settings):
     with pytest.raises(ConfigError, match="KARAK2_ARTWORK_DIR"):
         make_config(artwork_dir=str(folder), **settings)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"host": "0.0.0.0"},
+        {"host": "192.0.2.7"},
+        {"mode": DeploymentMode.TRUSTED_LAN},
+        {"mode": "standalone_local"},
+        {"public_base_path": "/karak2"},
+        {"advertised_origin": "https://games.example.invalid"},
+        {"advertised_origin": "http://[::1"},
+        {"artwork_dir": ""},
+        {"artwork_dir": "  "},
+    ],
+)
+def test_the_factory_refuses_a_hand_built_configuration_beyond_loopback(folder, changes):
+    config = dataclasses.replace(make_config(), **{"artwork_dir": str(folder), **changes})
+
+    with pytest.raises(ConfigError, match="KARAK2_ARTWORK_DIR"):
+        create_app(config)
+
+
+def test_the_factory_accepts_a_hand_built_loopback_configuration(folder):
+    app = create_app(dataclasses.replace(make_config(), artwork_dir=str(folder)))
+
+    assert client(app).get(MANIFEST).status_code == 200
+
+
+def raw_status(app, path, *hosts: bytes) -> int:
+    """One request with exactly these Host headers, which an HTTP client would tidy or refuse."""
+
+    scope = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "scheme": "http",
+        "path": path, "raw_path": path.encode(), "root_path": "", "query_string": b"",
+        "headers": [(b"host", h) for h in hosts], "client": ("127.0.0.1", 50000), "server": ("127.0.0.1", 8002),
+    }
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    return sent[0]["status"]
+
+
+@pytest.mark.parametrize(
+    "hosts",
+    [
+        (), (b"",), (b"[::1",), (b"::1]",), (b"[::1]x",), (b"[localhost]",), (b"127.0.0.1:",), (b"127.0.0.1:abc",),
+        (b"127.0.0.1:99999",), (b"127.0.0.1:80:80",), (b"user@127.0.0.1",), (b"example.invalid@localhost",),
+        (b"127.0.0.1/x",), (b"127.0.0.1?x",), (b"127.0.0.1#x",), (b" localhost",), (b"localhost, example.invalid",),
+        (b"127.0.0.1", b"example.invalid"), (b"127.0.0.1", b"127.0.0.1"),
+    ],
+)
+def test_a_malformed_or_repeated_host_header_gets_nothing(folder, hosts):
+    app = app_for(folder)
+
+    assert raw_status(app, MANIFEST, *hosts) == 404 and raw_status(app, IMAGE, *hosts) == 404
+    assert raw_status(app, MANIFEST, b"127.0.0.1:8002") == 200
 
 
 def write_manifest(folder, document):

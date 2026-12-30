@@ -8,13 +8,13 @@ rebound host name on this machine gets nothing.
 from __future__ import annotations
 
 import logging
-from urllib.parse import urlsplit
+import re
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
 from karak2.core.artwork import ArtworkLibrary, load_artwork_library
-from karak2.core.deployment import DeploymentConfig
+from karak2.core.deployment import DeploymentConfig, require_local_artwork
 from karak2.core.network import is_loopback_address, is_loopback_host
 
 _HEADERS = {
@@ -22,6 +22,15 @@ _HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
 }
 _FORWARDING = ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip")
+# A whole Host value: a name or bracketed IPv6 address and an optional port, nothing else.
+_HOST_HEADER = re.compile(r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+)(?::([0-9]{1,5}))?")
+
+
+def _loopback_host_header(values: list[str]) -> bool:
+    if len(values) != 1:
+        return False
+    match = _HOST_HEADER.fullmatch(values[0])
+    return match is not None and int(match[2] or 0) <= 65535 and is_loopback_host(match[1])
 
 
 def _from_this_computer(request: Request) -> bool:
@@ -29,8 +38,7 @@ def _from_this_computer(request: Request) -> bool:
         return False
     if request.client is None or not is_loopback_address(request.client.host):
         return False
-    host = urlsplit("//" + request.headers.get("host", "")).hostname
-    return host is not None and is_loopback_host(host)
+    return _loopback_host_header(request.headers.getlist("host"))
 
 
 def _nothing() -> Response:
@@ -62,6 +70,7 @@ def mount_artwork(app: FastAPI, config: DeploymentConfig) -> None:
 
     if config.artwork_dir is None:
         return
+    require_local_artwork(config)
     library = load_artwork_library(config.artwork_dir)
     for artwork_id in library.missing:
         logging.getLogger("karak2").warning("Artwork %s has no file; the preview draws geometry.", artwork_id)

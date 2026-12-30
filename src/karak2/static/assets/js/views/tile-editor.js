@@ -154,7 +154,7 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
     const parts = [];
     if (picture) {
       const at = artworkPlacement(shape.size, placement.rotation);
-      parts.push(s("image", { class: "artwork", href: imageUrl(artworkId), x: n(at.x), y: n(at.y), width: n(at.width), height: n(at.height), transform: at.transform, "data-artwork": artworkId }));
+      parts.push(s("image", { class: "artwork", href: imageUrl(artworkId), x: n(at.x), y: n(at.y), width: n(at.width), height: n(at.height), transform: at.transform, "data-artwork": artworkId, onerror: () => broken(artworkId) }));
       // Above the picture, which would otherwise hide the selection and neighbour fills.
       if (highlight) {
         parts.push(s("polygon", { class: "highlight", points: shape.outline(0.93) }));
@@ -191,6 +191,16 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
     );
     draftArtwork = options[0]?.artwork_id ?? "";
     chooseArt.value = draftArtwork;
+  }
+
+  /** A drawn picture that does not load, even one that preloaded, gives way to the geometry. */
+  function broken(artworkId) {
+    if (failed.has(artworkId)) {
+      return;
+    }
+    failed.add(artworkId);
+    refresh();
+    showDraft();
   }
 
   function preload(entry) {

@@ -257,21 +257,7 @@ def validate_deployment_config(config: DeploymentConfig) -> None:
             f"{KEY_HOST}={config.host} accepts non-local connections; this requires "
             f"{KEY_DEPLOYMENT_MODE}={DeploymentMode.TRUSTED_LAN.value}."
         )
-    if config.artwork_dir is not None:
-        # Local images are not for distribution: this computer only, and no proxy in front.
-        local_origin = config.advertised_origin is None or is_loopback_host(
-            urlsplit(config.advertised_origin).hostname or ""
-        )
-        if (
-            config.mode is not DeploymentMode.STANDALONE_LOCAL
-            or not is_loopback_host(config.host)
-            or not local_origin
-            or config.public_base_path
-        ):
-            raise ConfigError(
-                f"{KEY_ARTWORK_DIR} is for local loopback use only: {KEY_DEPLOYMENT_MODE}=standalone_local, "
-                f"a loopback {KEY_HOST}, no public origin and no {KEY_PUBLIC_BASE_PATH}."
-            )
+    require_local_artwork(config)
     if config.app_auth is AppAuthMode.DISABLED and config.app_auth_provider is not None:
         raise ConfigError(
             f"{KEY_APP_AUTH_PROVIDER} is set but {KEY_APP_AUTH}=disabled; "
@@ -281,6 +267,34 @@ def validate_deployment_config(config: DeploymentConfig) -> None:
         raise ConfigError(
             f"{KEY_GAME_CREATION}=open is an explicit opt-in that requires "
             f"{KEY_DEPLOYMENT_MODE}={DeploymentMode.TRUSTED_LAN.value}."
+        )
+
+
+def require_local_artwork(config: DeploymentConfig) -> None:
+    """Refuse an artwork folder on anything but a plain loopback setup.
+
+    Local images are not for distribution: this computer only, and no proxy in front. Also
+    applied where the folder is mounted, for a configuration built without the loader.
+    """
+
+    if config.artwork_dir is None:
+        return
+    local_origin = config.advertised_origin is None
+    if not local_origin:
+        try:
+            local_origin = is_loopback_host(urlsplit(config.advertised_origin).hostname or "")
+        except ValueError:
+            local_origin = False
+    if (
+        not config.artwork_dir.strip()  # a blank path would mean the working directory
+        or config.mode is not DeploymentMode.STANDALONE_LOCAL
+        or not is_loopback_host(config.host)
+        or not local_origin
+        or config.public_base_path
+    ):
+        raise ConfigError(
+            f"{KEY_ARTWORK_DIR} is for local loopback use only: {KEY_DEPLOYMENT_MODE}=standalone_local, "
+            f"a loopback {KEY_HOST}, no public origin and no {KEY_PUBLIC_BASE_PATH}."
         )
 
 
