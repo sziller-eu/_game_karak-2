@@ -128,7 +128,8 @@ The Project Owner passed the demonstrator's visual acceptance on 2026-12-30.
 holding `manifest.json` and the images it names. It is unset by default and then nothing is served. It is for
 this computer only: start-up refuses it unless the mode is `standalone_local`, the bind host is loopback and no
 public origin or base path is set, and each request must come from a loopback address with a loopback host name
-and no forwarding header.
+and no forwarding header; a missing, repeated or malformed `Host` value is refused. The restriction also applies
+to a configuration passed to `create_app` directly.
 
 [source,json]
 ----
@@ -156,8 +157,8 @@ rendering; show tile outlines, walls, exits, connections, coordinates, definitio
 independently. _Tile outlines_ are the rings around placed tiles, including the neighbour highlight; they are
 off by default over pictures and on over geometry, remembered for each. The selected tile keeps its ring,
 which lies above the picture. The chosen artwork belongs to the position in this tab: turning keeps
-it, replacing sets it, removing drops it. Without a usable picture the tile is drawn as geometry, marked
-"no art", and stays selectable.
+it, replacing sets it, removing drops it. Without a usable picture, including one that fails where
+it is drawn after preloading, the tile is drawn as geometry, marked "no art", and stays selectable.
 
 The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
 fetched; a test enforces that exception exactly.
