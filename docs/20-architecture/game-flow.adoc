@@ -185,6 +185,40 @@ phase.
 item management is permitted, and when?
 . *Representation:* identifiers and the state fields for the phase, the completed count and the allowance.
 
+[[turn-management]]
+== Turn management: next architectural objective
+
+Project Owner, 2026-12-30 (link:../10-product/goals.adoc#development-sequence[sequence], priorities 2 and 3).
+*An objective, not a design and not authorization.*
+
+Establish a dedicated, independently testable turn-management component. Build on the accepted
+<<turn-prototype,prototype>>; do not replace working behaviour without need. Every accepted decision of this
+document stays in force. No individual gameplay effect is implemented under this objective.
+
+Today turn handling is part of `karak2.engines.placeholder`, together with the scaffold commands. It is not a
+separate component.
+
+[cols="3,5",options="header"]
+|===
+|Extension point to provide |State at `1aabd10`
+
+|Turn initialization |Resets allowance, completed count and phase. Nothing else runs.
+|Turn termination |Manual `pass_turn`; an unfinished combination is discarded.
+|Movement-action combinations |Built, with synthetic actions (<<turn-prototype,prototype>>).
+|Dynamic combination allowance |A synthetic `+1` for the current turn. Questions open (<<turn-structure-questions,open>>).
+|Optional and mandatory interactions |Skipping an action; one synthetic mandatory interaction.
+|Temporary control transfer |One level; nested transfers are not implemented.
+|Interrupted and resumed decisions |Phase and counters survive a transfer. Nothing more general exists; deferred (<<open-decisions,open decisions>>).
+|Skill activation and usage limitations |None (link:skills.adoc#skills-sequence[skills]).
+|Per-turn reset policies |Only the turn counters are reset.
+|End-of-turn item management |Decided to stay available; its operations are not decided. Nothing built.
+|Statistical recording |None. Event retention and delivery are deferred.
+|===
+
+A turn may not end on an undefeated monster's tile under a *provisional* project decision, with retreat along
+the turn's movement history (link:karak-2-rule-clarifications.adoc[rule clarifications], Q1). A design should
+leave room for it without implementing or finalising it.
+
 [[pending-decision-clarifications]]
 == Pending decisions and absent participants (owner clarifications)
 

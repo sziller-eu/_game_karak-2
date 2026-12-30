@@ -13,12 +13,19 @@ Before starting a task, determine what already exists and what is accepted. Reus
 
 == Cross-project reference and adaptation
 
-Karak 1 is consulted before a new subsystem is designed. The authorization and its limits are in link:AGENTS.md[assistant instructions].
+Karak 1 is consulted before the architecture of each development increment is proposed, not only for new subsystems. The authorization and its limits are in link:AGENTS.md[assistant instructions].
 
 . *Investigate:* find the applicable implementation, architectural pattern or UX solution, and how it behaved in use, in proportion to the decision at hand.
 . *Compare:* set it against Karak 2's requirements, architectural contracts and the approved scope.
 . *Decide:* adapt an analogous solution where it fits. Ask the Project Owner where adaptation needs a significant gameplay, architectural or UX decision.
-. *Record:* state in the issue or design note which Karak 1 revision was examined, what was adapted, what was deliberately not, and why.
+. *Record:* state in the issue or design note:
+** the Karak 1 revision inspected;
+** the applicable architectural patterns;
+** the differences that need new solutions;
+** the recommendations that need the Project Owner's approval;
+** what was adapted, what was deliberately not, and why.
+
+Inspection leaves Karak 1 untouched, its Git references included: no `fetch` or `pull`. Read the revisions already there, for example with `git --no-optional-locks` and `git show <ref>:<path>`; `git ls-remote` shows what the remote holds. If a needed revision is missing locally, ask the owner.
 
 A solution in Karak 1 is neither a requirement nor an approval, and its absence does not rule anything out.
 

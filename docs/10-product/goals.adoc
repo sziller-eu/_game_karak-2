@@ -1,7 +1,7 @@
 [[product-goals]]
 = Karak 2 — Product direction
 
-*Role:* Long-term direction and the owner's current priority order. Not a backlog and not an implementation claim.
+*Role:* Long-term direction and the owner's agreed development sequence. Not a backlog and not an implementation claim.
 
 Karak 2 is an open-source digital implementation of the Karak 2 board game, built as a new application. Karak 1 is a read-only reference whose solutions are adapted to Karak 2's requirements, not a source of copied code or assets or of inherited rules; see link:../../AGENTS.md[assistant instructions].
 
@@ -30,11 +30,12 @@ Recorded by the Project Owner on 2026-12-26. They are long-term objectives, not 
 a|
 * A dedicated ruleset creator.
 * A character designer with independently selectable skills.
-* A structured skill catalog and skill evaluation.
+* A structured skill catalog with descriptions, and skill evaluation.
+* Modular expansion configuration (recorded 2026-12-30).
 
 |Play view
 a|
-* A player list with mini-inventories.
+* A player list with mini-inventories, and player inventories.
 * The active player's inventory and controls.
 * A navigation footer, field targeting and movement.
 
@@ -42,9 +43,10 @@ a|
 a|
 * A hexagonal board and navigation.
 * Top-view, tilted and eye-level board perspectives.
+* Local tile artwork in the live Game Room (recorded 2026-12-30). The link:../frontend.adoc#preview-artwork[preview increment] is complete; live integration is deferred, not abandoned.
 
 |Statistics
-|Numerical gameplay statistics and a results screen.
+|Numerical gameplay statistics, statistical summaries and a results screen.
 
 |Practice and testing
 |Proving grounds.
@@ -54,23 +56,57 @@ Skills are independent of character identity: a skill is defined on its own and 
 
 Gameplay statistics are considered while action handling and gameplay events are designed, not only when the results screen is built.
 
-== Current priority order
+[[development-sequence]]
+== Agreed development sequence
 
-Owner direction of 2026-12-27: the foundational skill architecture comes next, ahead of tile discovery. It covers skill
-definitions, a validated central registry, character templates that reference skills, player ownership, and the
-separation of availability, activation and presentation. It is verified with a small synthetic catalogue. It does not
-include actual character skills, discovery or combat. Tile discovery follows later, on separate approval.
+Project Owner, 2026-12-30. This table is the authoritative order of work. It is a direction, *not authorization*:
+each step is proposed, approved and accepted on its own, and may be split.
 
-Owner direction of 2026-12-25, which takes precedence over the order of 2026-12-06 below: visual progress in the Game Room comes first, starting with hexagonal board geometry and navigation (axial coordinates, pointy-top tiles), tried through a development preview that needs no finished Lobby. The remaining Lobby, Game and Results work follows. Stage history and numbering are unchanged.
+[cols="1,4,4",options="header"]
+|===
+|Priority |Objective |Where its requirements are kept
 
-Earlier owner direction of 2026-12-06, still valid where not superseded:
+|1 |Player Domain Model review and refinement
+|link:../20-architecture/domain-catalogue.adoc#player-model-refinement[Domain catalogue]
 
-. A browser-accessible application skeleton, so later gameplay components can be tested by hand early. Its phases are Bootstrap, Lobby, Game and Results. The Game phase keeps a distinct board viewport that may stay empty, and placeholder controls.
-. Hexagonal board geometry and topology, only after the skeleton. No speculative board geometry before it.
+|2 |Dedicated Turn Management architecture
+|link:../20-architecture/game-flow.adoc#turn-management[Gameplay flow]
 
-Constraints: reuse the existing HTTP API and projections; Hotseat and Multiplayer share components; no visual sophistication yet; do not expand authentication, persistence, deployment or discovery beyond need.
+|3 |Turn initialization, progression and termination
+|link:../20-architecture/game-flow.adoc#turn-structure[Turn structure] and link:../20-architecture/game-flow.adoc#turn-structure-questions[its open questions]
 
-This order does not authorize implementation. Each stage is approved separately in its link:https://github.com/sziller-eu/_game_karak-2/issues[issue] or assignment. Progress is recorded in the link:../70-state/as-built.adoc[as-built overview].
+|4 |Generic skill activation, usage accounting and reset mechanisms
+|link:../20-architecture/skills.adoc#skills-sequence[Skills]
+
+|5 |Skill execution framework: stage 3 of https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]
+|link:../20-architecture/skills.adoc#skills-sequence[Skills]
+
+|6 |Tile discovery, selection, orientation and placement
+|link:../20-architecture/board-and-tiles.adoc[Board and tiles]
+
+|7 |Tile-entry interactions
+|No requirements recorded yet
+
+|8 |Combat and other gameplay actions
+|link:../20-architecture/karak-2-rule-clarifications.adoc[Rule clarifications]; rules otherwise not recorded
+|===
+
+The long-term objectives above are not replaced by this sequence. Those it does not name, including the remaining
+Lobby (leave and close controls), Game (01C-3) and Results (01C-4) stages, have no assigned position and are
+taken up when the Owner says.
+
+=== Earlier directions
+
+Superseded as an order of work by the sequence above; kept as history. Their constraints still apply.
+
+* 2026-12-27: the foundational skill architecture ahead of tile discovery (stages 1 and 2 are done).
+* 2026-12-25: visual progress in the Game Room first, starting with hexagonal board geometry (done).
+* 2026-12-06: a browser-accessible skeleton (Bootstrap, Lobby, Game, Results) before board geometry.
+
+Standing constraints: reuse the existing HTTP API and projections; Hotseat and Multiplayer share components; no
+visual sophistication yet; do not expand authentication, persistence, deployment or discovery beyond need.
+Progress is recorded in the link:../70-state/as-built.adoc[as-built overview] and the current task in
+link:../70-state/continuation.adoc[continuation].
 
 == Not yet decided
 

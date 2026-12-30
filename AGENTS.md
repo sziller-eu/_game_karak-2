@@ -40,10 +40,10 @@ The authoritative descriptions are [runtime foundation](docs/runtime-foundation.
 
 The Project Owner authorizes all assistants to inspect Karak 1 (`sziller-eu/_game_karak-1`) read-only whenever it is relevant to Karak 2 work (direction of 2026-12-26). No further permission is needed for that reading.
 
-- **Look first.** Before designing a new subsystem, investigate whether Karak 1 has an applicable implementation, architectural pattern or UX solution, and say what was found, including when nothing applies. It is the primary technical reference for the [long-term product objectives](docs/10-product/goals.adoc).
+- **Look first.** Before proposing the architecture of a development increment, investigate whether Karak 1 has an applicable implementation, architectural pattern or UX solution, and record what was found as the [methodology](DEVELOPMENT_METHODOLOGY.adoc) lists, including when nothing applies. It is the primary technical reference for the [long-term product objectives](docs/10-product/goals.adoc).
 - **Adapt, do not inherit.** Implement analogous solutions where appropriate, within the approved task scope and to Karak 2's requirements and architectural contracts. Do not copy its code, assets or configuration, and do not take over its rules, defects or limitations; see the [recorded findings](docs/karak1-reference-findings.adoc).
 - **Ask** the Project Owner when adapting requires a significant gameplay, architectural or UX decision.
-- **Read only.** Do not modify Karak 1: no edits, commits, branch or worktree changes, issues or comments. The authorization does not cover running or deploying it, reaching its servers or using its credentials.
+- **Read only.** Do not modify Karak 1: no edits, commits, branch or worktree changes, issues or comments, and no change to its Git references (no `fetch` or `pull`). The authorization does not cover running or deploying it, reaching its servers or using its credentials.
 - **Keep the repositories independent.** No dependency, shared file or runtime link between them. Karak 2's governance, scope and approval rules apply unchanged.
 - **Sensitive material.** Do not reproduce secrets, private configuration or security weaknesses of Karak 1 in this repository or its issues; report them to the owner privately.
 

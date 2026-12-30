@@ -4,7 +4,21 @@
 
 *Role:* Implementation observation, not acceptance or a release record.
 
-*Observation date:* 2026-12-30. *Source revision:* the tile-artwork change for https://github.com/sziller-eu/_game_karak-2/issues/48[issue 48], on top of `development` `3fcc5cd`.
+*Observation date:* 2026-12-30. *Source revision:* `development` `1aabd10`, the merge of
+https://github.com/sziller-eu/_game_karak-2/pull/49[PR 49]. Later documentation-only commits change no source.
+
+== How to read this
+
+[cols="2,5",options="header"]
+|===
+|Category |Meaning and where it is
+
+|Implemented and accepted |The table below. Where a row says synthetic or scaffold, the *mechanism* is accepted but its content is not game rules.
+|Prototype only |The `placeholder` engine with its turn, phase, movement and `test_*` commands, the synthetic board, skills and entities, and `/preview`.
+|Accepted decisions, not implemented |For example health on the player, end-of-turn item management, rulebook-based rules: link:../20-architecture/game-flow.adoc[gameplay flow], link:../20-architecture/domain-catalogue.adoc[domain catalogue], link:../20-architecture/karak-2-rule-clarifications.adoc[clarifications].
+|Outstanding stages |Skill stage 3 (https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); Lobby leave and close, 01C-3 Game, 01C-4 Results.
+|Future objectives |link:../10-product/goals.adoc[Goals]. None is authorized by being listed.
+|===
 
 == Implemented at this revision
 
@@ -56,21 +70,26 @@ Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3
 
 == Repository and GitHub state
 
-Read through Git and the GitHub API on 2026-12-26. Rows on access, merge methods, vulnerability reporting and the absence of `staging` and `production` settings were read on 2026-12-25 and not re-read, except branch existence, rulesets, protection of `development` and workflows. link:../../GOVERNANCE.md[Governance] states the intended policy.
+Read through Git and the GitHub API on 2026-12-30, before the documentation issue of that day
+(https://github.com/sziller-eu/_game_karak-2/issues/50[issue 50]) was opened. Access, vulnerability reporting and
+the absence of `staging` and `production` settings were read on 2026-12-25 and not re-read, except branch
+existence, rulesets, protection of `development` and workflows. link:../../GOVERNANCE.md[Governance] states the
+intended policy.
 
 [cols="2,3,3",options="header"]
 |===
 |Setting |Observed (VERIFIED) |Intended
 
-|Repository |Public, owned by `sziller-eu`; default branch `development` (changed from `main` on 2026-12-25). |Default branch `development`.
-|Remote branches |`main` at `27484cd` (a single commit holding a short `README.md`), `development` at `088396b`, and issue branches. |`development`, `staging`, `production`.
+|Repository |Public, owned by `sziller-eu`; default branch `development`. |Default branch `development`.
+|Remote branches |`main` at `27484cd` (a single commit holding a short `README.md`), `development` at `1aabd10`, and `issue/` branches, kept after merging. |`development`, `staging`, `production`.
 |History |One history: `development` descends from `main`. |Same.
 |`staging`, `production` |Do not exist. |Created by owner decision.
-|Rulesets and branch protection |None; `main` and `development` unprotected. |Rules for the three lifecycle branches.
+|Rulesets and branch protection |No rulesets; `development` unprotected. |Rules for the three lifecycle branches.
 |Merge methods |Merge commit, squash and rebase all allowed. |Merge commits.
-|Private vulnerability reporting |Disabled. |Enabled, see link:../../SECURITY.md[security policy].
-|Access |`sziller` is the only collaborator listed, with admin role; no teams assigned. |Team-based grants.
-|Workflows, issues |No Actions workflows. Issues for the merged work are closed; see https://github.com/sziller-eu/_game_karak-2/issues[issues] for current work. |No CI at this stage.
+|Private vulnerability reporting |Disabled (2026-12-25). |Enabled, see link:../../SECURITY.md[security policy].
+|Access |`sziller` is the only collaborator listed, with admin role; no teams (2026-12-25). |Team-based grants.
+|Workflows |No Actions workflows. |No CI at this stage.
+|Open issues and pull requests |Only https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35] (skills, stage 3 deferred); no open pull request. |
 |===
 
 `development` was created by a one-time direct push approved by the Project Owner, because no base branch existed for a pull request. This exception to link:../../GOVERNANCE.md[governance] ended with that push.
