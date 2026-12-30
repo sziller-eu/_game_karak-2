@@ -148,6 +148,25 @@ The Game Room lists every player's skills with these states in words. It has no 
 * The server alone evaluates skills. Declarations become choices offered to the control owner, within the existing pending decision; reactions outside one's own turn are left possible.
 * Rules gain named questions (such as a player's combination allowance) one at a time, when a skill needs them. There is no general hook framework.
 
+[[skills-sequence]]
+== Place in the development sequence
+
+Project Owner, 2026-12-30 (link:../10-product/goals.adoc#development-sequence[sequence]). Both follow
+player-model and turn-management work, and neither is authorized.
+
+[cols="1,5",options="header"]
+|===
+|Priority |Subject
+
+|4 |*Generic* activation, usage accounting and reset mechanisms: what any skill may need, independent of a particular skill's effect.
+|5 |The skill *execution* framework: stage 3 of this design, which carries skills out.
+|===
+
+Step 4 comes first and step 5 builds on it. The two touch the same subjects: stage 3 as accepted
+(<<skills-status>>) already names activation, targeting, freeze and reset, while step 4 names activation and reset
+and adds usage accounting. *Where the boundary between them lies is not decided.* This section moves nothing out
+of stage 3 and settles no design; the proposal for step 4 puts the division to the Project Owner.
+
 [[skills-deferred]]
 == Deferred decisions
 

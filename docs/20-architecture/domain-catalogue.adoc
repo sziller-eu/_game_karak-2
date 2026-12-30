@@ -199,6 +199,32 @@ Recorded when the first increment was accepted. None is authorized.
 * Counted supplies (unit dice, resources), buildings, single special objects, event cards.
 * Real entity content. The rulebooks do not give every token's strength and reward; the Owner would have to supply them.
 
+[[player-model-refinement]]
+== Player model refinement: next architectural objective
+
+Project Owner, 2026-12-30 (link:../10-product/goals.adoc#development-sequence[sequence], priority 1).
+*An objective, not a design and not authorization.* Review and refine the accepted <<player-model,player model>>.
+The review determines which properties are needed now and which are deferred; that has *not* been determined.
+
+[cols="3,5",options="header"]
+|===
+|Subject |State at `1aabd10`
+
+|Persistent player properties |Id, template reference, owned and suppressed skills. Name and seat ownership are the runtime's; position is the board's.
+|Temporary per-turn properties |Allowance, completed count, phase and pending response are engine fields for the whole game, not values of a player.
+|Skill ownership, availability, activation, suppression |Ownership is stored; availability is computed; no activation; one plain suppression block (link:skills.adoc#skills-terms[terms]).
+|Health and other attributes |None. Recorded earlier: health belongs to the player.
+|Inventory and entity ownership |Possession is the entity's location; the inventory is derived (<<entity-model,entity model>>). No capacity, slots or commands.
+|Mounts |None. Identifiers and acquisition are open (link:skills.adoc#skills-deferred[deferred]).
+|Statistics and action history |None. Recorded earlier: statistics are a separate record keyed by player id.
+|Character templates |Independent collections of skill references, two synthetic ones, chosen by the ruleset and copied at setup. No user choice or designer.
+|===
+
+The one-owner-per-fact table of the <<player-model,player model>> and the accepted decisions of
+<<entity-model,entities>> stay in force unless the Owner changes them.
+
 == Next
 
-The <<player-model,player model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46]). The <<entity-model,entity model>> is completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/47[PR 47]). With it, the current milestone ends (Owner, 2026-12-30): no further implementation is authorized, including skill execution and tile rendering.
+The player and entity models are completed and accepted (https://github.com/sziller-eu/_game_karak-2/pull/46[PR 46],
+https://github.com/sziller-eu/_game_karak-2/pull/47[PR 47]). Current task and authorization:
+link:../70-state/continuation.adoc[continuation].
