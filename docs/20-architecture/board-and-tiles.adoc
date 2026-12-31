@@ -8,9 +8,9 @@
 :base: {repo}/blob/{rev}
 :js: {base}/src/karak2/static/assets/js
 
-*Scope* — Board construction, exit geometry, movement boundaries and preparation of tile images. +
+*Scope* — Board construction, exit geometry, movement boundaries, tile content and draw pools, and preparation of tile images. +
 *Record date* — 26 December 2026. Project and Technical Owner: Sziller. +
-*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC). The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
+*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC), and of the <<tile-content,tile content and draw decisions>> B-09 to B-39, accepted on 31 December 2026 and not yet implemented. The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
 
 A player places a tile at a location and chooses which way it faces.
 Turning it changes which exits face its neighbours.
@@ -111,6 +111,414 @@ neighbour offsets and the distance formula.
 The owner identified four-block tiles, the existing exit-based movement model and potential dungeon extensions.
 B-02 supersedes that proposal, including its wall-based orientation convention.
 A renderer may still draw walls by taking the complement of the exits.
+
+[[tile-content]]
+== Tile content, draw pools and artwork names
+
+The Project Owner and ARCHITECT settled B-09 to B-17, and after a review of the first findings the Owner added
+the clarifications B-18 to B-26. Having filled in the registry, the Owner then revised the handling of starting
+tiles (B-27 to B-30), closed the points B-31 to B-34, and after reviewing the initialization proposal decided
+B-35 to B-39. All were recorded on 31 December 2026
+({repo}/issues/52[issue 52]).
+*Accepted design; nothing here is implemented.* The server board is still synthetic test data.
+
+[cols="1,3,4",options="header"]
+|===
+|ID |Decision |Detail and consequence
+
+|B-09
+|Content sets: `base` is mandatory and always enabled; `imperium` is optional.
+|Several sets may be enabled at once. Each declares its own tile contributions. Combinations of sets are not enumerated. B-20 names the optional sets.
+
+|B-10
+|Each game has two draw pools, drawn in sequence.
+|`pool_1` is the initial pool and `pool_2` the subsequent one. `pool_2` becomes available only when `pool_1` is completely exhausted. Both are assembled and randomized independently when the game is initialized.
+
+|B-11
+|Multiplicity is defined per tile in two independent dimensions.
+|Content-set membership and draw-pool membership. See the <<multiplicity-example,example>>.
+
+|B-12
+|Artwork is independent of the composition.
+|It is independent of content-set membership, pool membership, multiplicity, runtime rotation and runtime instance identity. Several sets and both pools may reference one artwork.
+
+|B-13
+|Artwork files are named from underscore-separated fields.
+|`<geometry>_<resources>[_<info>].png`; see <<artwork-names>> and B-21.
+
+|B-14
+|The registry and the running pools are separate.
+|The registry defines the available content and its default composition. Each game builds its own pools from the enabled sets. Drawing changes only that game's state, never the registry. Runtime tile instances keep independent identities.
+
+|B-15
+|Tile composition lives in a separate, manually maintained source.
+|It must support correcting multiplicities, adding tile definitions, assigning artwork, adding content sets and defining each set's contribution to each pool. A Python source is <<registry-format,provisionally accepted>>.
+
+|B-16
+|The Lobby will eventually let players choose the enabled content sets, and nothing lower.
+|It never exposes multiplicities, pool membership, artwork assignment or registry maintenance.
+
+|B-17
+|Composition is additive.
+|Enabled sets add their quantities to the matching pools. There is no subtraction, replacement, inheritance, override or patching: defaults are corrected, and sets added, directly in the registry source.
+|===
+
+.Clarifications
+[cols="1,3,4",options="header"]
+|===
+|ID |Decision |Detail and consequence
+
+|B-18
+|`pool_1` is the first-tier tiles and `pool_2` the second-tier tiles.
+|Reference totals for validating the registry: `base` 18 and 10, `imperium` 4 and 4, without the starting tiles (that is, the pools after B-29's extraction). The Owner enters the actual multiplicities.
+
+|B-19
+|The default starting board is three adjacent tiles in a straight line, outside both pools.
+|*Superseded in part by B-27:* the starting tiles are no longer outside the pools. The layout itself stands. See <<starting-board>>.
+
+|B-20
+|`imperium`, `chaos` and `inferno` are independently selectable. `base` is in every configuration.
+|All eight combinations of the three are permitted. No set depends on another unless the Owner later decides it.
+
+|B-21
+|Resource letters state kind and quantity; `info` identifiers are whole values.
+|See <<artwork-names>>. No gameplay behaviour is taken from a file name.
+
+|B-22
+|Each pool is an ordered stack, randomized exactly once.
+|See <<draw-stacks>>.
+
+|B-23
+|Tiles are drawn from the top. Looking does not change the order.
+|Unused candidates go back on top of their stack. Nothing is reshuffled automatically.
+
+|B-24
+|`pool_1` is drawn until empty, then `pool_2`.
+|With both empty, no tile can be drawn for placement. That alone does not end the game.
+
+|B-25
+|No playable tile has zero exits.
+|There is no discard or redraw mechanism for unplaceable tiles. `HEX_0A` stays in the mathematical <<catalogue,catalogue>> and the synthetic demonstrator.
+
+|B-26
+|The server keeps the ordered stacks and does not automatically disclose them.
+|Public board information does not make the sequence public. See <<draw-stack-disclosure>>.
+
+|B-27
+|The registry is the complete inventory of the physical tiles available to a game, including those placed during board preparation.
+|Supersedes the "outside both pools" part of B-19. Starting tiles are registered like any other and are not created apart from the inventory.
+
+|B-28
+|The starting layout is a separately configurable concept.
+|It refers to registered tile definitions, may use one several times, declares no multiplicity of its own and is not a Lobby choice. See <<starting-board>>.
+
+|B-29
+|The starting tiles are extracted from the assembled pools before randomization.
+|Replaces the initialization sequence first recorded with B-22; each pool is still randomized exactly once. See <<draw-stacks>>.
+
+|B-30
+|Inventory is conserved, in total and for every tile definition.
+|Registered = placed at the start + `pool_1` + `pool_2`. A layout needing more copies than the enabled sets register stops initialization with a descriptive configuration error. Nothing is duplicated, implicitly created or silently removed.
+
+|B-31
+|One registry entry per distinct artwork is sufficient.
+|Accepted for the known inventory. One entry carries independent counts per content set and pool. No layer is added for hypothetical needs.
+
+|B-32
+|The starting layout is manually edited Python configuration, `STARTING_LAYOUT`, kept apart from the registry.
+|Each placement names a registered tile, its axial coordinates and its rotation. The initialization algorithm hard-codes none of them.
+
+|B-33
+|A required starting tile is taken from `pool_1`, else from `pool_2`, else initialization fails.
+|The content set that contributed a copy plays no part once the pools are assembled. Extraction comes before randomization.
+
+|B-34
+|A registered tile that a customized layout leaves out stays in its pool.
+|This includes the healing fountain. No file name or info field gives a tile a starting privilege.
+
+|B-35
+|Registry-based initialization is an engine with its own id. The synthetic engine stays for testing and regression.
+|The new engine becomes the default once the implementation increment is complete and accepted. Gameplay logic is not duplicated between them.
+
+|B-36
+|A game enables `base` only by default.
+|The enabled sets are configurable independently of any future Lobby control. All eight combinations stay valid.
+
+|B-37
+|An explicit `artwork_id` identifies artwork. No redundant or separately maintained duplicate is added.
+|Geometry, artwork, runtime instance and source pool (tier) stay distinct identities. See <<artwork-identity>>.
+
+|B-38
+|`START_POSITION` is defined beside `STARTING_LAYOUT`; the default is `(0, 0)`.
+|It must be an occupied coordinate of the initialized board. All players start there.
+
+|B-39
+|Plain geometry on a LAN is acceptable for the next increment.
+|Pictures in a LAN game are outstanding work. The loopback-only restriction on local artwork is not weakened and no exposure is added.
+|===
+
+[[multiplicity-example]]
+.B-11: the two dimensions. The quantities are illustrative only, not game data.
+[cols="3,1,1,1,1",options="header"]
+|===
+|Artwork |base `pool_1` |base `pool_2` |imperium `pool_1` |imperium `pool_2`
+|`HEX4A_fw` |3 |2 |1 |0
+|`HEX4C_f` |2 |1 |0 |1
+|`HEX6A_w` |4 |3 |2 |0
+|===
+
+[[artwork-names]]
+=== Artwork file names (B-13, B-21)
+
+The form is `<geometry>_<resources>[_<info>].png`. The underscore separates fields. A hyphen is part of a
+field's content.
+
+*Geometry* is a pattern of the <<catalogue,exit catalogue>> written without its inner underscore (`HEX4A`).
+
+*Resources* are letters in alphabetical order. A repeated letter is a quantity and must never be deduplicated.
+
+[cols="1,3",options="header"]
+|===
+|Code |Meaning
+|`f` |Food
+|`h` |Healing fountain
+|`s` |Stone
+|`w` |Wood
+|`x` |No resource
+|===
+
+For example `fs` is one food and one stone, and `sss` is three stones.
+
+*Info* is optional and carries further information about the tile's content.
+
+* `terrain` generally indicates terrain on which a city may be constructed.
+* `start` identifies the starting location.
+* The exact gameplay meaning of the other identifiers is left to later decisions.
+* `rift-min` and `rift-max` are complete identifiers. `min` and `max` are not fields of their own, and pool
+membership is never derived from them.
+
+*Internal identifiers stay as they are.* Code, published board state, test fixtures and the preview manifest use
+`HEX_4A`. File names do not authorize renaming identifiers. `HEX4A` and `HEX_4A` correspond one to one.
+
+[[artwork-observed]]
+=== What the collection showed on 31 December 2026
+
+An observation of a collection still being filled, not a specification or a tile inventory. It says nothing about
+multiplicity or set membership. The files are kept outside the repository and are not published.
+
+* 22 files, identical in `exports/` and `runtime/tiles/`, each 866 × 1000. These are the preview manifest's entries.
+* Later the same day a 23rd appeared in `exports/` only, the starting tile, named `HEX6A_h_strat.png`. B-19
+calls it `HEX6A_h_start`. It was renamed later that day with the Owner's authorization (<<registry-inventory>>).
+* Geometries: 2A, 2B, 2C, 3A, 3C, 4A, 4B, 4C, 5A and 6A. None for 0A, 1A, 3B or 3D.
+* By visual review, the walls of every picture match the catalogue's reference exits at rotation 0.
+* Resource fields: `f`, `w`, `x`, `fs`, `fw`, `sw`, `fff`, `sss`, `www`, and `h` on the starting tile.
+* Info fields: `terrain` (17 files), `goblins`, `hell`, `rift-max`, `rift-min`, `stoneeater`, and the starting tile.
+* The counts of resources drawn on the pictures agree with B-21.
+
+*Hypotheses, not confirmed:*
+
+* `goblins` and `stoneeater` appear to be Imperium's Goblin Cave and Stone Eater Mines, and the two `rift`
+pictures its Rift tiles (`KR2-IMP`, PDF p. 2). What distinguishes `rift-min` from `rift-max` is unknown.
+* `hell` may be the base game's Infernal Abyss (`KR2-BASE` rules summary); this is the weakest reading.
+
+*Collisions.* The names are unique today. Two different pictures with equal geometry and resources need different
+`info` values. The preview's `artwork_id` allows only lower-case letters, digits and `_`, so `rift-max` is
+written `rift_max` there; names differing only in case or in `-` against `_` would then clash.
+
+[[starting-board]]
+=== Starting board (B-19)
+
+[cols="1,2,1",options="header"]
+|===
+|`(q, r)` |Artwork |Rotation
+|`(-1, 0)` |`HEX6A_w_terrain` |0
+|`(0, 0)` |`HEX6A_h_start` |0
+|`(1, 0)` |`HEX6A_w_terrain` |0
+|===
+
+This is the accepted default (B-19, confirmed with these coordinates by B-28): the healing fountain at the
+origin, with a wood tile immediately west and east.
+
+The layout:
+
+* is configured apart from the registry, as `STARTING_LAYOUT` (B-32), with `START_POSITION = (0, 0)` beside it (B-38);
+* refers to registered tile definitions and may use one more than once;
+* is independent of the multiplicities declared in the registry;
+* is not a Lobby responsibility.
+
+Its tiles come out of the inventory (B-27): the default takes two `HEX6A_w_terrain` and one `HEX6A_h_start`.
+Each placed tile is its own runtime instance. A copy is taken from `pool_1` first, then `pool_2` (B-33), and a tile
+the layout leaves out stays where it is registered (B-34).
+
+*Revision record, 31 December 2026.* B-19 first put the starting tiles outside both pools, with no effect on any
+count. The Owner replaced this after filling in the registry: it now lists the complete physical inventory,
+starting tiles included, so that one record accounts for every tile (B-27). The publisher's starting piece is
+three connected tiles (`KR2-BASE`, PDF p. 3); treating it as three instances is the project's model.
+
+The running game's board is still the synthetic test board (<<server-board>>).
+
+[[artwork-identity]]
+=== Identities and the artwork reference (B-37)
+
+[cols="2,3,3",options="header"]
+|===
+|Identity |Example |Held by
+|Geometry |`HEX_6A` |the exit catalogue
+|Tile definition |`HEX6A_w_terrain` |the registry key
+|Artwork |`hex6a_w_terrain` |`artwork_id` in the artwork manifest
+|Runtime tile instance |`instance_id` |the game
+|Source pool (tier) |`pool_1` or `pool_2` |the instance, where a rule depends on it
+|===
+
+*Finding, checked 31 December 2026.* The registry's `artwork` field, a file name, already refers to the same
+picture as the manifest's `file`, one to one for all 23. It is a sound server-side reference, but a browser is told
+`artwork_id` values and no file names. So an `artwork_id` should *replace* the `artwork` field, not stand beside it:
+the manifest alone then maps an id to a file. The registry draft is unchanged until that is implemented.
+
+[[draw-stacks]]
+=== Draw stacks (B-22 to B-25)
+
+At game initialization (B-29):
+
+. determine the enabled content sets;
+. check that `base` is among them;
+. assemble both pools from the registered multiplicities;
+. establish the individual tile instances;
+. extract the instances the configured starting layout needs;
+. place them at their coordinates and rotations;
+. randomize what remains of each pool, independently and exactly once;
+. make `pool_1` available for discovery.
+
+The sequence is then kept throughout the game. Extraction follows B-33.
+
+The complete remaining sequence is part of the authoritative game state. No random index is chosen at a draw.
+This is state for the life of the game: the project has no durable storage yet, and this decision adds none.
+
+Future skills may let a player inspect upcoming tiles, draw several candidates or choose one of them. Inspection
+keeps the sequence, and unused candidates return to the top of their stack. Two points are
+<<tile-content-questions,open>>: the order among several returned tiles, and candidates across the pool boundary.
+
+[[draw-stack-disclosure]]
+*Disclosure.* The accepted link:game-flow.adoc[full-disclosure decision GF-02] says no gameplay knowledge is
+withheld from a player, and requires that hiding a pre-generated value be decided explicitly. B-26 keeps the order
+on the server. Who may see upcoming tiles, for example through a Peek ability, needs a deliberate decision.
+Reconciling the two is recorded here and not carried out.
+
+[[published-tiles]]
+=== Publisher rules the design meets
+
+*Published rules,* not Owner decisions:
+
+* The base game has a starting tile made of three connected tiles, 18 first-tier and 10 second-tier landscape
+tiles (`KR2-BASE`, PDF pp. 2 and 3). The tiers are shuffled separately and stacked so that the first is drawn first
+(PDF p. 3, setup steps 2 and 3). An explorer takes the top tile (PDF p. 5).
+* One base hero ability draws a top tile and connects it elsewhere on the board (`KR2-BASE`, PDF p. 14), so
+draws are not only movement.
+* Imperium adds 4 first-tier (Goblin Cave, Stone Eater Mines, 2 Rifts) and 4 second-tier tiles (2 Rifts,
+Forest/Rock, Farm/Rock), shuffled into the matching decks (`KR2-IMP`, PDF pp. 1 and 2).
+* Chaos and Inferno add tiles by optional module, shuffled into the tiers:
+
+[cols="3,1,1,3",options="header"]
+|===
+|Tiles |First |Second |Source
+|Chaos: Merchant |1 |1 |`KR2-CHA`, PDF p. 3
+|Chaos: Fallen City |1 |2 |`KR2-CHA`, PDF p. 6
+|Inferno: Infernal Towers |1 |2 |`KR2-INF`, PDF p. 8 (the split is read from the setup step)
+|Inferno: Last Bastion |1 |0 |`KR2-INF`, PDF p. 12
+|===
+
+These are not accepted reference totals, and other modules were not checked for tiles.
+
+*A published rule B-17 cannot express.* With Chaos Riders the base game's final tile is set aside
+(`KR2-CHA`, PDF p. 6). That removes a `base` tile when an expansion module is used, while composition is additive
+only. Inferno's Towers also replace the Dark General (`KR2-INF`, PDF p. 8). No mechanism is proposed; see
+<<tile-content-questions>>.
+
+[[registry-format]]
+=== Registry source
+
+*Provisionally accepted by the Owner (31 December 2026):* the Python format of
+link:tile-registry-draft.py[tile-registry-draft.py], a hand-edited data module like the character and entity
+catalogues. It allows comments, needs no new dependency and can be validated when loaded. TOML would need a
+runtime dependency on Python 3.10; JSON has no comments.
+
+The Owner filled in the multiplicities on 31 December 2026. A missing count would read `FILL_ME`, an undefined
+name, so that evaluating the file fails. The draft is outside the package and nothing imports it. *Edit it, never
+regenerate it:* quantities entered by hand must survive. `chaos` and `inferno` are declared with no tiles yet,
+because no pictures are identified for them, so their counts say nothing about completeness.
+
+It states each tile's geometry explicitly. Nothing should derive behaviour from a file name: the preview already
+reads no property from one (link:../frontend.adoc#preview-artwork[local tile artwork]). A later check may confirm
+that name and stated geometry agree.
+
+A later implementation will also need: ordered stacks in the game state; an artwork reference on each drawn or
+placed tile (today's record holds `tile_id`, the geometry, and `instance_id`); the pool each instance came from, if
+tier rules are to be applied to it; `STARTING_LAYOUT`; and a way to hold the enabled sets. The
+link:game-initialization-proposal.adoc[initialization proposal] describes a possible design.
+
+[[registry-inventory]]
+=== Registry inventory, verified 31 December 2026
+
+A reading of the draft, not a second source: the draft holds the counts, and these numbers constrain no future
+registry.
+
+[cols="3,1,1,1,1,1",options="header"]
+|===
+|Enabled sets |Registered `pool_1` |Registered `pool_2` |Total |Left in `pool_1` |Left in `pool_2`
+|`base` |21 |10 |31 |18 |10
+|`base` and `imperium` |25 |14 |39 |22 |14
+|===
+
+Three tiles are placed by the default layout. All eight combinations of the optional sets were computed:
+`chaos` and `inferno` add nothing yet, so each equals one of the two rows. Conservation held for every
+definition. The remaining counts equal the reference totals of B-18.
+
+* *Correction.* `base` `pool_2` first held `HEX3C_fs_terrain` twice. The Owner's second-tier scans show three
+identical tiles; with the Owner's authorization the count became 3. No other count was changed.
+* *Artwork.* The starting picture was exported as `HEX6A_h_strat.png`. With authorization it was renamed to
+`HEX6A_h_start.png` in `exports/` and `runtime/tiles/`, contents unchanged, and added to the preview manifest.
+* *Checked.* 23 definitions, 23 manifest entries and 23 runtime pictures correspond one to one; every entry is
+readable and its geometry agrees with the registry. The preview offered the fountain and drew the default row.
+* *One entry per artwork* (B-31): `HEX3A_fw_terrain` is in both pools and `HEX4C_sw_terrain` in both `base` and
+`imperium`, which one entry expresses. A tile's tier comes from its pool, so where a rule depends on the tier the
+placed instance has to remember it.
+
+[[tile-content-karak1]]
+=== Karak 1 reconnaissance
+
+Read-only, `development` at `7317546`: `app/domain/game_entities.py` and `app/engine/game_engine.py`. No
+reference was changed. The two files are the same in Karak 1's local checkout.
+
+[cols="1,3",options="header"]
+|===
+|Aspect |Finding and use in Karak 2
+
+|Registry
+|`TILE_POOL` is a hand-written Python list: a `tile()` factory and list repetition for the count, such as `* (16 + 6)`. *Adapted:* a manually maintained source with explicit counts.
+|Sets and pools
+|One flat pool. The two-part sums appear to add an extension into the same number. *Not adopted:* B-09 to B-11 need each set and pool stated separately.
+|Runtime
+|Each engine deep-copies the list, draws by random index with `pop`, and resets from its original copy; the count of remaining tiles is published. *Adapted:* per-game copies, registry never changed (B-14). *Not adopted:* drawing at random each time (B-22, B-23).
+|Returned tiles
+|Tiles held by a scouting player can return to the pool, which is reshuffled. *Not adopted:* candidates return to the top and nothing is reshuffled (B-23).
+|Artwork
+|Each entry carries one `img_base`, tied to the archetype. *Differs:* B-12.
+|Identity
+|A drawn tile gets its own node only when placed. Karak 2 keeps instance identity (B-14).
+|===
+
+[[tile-content-questions]]
+=== Outstanding decisions
+
+. In what order do several unused candidates return to the top of a stack?
+. How does drawing several candidates work when `pool_1` holds fewer than needed?
+. Who may see upcoming tiles, and how is that reconciled with GF-02 (<<draw-stack-disclosure,disclosure>>)?
+. How is a base tile that a module sets aside handled, given B-17 (<<published-tiles>>)?
+. Can an expansion's modules be selected separately? B-20 settles the expansions only.
+. What do the remaining `info` identifiers mean, and what distinguishes `rift-min` from `rift-max`?
+
+Questions that only the next implementation raises are in the
+link:game-initialization-proposal.adoc#init-questions[proposal].
 
 [[coordinates]]
 == Reading the board
@@ -460,10 +868,10 @@ An operator need not stop to classify or orient every piece on the scanner.
 . Overlay the six edge labels and inspect each opening at rotation zero and after one turn. Check the right edge, the top point and the seam with a neighbour.
 . Keep one runtime image per distinct artwork. Apply placement rotation when drawing. Record the source crop, reference turn and definition ID so another person can repeat the preparation.
 
-Runtime naming, the manifest and storage are settled for local preview use
+The manifest and storage are settled for local preview use, and file names by B-13,
 (link:../frontend.adoc#preview-artwork[local tile artwork], https://github.com/sziller-eu/_game_karak-2/issues/48[issue 48]):
 runtime images live in a configured folder outside the repository, apart from scans and editing masters, already
-in canonical orientation. Distribution of artwork, and artwork in a running game, remain open.
+in canonical orientation. Distribution of artwork remains open. Pictures in a running game are planned for local use only (B-39).
 The geometric drawing requires no scanned media.
 
 [[prototype]]
@@ -534,8 +942,8 @@ It does not require changes to the game API, authentication or turn control.
 |Before authorising the demonstration |Which issue and branch own the work? Should editing be confined to `/preview`? A preview-only first increment keeps live sessions unaffected.
 |Before implementing discovery |Which positions are eligible? Must a new tile connect to the entry side? May it abut other closed sides? When is the player's rotation final?
 |Before implementing movement |What distance and costs apply? Which skills bypass the source side, the destination side or both? How do they interact with discovery and forced movement?
-|Before introducing a physical draw pool |How are repeated copies counted? Does an individual piece need identity independent of its position and definition?
-|Before integrating assets |Which artwork breaks orientation ties? What resolution, naming and packaging conventions apply?
+|Before introducing a physical draw pool |Counting and instance identity are decided (B-11, B-14). The rest is listed under <<tile-content-questions>>.
+|Before integrating assets |File naming is decided (B-13). Which artwork breaks orientation ties, and what resolution and distribution conventions apply?
 |===
 
 [[continuity]]
@@ -577,3 +985,4 @@ A future architect should be able to resume from the maintained records without 
 * *26 December 2026 — player positions.* The owner accepted the design; {repo}/issues/29[issue 29] implements it.
 * *Recommended next action.* None is authorized. Settle the discovery questions above before proposing discovery.
 * *27 December 2026 — elementary movement.* The owner accepted the design; {repo}/issues/31[issue 31] implements it.
+* *31 December 2026 — tile content.* B-09 to B-34 recorded as accepted design; B-27 supersedes part of B-19. Registry count and starting picture corrected. Not implemented and not authorized for implementation.

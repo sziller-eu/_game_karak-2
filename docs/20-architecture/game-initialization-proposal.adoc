@@ -1,0 +1,175 @@
+[[init-proposal]]
+= Proposal — Registry-based game initialization and starting board
+:toc:
+:repo: https://github.com/sziller-eu/_game_karak-2
+
+*Status:* PROPOSED design, reviewed once. Prepared 31 December 2026 by the IMPLEMENTER at `development` `9d50585`;
+the decisions of the review are applied. *Nothing is implemented, and implementation is not yet authorized.*
+Requirements: link:board-and-tiles.adoc#tile-content[B-09 to B-39].
+
+== Objective and limits
+
+A real game session starts from the configured layout and the registered inventory instead of the 19-tile
+synthetic board, shows registered pictures where they are available, and publishes the two remaining pool counts.
+
+*Excluded:* discovery, placing or turning tiles in play, multiple candidates, peek and scouting, returning tiles,
+monsters, resources, cities, expansion effects, a Lobby selector for sets, persistence, and any generic registry
+framework. `/preview` and its synthetic catalogue stay as they are.
+
+== What exists
+
+* `PlaceholderEngine.setup` calls `starting_board()` from `engines/synthetic_board.py`; all players start on `(0,0)`.
+* `engine/board.py` has `TileDefinition(tile_id, exits)`, `TileInstance`, `Board` and `BoardSnapshot`. The snapshot's
+`describe()` is the published `board`; the Game Room draws it from `board_exits`, not from a client catalogue.
+* The synthetic mandatory interaction is tied to instance `t2`, and many tests rely on that board.
+* Local artwork is served only when `KARAK2_ARTWORK_DIR` is set, which is refused outside a loopback,
+`standalone_local` setup. A test requires that the Game Room loads no artwork module.
+
+== Design
+
+=== Data
+
+[source,python]
+----
+# engines/starting_layout.py
+STARTING_LAYOUT = (
+    {"tile": "HEX6A_w_terrain", "q": -1, "r": 0, "rotation": 0},
+    {"tile": "HEX6A_h_start",   "q": 0,  "r": 0, "rotation": 0},
+    {"tile": "HEX6A_w_terrain", "q": 1,  "r": 0, "rotation": 0},
+)
+START_POSITION = (0, 0)  # B-38: all players begin here; must be occupied
+----
+
+The registry moves from `docs/` to `engines/tile_registry.py`, with its entries and counts unchanged, so that one
+copy exists. It is then part of the package. In the same step an `artwork_id` replaces each entry's `artwork` file
+name (B-37).
+
+=== Modules
+
+[cols="3,6",options="header"]
+|===
+|Module |Change
+
+|`engine/tiles.py` (new)
+|Game-neutral and pure: validate definitions, counts and layout; add up the enabled sets (`base` required); create
+instances; extract by B-33; shuffle each pool once with an injected random source; hold the two ordered stacks as
+immutable values with their counts.
+|`engine/board.py`
+|Takes over the 14 exit patterns from the synthetic data, so the registry does not import test data. A published
+tile gains `geometry` and `artwork_id`.
+|`engines/tile_registry.py`, `engines/starting_layout.py` (new)
+|Data only.
+|`engines/gameplay_config.py`, `engine/rules.py`
+|The enabled content sets become a ruleset value, `base` by default (B-36).
+|`engines/placeholder.py`
+|The board setup becomes a constructor argument (synthetic or registry). The `t2` hook belongs to the synthetic
+setup. The registry setup keeps the stacks in the engine and adds `draw_pools` (two counts) to the projection.
+|`engines/__init__.py`, `core/deployment.py`
+|A second engine id using the registry setup (B-35). `placeholder` keeps the synthetic board and stays the default until
+the increment is accepted.
+|`static/assets/js/board/server-model.js`, `views/server-board.js`, `views/game.js`, `views/game-room.js`
+|Draw a picture by `artwork_id` with the existing `artwork.js` placement and `artwork-source.js` request, fall back
+to geometry, and show both counts.
+|`docs/`, `tests/`
+|Frontend and board documents, the layer-rule tests and the Game Room loading test.
+|===
+
+The runtime does not change: it already passes the board through and reaches gameplay only through the engine.
+
+=== Points of behaviour
+
+* *Server authority.* Stacks live in the engine. Only counts are projected. No command reads or changes a stack in
+this increment.
+* *Failure.* The registry, layout and enabled sets are checked when the application is created, so a bad
+configuration stops start-up with a message naming the tile and the shortfall.
+* *Immutability.* Registry data is read into frozen values; each game builds its own instances and stacks.
+* *Randomness.* Unpredictable by default, seeded in tests.
+* *Artwork* stays local only. A LAN game is drawn as geometry (B-39). Widening that is a separate exposure decision.
+* *Disclosure.* This is the first hidden state. GF-02 requires it to be documented: the draw order, visible to
+nobody; the counts, visible to all; Hotseat unaffected.
+* *Movement and turns* are unchanged. On three tiles a player can step between the fountain and either neighbour.
+
+== Karak 1 reference
+
+Read-only, `development` at `7317546`.
+
+[cols="3,3",options="header"]
+|===
+|Finding |Use
+
+|`ensure_entrance` hard-codes an entrance with a fountain at `(0,0)`, outside the pool, and puts the player there.
+|Keep the origin as the start. Do not hard-code it (B-32) or keep it outside the inventory (B-27).
+|Each engine deep-copies the tile pool.
+|Adapt: independent per-game inventory.
+|`tiles_left`, the pool's length, is published.
+|Adapt: publish both counts.
+|A tile is picked by random index at each draw.
+|Not adopted (B-22, B-23).
+|===
+
+== Increments and acceptance criteria
+
+Each is one reviewable pull request. In each, the existing tests pass, `/preview` behaves as before, and no artwork
+enters the repository or the wheel.
+
+=== A. Inventory model and validation
+
+No game uses it yet.
+
+[cols="1,7",options="header"]
+|===
+|ID |Criterion, checked by engine tests
+|A1 |The registry, moved into the package, keeps every entry and count; `artwork_id` replaces `artwork`; only one copy exists.
+|A2 |Invalid definitions, counts, layout, start position or set selection fail with a message naming the problem.
+|A3 |For all eight set combinations, total and per definition: registered = placed + `pool_1` + `pool_2`. Expected values are computed from the registry, not written into the test.
+|A4 |Extraction takes `pool_1` first, then `pool_2`; a shortfall fails; an omitted tile stays in its pool.
+|A5 |Each pool is shuffled once, after extraction; the same seed gives the same order; the registry is not changed.
+|===
+
+=== B. Game initialization, board and pool counts
+
+[cols="1,6,3",options="header"]
+|===
+|ID |Criterion |Checked by
+|B1 |A game of the new engine starts with exactly the three layout tiles, connected in a row, and every player on `(0,0)`. |Engine test, browser
+|B2 |`base` is the default; each of the eight combinations can be configured. |Engine and configuration tests
+|B3 |No response, to host or guest, contains the order or an undrawn instance. Both counts are present and equal. |HTTP test
+|B4 |Two games have independent stacks and instances. |Engine test
+|B5 |A bad registry, layout or set selection stops start-up. |Configuration test
+|B6 |Movement, turn and control behaviour is unchanged; `placeholder` and the default setting are unchanged. |Existing suite, browser
+|B7 |The Game Room draws the board as geometry and shows both counts. |Browser
+|===
+
+=== C. Game Room artwork
+
+[cols="1,6,3",options="header"]
+|===
+|ID |Criterion |Checked by
+|C1 |With local artwork the three pictures show, correctly oriented, matched by `artwork_id`. |Browser with synthetic images, Owner's visual acceptance
+|C2 |Without artwork, or on a LAN, or when a picture fails, the tile is drawn as geometry with no error. |Browser
+|C3 |Camera, zoom, pan, selection, tokens and move outlines behave as before. |Browser
+|C4 |The artwork access restrictions are unchanged. |Existing tests
+|C5 |After acceptance the new engine becomes the default (B-35). |Configuration tests
+|===
+
+== Issues
+
+The documentation is {repo}/issues/52[issue 52]. One feature issue follows, "Registry-based game initialization
+and starting board", with the increments A, B and C. The Owner says when it is opened.
+
+[[init-questions]]
+== Still to be settled
+
+Decided at review: a separate engine id (B-35), `base` by default (B-36), an explicit `artwork_id` (B-37),
+`START_POSITION` (B-38), geometry on a LAN (B-39), and the priority of this increment
+(link:../10-product/goals.adoc#development-sequence[development sequence]).
+
+[cols="4,4",options="header"]
+|===
+|Question |Recommendation
+
+|What is the new engine id?
+|`registry_board`.
+|How is another set of content sets selected before the Lobby can?
+|A ruleset value is enough. An operator setting (`KARAK2_…`) would be a further decision.
+|===

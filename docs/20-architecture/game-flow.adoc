@@ -384,6 +384,10 @@ A later change to disclosure must document the information involved, its authori
 audiences, the disclosure point, projection rules and implications for shared-screen
 Hotseat play.
 
+*Pending reconciliation (31 December 2026).* The accepted, unimplemented decision
+link:board-and-tiles.adoc#draw-stack-disclosure[B-26] keeps the order of the tile draw stacks on the server. Who
+may see upcoming tiles is undecided. GF-02 and the rules above are unchanged until the Owner decides.
+
 == Messaging, waiting and the frontend
 
 The user interface presents the authoritative state; it does not invent the current

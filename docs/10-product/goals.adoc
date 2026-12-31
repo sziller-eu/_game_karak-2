@@ -95,6 +95,13 @@ The long-term objectives above are not replaced by this sequence. Those it does 
 Lobby (leave and close controls), Game (01C-3) and Results (01C-4) stages, have no assigned position and are
 taken up when the Owner says.
 
+[[promoted-increment]]
+*Priority adjustment, Project Owner, 31 December 2026.* The narrowly scoped
+link:../20-architecture/game-initialization-proposal.adoc[registry-based board initialization] is taken *before*
+priority 1. The order of priorities 1 to 8 among themselves is unchanged, and tile discovery, selection,
+orientation and interactive placement stay at priority 6. The table of 30 December stands otherwise. This is not
+authorization to implement.
+
 === Earlier directions
 
 Superseded as an order of work by the sequence above; kept as history. Their constraints still apply.
