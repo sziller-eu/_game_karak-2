@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from http_helpers import auth, client_for, make_app, state
+from karak2.engines import registry_board
 from test_registry_board_api import started
 
 
@@ -63,6 +64,28 @@ def test_the_pending_tile_is_there_again_on_coming_back():
     assert first == again
     assert first[0]["game"]["pending_placement"] == first[1]["game"]["pending_placement"] is not None
     assert send(client, host, game, "confirm_placement").status_code == 200
+
+
+def test_after_the_final_tile_discovery_is_no_longer_an_available_command(monkeypatch):
+    defaults = list(registry_board.RegistryBoard.__init__.__defaults__)
+    defaults[1] = {"base": {"mandatory": True, "pools": {"HEX6A_h_start": (1, 0), "HEX6A_w_terrain": (3, 0)}}}
+    monkeypatch.setattr(registry_board.RegistryBoard.__init__, "__defaults__", tuple(defaults))
+    client, host, guest, game, target = setting()
+
+    assert send(client, host, game, "discover", target).status_code == 200
+    pending = state(client, host).json()
+    assert pending["game"]["draw_pools"] == {"pool_1": 0, "pool_2": 0}
+    assert pending["available_commands"] == ["confirm_placement", "rotate_placement"]
+    assert send(client, host, game, "rotate_placement", {"turn": "left"}).status_code == 200
+    assert send(client, host, game, "confirm_placement").status_code == 200
+
+    for person in (host, guest):
+        seen = state(client, person).json()
+        assert "discover" not in seen["available_commands"]
+        assert not [c for c in seen["interaction"]["decision"]["choices"] if c["command"] == "discover"]
+        assert seen["game"]["draw_pools"] == {"pool_1": 0, "pool_2": 0}
+    again = send(client, host, game, "discover", target)
+    assert again.status_code == 409 and again.json()["error"]["code"] == "command_not_offered", again.text
 
 
 def test_a_malformed_request_is_refused_without_a_revision():

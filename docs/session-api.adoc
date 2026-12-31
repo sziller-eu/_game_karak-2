@@ -27,7 +27,10 @@ On `registry_board` three more commands discover new positions (link:20-architec
 `confirm_placement` (no payload) are the only commands while the drawn one waits. Eligible positions are published as `discover`
 choices. `game.pending_placement` is `null` or, for every participant alike: `player_id`, `instance_id`, `tile_id`,
 `geometry`, `artwork_id`, `source_pool`, `q`, `r`, `rotation`, `board_exits`, `origin`, `direction` and `entry_edge`.
-A refused request is `409` with a code such as `occupied`, `blocked`, `not_adjacent`, `no_tiles` or `not_in_this_phase`, and changes nothing.
+A refused request is `409` with a code such as `occupied`, `blocked`, `not_adjacent`, or `not_in_this_phase`, and changes nothing.
+Once both pools are empty, `discover` is no longer among the available commands and is refused as `command_not_offered`.
+A tile already drawn is still turned and confirmed. While something is left but no position is eligible, the command
+stays and no choice is offered.
 
 Out of scope: the frontend itself, SHMC integration and `central_hosted` (unavailable until real application
 authentication exists).

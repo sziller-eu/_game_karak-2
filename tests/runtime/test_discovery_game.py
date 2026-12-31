@@ -185,10 +185,46 @@ def test_the_last_tile_of_each_pool_and_movement_after_exhaustion():
         engine.apply("pass_turn", {})
         engine.apply("pass_turn", {})
 
-    assert offered(engine) == set()
-    refused(engine, "no_tiles", "discover", at(3, 0))
+    assert offered(engine) == set() and "discover" not in engine.interaction().decision.commands
+    assert project(engine)["draw_pools"] == {"pool_1": 0, "pool_2": 0}
+    refused(engine, "not_in_this_phase", "discover", at(3, 0))
+    assert {"move", "skip_movement", "pass_turn"} <= engine.interaction().decision.commands
     back = next(c for c in engine.interaction().decision.choices if c.command == "move")
     engine.apply("move", dict(back.payload))
+
+
+def test_the_final_tile_is_still_placed_while_both_counts_are_zero():
+    engine = small({"road": 1})
+    engine.apply("discover", at(1, 0))
+
+    assert project(engine)["draw_pools"] == {"pool_1": 0, "pool_2": 0}
+    assert project(engine)["pending_placement"]["tile_id"] == "road"
+    assert engine.interaction().decision.commands == {"rotate_placement", "confirm_placement"}
+    assert engine.apply("rotate_placement", {"turn": "left"})["rotation"] == 3
+    assert engine.apply("rotate_placement", {"turn": "right"})["rotation"] == 0
+    refused(engine, "not_in_this_phase", "skip_movement")
+    engine.apply("confirm_placement", {})
+
+    assert project(engine)["pending_placement"] is None and len(engine.board().board.tiles) == 2
+    decision = engine.interaction().decision
+    assert "discover" not in decision.commands and offered(engine) == set()
+    assert "move" in decision.commands  # from the optional action, into the next combination
+    engine.apply("move", {"instance_id": next(iter(engine.board().destinations("p1")))})
+
+
+def test_a_board_without_a_target_is_not_an_empty_inventory():
+    closed = RegistryBoard(
+        tiles=TILES,
+        content_sets={"base": {"mandatory": True, "pools": {"end": (2, 0), "open": (1, 0)}}},
+        layout=({"tile": "end", "q": 0, "r": 0, "rotation": 0}, {"tile": "end", "q": 1, "r": 0, "rotation": 3}),
+        rng=random.Random(1),
+    )
+    engine = PlaceholderEngine(board_source=closed)
+    engine.setup(SEATS)
+
+    assert project(engine)["draw_pools"] == {"pool_1": 1, "pool_2": 0}
+    assert offered(engine) == set() and "discover" in engine.interaction().decision.commands
+    refused(engine, "blocked", "discover", at(0, 1))
 
 
 @pytest.mark.parametrize("direction", range(6))

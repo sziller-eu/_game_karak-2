@@ -33,5 +33,8 @@ test("discovery and placement choices sit next to the board, not among the other
   assert.deepEqual(turn.discoveries.map((c) => [c.command, c.enabled]), [["discover", true]]);
   assert.deepEqual(turn.placement.map((c) => [c.command, c.enabled]), [["confirm_placement", false]]);
   assert.deepEqual(turn.choices.map((c) => c.command), ["test_extra"]);
-  assert.equal(turn.discovery, true);
+  assert.equal(turn.discovery, false); // both pools empty, so there is no Discover button
+  const some = { ...state, game: { draw_pools: { pool_1: 0, pool_2: 1 } }, interaction: { ...state.interaction, decision: { kind: "x", choices: [] } } };
+  const waiting = turnModel({ game: { state: some, appliedRevision: 1, receivedRevision: 1 }, pending: false });
+  assert.equal(waiting.discovery, true); // something is left, only no position is offered now
 });

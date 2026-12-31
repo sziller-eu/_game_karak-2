@@ -57,7 +57,9 @@ export function turnModel(snapshot) {
     discoveries: choices.filter((c) => c.command === DISCOVER), // through the board, like moves
     placement: choices.filter((c) => PLACEMENT.includes(c.command)),
     choices: choices.filter((c) => ![END_TURN, MOVE, DISCOVER, ...STEPS, ...PLACEMENT].includes(c.command)),
-    discovery: state.game?.draw_pools != null, // whether this game discovers at all
+    // Whether anything is left to discover. False for a game without draw pools, and once both are
+    // empty; true while something is left, even where no position is offered just now.
+    discovery: Object.values(state.game?.draw_pools ?? {}).some((left) => left > 0),
     progress: state.game?.turn_progress ?? null,
     responding: decision.kind === "prototype_response",
   };

@@ -392,7 +392,9 @@ class PlaceholderEngine:
         commands = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress", *steps}
         if may_move:
             commands.add("move")
-            if self._pools is not None:
+            # Not offered once nothing is left to draw. With something left but no target
+            # here, it stays a command, and there is simply no choice.
+            if self._pools is not None and not self._pools.is_empty():
                 commands.add("discover")
         return PendingDecision(
             "end_turn",
