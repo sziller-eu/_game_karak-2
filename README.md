@@ -5,7 +5,8 @@ Open-source digital implementation of Karak 2 (`_game_karak-2`).
 **Status: Stage 01C-2 in progress (minimum Lobby), pre-alpha.** The repository contains application
 infrastructure, a game-neutral runtime with a placeholder engine and the HTTP session and
 lifecycle API, and a browser application leading from Bootstrap through a minimal Lobby to a
-Game Room with a hexagonal test board. There is no gameplay yet. Reference implementation for the
+Game Room. The default engine starts on a board built from the tile registry and offers a prototype of turns,
+movement and basic tile discovery; it is not a playable game yet. Reference implementation for the
 architecture: `_game_karak-1` at commit `7f3338a` (read-only). Details and limits:
 [as-built overview](docs/70-state/as-built.adoc).
 
