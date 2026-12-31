@@ -79,7 +79,7 @@ src/karak2/       importable package (the only top-level module installed)
   cli.py          karak2-server
   runtime/        game-neutral runtime and session management (pure Python)
   engine/         the only boundary between the runtime and a gameplay engine
-  engines/        engines; currently the placeholder test scaffolding only
+  engines/        engines; prototype gameplay only, on the registry or the synthetic board
 config/           example configuration, never real instance files
 docs/             decisions and findings
 tests/            deployment/, frontend/, http/, packaging/, runtime/

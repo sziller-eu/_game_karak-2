@@ -93,7 +93,7 @@ controls stay disabled while a change is in flight or a newer revision is known 
 
 == Game Room and test board
 
-The in-game view and the preview share one Game Room. In a game the board is the server's, by default the synthetic test board,
+The in-game view and the preview share one Game Room. In a game the board is the server's (by default the `registry_board` starting tiles),
 drawn from the state's `board` section: its display positions, tiles, exits, connections and player tiles. The
 browser looks up who stands where and decides nothing. Tokens carry seat numbers, repeated in the player list; a
 solid ring marks the control owner and a dashed ring the turn owner.
@@ -281,8 +281,8 @@ navigation and messages; all detected).
 
 == Limitations
 
-* Results is a placeholder. The Game Room shows the server's board (the synthetic test board, or with
-`registry_board` the three starting tiles and both draw pool sizes), which no command changes. The only actions are End Turn and the prototype
+* Results is a placeholder. The Game Room shows the server's board (by default the three starting tiles and both
+draw pool sizes; with `placeholder` the synthetic test board), which no command changes. The only actions are End Turn and the prototype
 request, response and marker.
 * The Lobby has no leave or close control: a guest who stops following stays a participant, and the host's lobby
 stays until the server restarts.

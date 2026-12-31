@@ -353,7 +353,7 @@ def test_start_succeeds_exactly_when_the_state_says_ready(lobby):
     assert started["lifecycle"] == "in_game" and started["revision"] == view["revision"] + 1
     after = state(client, guest).json()
     assert after["lifecycle"] == "in_game" and after["start_readiness"] is None and after["room"]["code"] is None
-    assert after["game"]["engine"] == "placeholder" and after["game"]["active_player_id"] == mine
+    assert after["game"]["engine"] == "registry_board" and after["game"]["active_player_id"] == mine
 
 
 def test_after_start_the_lobby_closes_to_everyone(lobby):

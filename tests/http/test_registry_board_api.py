@@ -34,8 +34,14 @@ def started(client):
     return host, guest, response
 
 
-def test_the_default_engine_is_unchanged():
-    assert config().engine_id == "placeholder"
+def test_registry_board_is_the_default_and_placeholder_stays_selectable():
+    assert config().engine_id == "registry_board"
+    client = client_for(make_app(engine="placeholder"))
+    host, _, _ = started(client)
+    seen = state(client, host).json()
+
+    assert seen["engine_id"] == "placeholder" and len(seen["board"]["tiles"]) == 19
+    assert "draw_pools" not in seen["game"]
 
 
 def test_host_and_guest_see_the_same_counts_and_no_hidden_tile():

@@ -29,7 +29,7 @@ def test_defaults_are_safe_and_local():
     assert config.public_base_path == ""
     assert config.instance_name == "karak2-local"
     assert config.game_creation.value == "local_operator"
-    assert config.engine_id == "placeholder" and config.app_auth_provider is None
+    assert config.engine_id == "registry_board" and config.app_auth_provider is None
 
 
 def test_precedence_defaults_file_environment_overrides(write_config):

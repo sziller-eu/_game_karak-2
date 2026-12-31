@@ -474,7 +474,7 @@ It is the same engine as `placeholder`, with the same prototype turn and movemen
 differs (`karak2.engines.board_source`), so no gameplay logic is copied. The synthetic board's marked place does not
 exist here.
 
-* *Selecting it:* `KARAK2_ENGINE=registry_board`. The default is still `placeholder`.
+* *Selecting it:* it is the default engine; `KARAK2_ENGINE=placeholder` selects the synthetic test board.
 * *Content sets:* `content_sets` of the ruleset in `karak2.engines.gameplay_config`, `base` by default. A restart
 applies a change.
 * *Start-up:* registry, layout and selection are checked when the application is created; an error stops it.
