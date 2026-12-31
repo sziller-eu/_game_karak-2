@@ -1,11 +1,16 @@
 // The in-game view: the Game Room, fed from the server's state projection, board included.
 
+import { createArtworkLibrary } from "../board/artwork-library.js";
+import { imageUrl, loadManifest } from "../board/artwork-source.js";
 import { roomModel } from "../board/room-model.js";
 import { createTurnGuard } from "../turn-guard.js";
 import { turnModel } from "../turn-model.js";
 import { createGameRoom } from "./game-room.js";
 import { createServerBoard } from "./server-board.js";
 import { h } from "./dom.js";
+
+// One per page load: a game view that is mounted again asks for nothing twice.
+const artwork = createArtworkLibrary({ loadManifest, imageUrl });
 
 export function createGameView({ controller }) {
   let room = null;
@@ -30,7 +35,7 @@ export function createGameView({ controller }) {
 
   return {
     mount(container) {
-      serverBoard = createServerBoard();
+      serverBoard = createServerBoard({ artwork });
       room = createGameRoom({
         onEndTurn: () => controller.endTurn(),
         onChoose: (choice) => controller.choose(choice),
@@ -67,6 +72,7 @@ export function createGameView({ controller }) {
     destroy() {
       if (room) {
         guard.destroy();
+        serverBoard.detach();
         room.destroy();
         document.body.classList.remove("wide");
       }

@@ -82,11 +82,13 @@ class TileDefinition:
     """A reusable tile pattern in its reference orientation.
 
     ``geometry`` names the exit pattern where ``tile_id`` does not already do so.
+    ``artwork_id`` names a picture; nothing about the tile is read from it.
     """
 
     tile_id: str
     exits: tuple[int, ...]
     geometry: str | None = None
+    artwork_id: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.tile_id, str) or not self.tile_id:
@@ -190,8 +192,11 @@ class Board:
         return Board(self.definitions, {**self.tiles, position: turned}, self.retired)
 
 
-def _geometry_of(definition: TileDefinition) -> dict[str, str]:
-    return {} if definition.geometry is None else {"geometry": definition.geometry}
+def _references_of(definition: TileDefinition) -> dict[str, str]:
+    """The published references a definition states, for those it states."""
+
+    stated = {"geometry": definition.geometry, "artwork_id": definition.artwork_id}
+    return {name: value for name, value in stated.items() if value is not None}
 
 
 def positions_within(radius: int) -> tuple[Position, ...]:
@@ -284,7 +289,7 @@ class BoardSnapshot:
                     "tile_id": tile.tile_id,
                     "rotation": tile.rotation,
                     "board_exits": list(board.exits_at(position)),
-                    **_geometry_of(board.definitions[tile.tile_id]),
+                    **_references_of(board.definitions[tile.tile_id]),
                 }
                 for position, tile in sorted(board.tiles.items())
             ],

@@ -117,6 +117,24 @@ The preview also carries the link:20-architecture/board-and-tiles.adoc#demonstra
 place, turn, replace and remove synthetic tiles and see which seams connect. Its board lives in the tab and is lost
 on reload. The live Game Room does not load it.
 
+[[game-artwork]]
+=== Pictures in the Game Room
+
+With the `registry_board` engine each board tile names an `artwork_id` (https://github.com/sziller-eu/_game_karak-2/issues/54[issue 54]).
+Where the <<preview-artwork,local artwork>> has that id for the tile's geometry, the Game Room draws the picture,
+turned as the server says; otherwise it draws the geometry. Folder, manifest, routes and access rules are the
+preview's.
+
+* One function, `drawPicture` in `views/tile-drawing.js`, places a picture on both pages.
+* `board/artwork-library.js` asks for the manifest once per page load and loads each picture once, only when a tile
+needs it. Until then the geometry is drawn.
+* A tile's drawing is rebuilt only when that tile changes, so moves, turns and polling leave pictures in place.
+* Over a picture the walls and the edge-0 dot are omitted. Connection bars, move outlines, selection and neighbour
+marks, tokens and coordinate labels stay above it.
+* Without a folder, which includes every LAN setup, the manifest route answers an empty list and nothing fails. A
+picture that does not load leaves that tile as geometry.
+* The synthetic board names no artwork, so the page asks for none.
+
 [[preview-artwork]]
 === Local tile artwork on the preview
 
@@ -125,7 +143,8 @@ The preview can draw its tiles with the operator's own local images
 The Project Owner passed the demonstrator's visual acceptance on 2026-12-30.
 
 *Switching it on.* Set `KARAK2_ARTWORK_DIR`, in an untracked instance file or the environment, to a folder
-holding `manifest.json` and the images it names. It is unset by default and then nothing is served. It is for
+holding `manifest.json` and the images it names. It is unset by default: the manifest route then answers an empty
+list and no picture is served. It is for
 this computer only: start-up refuses it unless the mode is `standalone_local`, the bind host is loopback and no
 public origin or base path is set, and each request must come from a loopback address with a loopback host name
 and no forwarding header; a missing, repeated or malformed `Host` value is refused. The restriction also applies
@@ -263,7 +282,7 @@ navigation and messages; all detected).
 == Limitations
 
 * Results is a placeholder. The Game Room shows the server's board (the synthetic test board, or with
-`registry_board` the three starting tiles and both draw pool sizes, as geometry only), which no command changes. The only actions are End Turn and the prototype
+`registry_board` the three starting tiles and both draw pool sizes), which no command changes. The only actions are End Turn and the prototype
 request, response and marker.
 * The Lobby has no leave or close control: a guest who stops following stays a participant, and the host's lobby
 stays until the server restarts.

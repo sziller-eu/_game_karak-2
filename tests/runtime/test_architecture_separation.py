@@ -155,7 +155,7 @@ def test_the_placeholder_satisfies_the_engine_contract():
 SCAFFOLD_ENGINES = {"placeholder", "registry_board"}
 
 
-def test_scaffold_commands_exist_only_in_the_placeholder_engine():
+def test_scaffold_commands_belong_only_to_the_prototype_engines():
     for engine_id in ENGINE_FACTORIES:
         engine = create_engine(engine_id)
         declared = set(engine.commands())

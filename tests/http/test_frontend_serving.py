@@ -178,8 +178,10 @@ def test_the_tile_demonstrator_is_reachable_from_the_preview_only():
         return {path.name for path in loaded}
 
     assert {"tiles.js", "tile-editor.js"} <= loaded_by("preview.js")
-    # The game draws the server's board and loads none of the demonstrator's own rules.
-    assert not loaded_by("main.js") & {"tiles.js", "tile-editor.js", "artwork.js", "artwork-source.js"}
+    # The game draws the server's board and loads none of the demonstrator's own rules. It
+    # shares only the way a picture is addressed and laid on a position.
+    assert not loaded_by("main.js") & {"tiles.js", "tile-editor.js"}
+    assert {"artwork.js", "artwork-source.js", "artwork-library.js"} <= loaded_by("main.js")
     assert {"server-board.js", "server-model.js", "tile-drawing.js", "tokens.js"} <= loaded_by("main.js")
 
 

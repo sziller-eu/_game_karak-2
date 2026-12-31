@@ -40,7 +40,9 @@ def test_nothing_is_served_unless_a_folder_is_configured():
     plain = client(make_app())
 
     assert make_config().artwork_dir is None and make_config().to_safe_dict()["artwork"] == "disabled"
-    assert plain.get(MANIFEST).status_code == plain.get(IMAGE).status_code == 404
+    # The catalogue says that there are no pictures; no picture is reachable.
+    assert plain.get(MANIFEST).json() == {"version": 1, "artworks": []}
+    assert plain.get(IMAGE).status_code == 404
 
 
 def test_a_configured_folder_publishes_ids_and_images_but_no_paths(folder):

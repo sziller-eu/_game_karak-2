@@ -1,6 +1,7 @@
 // How a placed tile and a connection are drawn. Presentation only: the exits and the
 // connections are given by the caller, which for the game is the server.
 
+import { artworkPlacement } from "../board/artwork.js";
 import { DIRECTIONS } from "../board/hex.js";
 import { s } from "./dom.js";
 
@@ -37,6 +38,12 @@ export function drawTile(shape, { exits, rotation }, { markerAt = 0.62, markerRa
     ...DIRECTIONS.map((_, edge) => (exits.includes(edge) ? null : line(...shape.side(edge, TILE_SHAPE_SCALE), "wall"))),
     s("circle", { class: "marker", "data-marker": rotation, cx: n(marker.x), cy: n(marker.y), r: markerRadius }),
   ];
+}
+
+/** The scanned picture of a tile, centred on its position and turned as the tile is. */
+export function drawPicture(shape, rotation, { href, artworkId, onBroken }) {
+  const at = artworkPlacement(shape.size, rotation);
+  return s("image", { class: "artwork", href, x: n(at.x), y: n(at.y), width: n(at.width), height: n(at.height), transform: at.transform, "data-artwork": artworkId, onerror: onBroken });
 }
 
 /** A short bar across the seam from a tile centre towards ``edge``; the edge-0 dot stays visible. */

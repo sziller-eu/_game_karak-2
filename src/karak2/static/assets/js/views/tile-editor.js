@@ -2,12 +2,12 @@
 // turn, replace and remove it, and see which seams connect. Everything here is local to
 // this browser tab. It talks to no server and changes no game.
 
-import { artworkPlacement, artworkState, artworksFor, chooseArtwork, EMPTY_CATALOGUE, parseManifest } from "../board/artwork.js";
+import { artworkState, artworksFor, chooseArtwork, EMPTY_CATALOGUE, parseManifest } from "../board/artwork.js";
 import { createBoard, DIRECTIONS, disk, hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
 import { CATALOGUE, definition, exampleBoard, place, placedExits, remove, replace, rotate, surroundings, turn } from "../board/tiles.js";
 import { h, replaceChildren, s } from "./dom.js";
-import { connectionBar, line, n, tileGeometry, TILE_SHAPE_SCALE } from "./tile-drawing.js";
+import { drawPicture, connectionBar, line, n, tileGeometry, TILE_SHAPE_SCALE } from "./tile-drawing.js";
 
 const NAMES = ["East", "North-east", "North-west", "West", "South-west", "South-east"];
 const LINKS = { connected: "connected", blocked: "blocked seam", opening: "opening into empty space" };
@@ -153,8 +153,7 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
     const picture = state === "ready";
     const parts = [];
     if (picture) {
-      const at = artworkPlacement(shape.size, placement.rotation);
-      parts.push(s("image", { class: "artwork", href: imageUrl(artworkId), x: n(at.x), y: n(at.y), width: n(at.width), height: n(at.height), transform: at.transform, "data-artwork": artworkId, onerror: () => broken(artworkId) }));
+      parts.push(drawPicture(shape, placement.rotation, { href: imageUrl(artworkId), artworkId, onBroken: () => broken(artworkId) }));
       // Above the picture, which would otherwise hide the selection and neighbour fills.
       if (highlight) {
         parts.push(s("polygon", { class: "highlight", points: shape.outline(0.93) }));

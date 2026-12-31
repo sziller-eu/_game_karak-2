@@ -29,10 +29,12 @@ link:../10-product/goals.adoc#promoted-increment[development sequence] on 2026-1
 link:../20-architecture/game-initialization-proposal.adoc[proposal].
 
 * *A, inventory model and validation:* accepted and merged.
-* *B, initialization, board and pool counts:* implemented
-(link:../20-architecture/board-and-tiles.adoc#registry-board[the `registry_board` engine]). Awaiting review.
-* *C, Game Room artwork:* not authorized. It publishes `artwork_id`, draws the pictures for local artwork, and makes
-`registry_board` the default after acceptance.
+* *B, initialization, board and pool counts:* accepted and merged.
+* *C, Game Room artwork:* implemented (link:../frontend.adoc#game-artwork[pictures in the Game Room]). Awaiting the
+Owner's visual acceptance; the switch of the default engine to `registry_board` is in the same pull request and is
+not to be merged before it.
+
+Tile discovery and everything after it are not authorized.
 
 [[next-task]]
 == After it: player model and turn management, reconnaissance and proposal
@@ -134,7 +136,10 @@ Karak 1 retreat history.
 
 == Deferred technical decisions
 
-Pictures in LAN games: the next increment draws geometry there
+Pictures in LAN games: the `registry_board` engine draws geometry there
 (link:../20-architecture/board-and-tiles.adoc#tile-content[B-39]); local artwork stays loopback only.
+
+Before production gameplay: remove the `test_*` scaffold commands and the synthetic mandatory interaction. Both
+prototype engines, `placeholder` and `registry_board`, declare the commands for now (Project Owner, 2026-12-31).
 
 Application authentication provider and hosted deployment, host migration and player replacement, lost-credential recovery, persistence and results history, cleanup of abandoned games. See link:../runtime-foundation.adoc[runtime foundation] and link:../session-api.adoc[session API].

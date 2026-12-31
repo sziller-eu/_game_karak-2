@@ -6,18 +6,43 @@ import { createLayout } from "../board/layout.js";
 import { boardModel } from "../board/server-model.js";
 import { TOKEN_RADIUS } from "../board/tokens.js";
 import { replaceChildren, s } from "./dom.js";
-import { connectionBar, drawTile, n, tileGeometry } from "./tile-drawing.js";
+import { connectionBar, drawPicture, drawTile, n, tileGeometry } from "./tile-drawing.js";
 
 // The game's tiles keep the middle free for tokens: the dot and the bars sit further out.
 const MARKER = { markerAt: 0.74, markerRadius: 3 };
 const BAR = [0.95, 1.05];
 const OUTLINE_SCALE = 0.93;
 
-export function createServerBoard({ layout = createLayout() } = {}) {
+export function createServerBoard({ layout = createLayout(), artwork = null } = {}) {
   const shape = tileGeometry(layout);
   let view = null;
   let model = boardModel(null);
   let rendered = null;
+  let unsubscribe = null;
+
+  /** One position's tile: its picture where there is one, the geometry otherwise. */
+  function drawContent(layer, tile) {
+    const href = tile ? (artwork?.pictureFor(tile.artworkId, tile.geometry) ?? null) : null;
+    // A layer is rebuilt only when its own tile changes, so that pictures stay in place
+    // through moves, turns and polling.
+    const signature = tile ? JSON.stringify([tile.instanceId, tile.rotation, tile.exits, href]) : "";
+    if (layer.getAttribute("data-content") === signature) {
+      return;
+    }
+    layer.setAttribute("data-content", signature);
+    if (!tile) {
+      replaceChildren(layer, null);
+    } else if (href) {
+      replaceChildren(
+        layer,
+        drawPicture(shape, tile.rotation, { href, artworkId: tile.artworkId, onBroken: () => artwork.broken(tile.artworkId) }),
+        // Above the picture, which would otherwise hide the selection and neighbour marks.
+        s("polygon", { class: "highlight", points: shape.outline(OUTLINE_SCALE) }),
+      );
+    } else {
+      replaceChildren(layer, drawTile(shape, tile, MARKER));
+    }
+  }
 
   function drawToken(token) {
     const centre = layout.center(token.at);
@@ -50,7 +75,7 @@ export function createServerBoard({ layout = createLayout() } = {}) {
         element.insertBefore(layer, element.querySelector(".coord"));
       }
       element.classList.toggle("occupied", Boolean(tile));
-      replaceChildren(layer, tile ? drawTile(shape, tile, MARKER) : null);
+      drawContent(layer, tile);
       element.classList.toggle("has-tokens", model.occupants.has(key)); // moves the coordinate label aside
     }
     replaceChildren(
@@ -79,6 +104,14 @@ export function createServerBoard({ layout = createLayout() } = {}) {
     attach(boardView) {
       view = boardView;
       rendered = null;
+      unsubscribe?.();
+      // A picture that arrives late is drawn onto the board as it is by then.
+      unsubscribe = artwork?.subscribe(draw) ?? null;
+    },
+    detach() {
+      unsubscribe?.();
+      unsubscribe = null;
+      view = null;
     },
     /** Redraws only when what is shown changed; camera and selection belong to the view and stay. */
     update({ board = null, seats = [], interaction = null }) {

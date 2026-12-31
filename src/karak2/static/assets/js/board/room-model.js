@@ -37,7 +37,7 @@ export function roomModel(state) {
   return {
     sample: false,
     boardNote: pools
-      ? "Starting board from the tile registry, drawn as geometry. Movement and turns are a prototype."
+      ? "Starting board from the tile registry. Movement and turns are a prototype."
       : "Synthetic test board from the server. It is not game content.",
     info: [
       ["Mode", state.participation_mode],
