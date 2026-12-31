@@ -7,7 +7,10 @@ included: the starting layout takes its tiles out before the pools are shuffled
 docs/20-architecture/board-and-tiles.adoc.
 
 A count is a whole number, 0 or more. ``artwork_id`` names a picture in an operator's local
-artwork manifest; no picture is part of this package. ``chaos`` and ``inferno`` have no
+artwork manifest; no picture is part of this package. ``populated: False`` marks a tile that
+brings no entities when discovered (``entity_registry`` says how many the others get): Goblin
+Cave, Stone Eater Mines and Rifts by KR2-IMP PDF p. 2; ``hell``, provisionally, on the
+unconfirmed reading that it is the Dark General's tile. ``chaos`` and ``inferno`` have no
 pictures identified yet, so they list no tiles.
 
 Reference totals, for what remains after the default starting layout: ``base`` 18 and 10,
@@ -34,11 +37,11 @@ TILES = {
     "HEX6A_f_terrain":    {"geometry": "HEX_6A", "artwork_id": "hex6a_f_terrain"},
     "HEX6A_fw_terrain":   {"geometry": "HEX_6A", "artwork_id": "hex6a_fw_terrain"},
     "HEX6A_w_terrain":    {"geometry": "HEX_6A", "artwork_id": "hex6a_w_terrain"},
-    "HEX6A_x_goblins":    {"geometry": "HEX_6A", "artwork_id": "hex6a_x_goblins"},
-    "HEX6A_x_hell":       {"geometry": "HEX_6A", "artwork_id": "hex6a_x_hell"},
-    "HEX6A_x_rift-max":   {"geometry": "HEX_6A", "artwork_id": "hex6a_x_rift_max"},
-    "HEX6A_x_rift-min":   {"geometry": "HEX_6A", "artwork_id": "hex6a_x_rift_min"},
-    "HEX6A_x_stoneeater": {"geometry": "HEX_6A", "artwork_id": "hex6a_x_stoneeater"},
+    "HEX6A_x_goblins":    {"geometry": "HEX_6A", "artwork_id": "hex6a_x_goblins", "populated": False},
+    "HEX6A_x_hell":       {"geometry": "HEX_6A", "artwork_id": "hex6a_x_hell", "populated": False},
+    "HEX6A_x_rift-max":   {"geometry": "HEX_6A", "artwork_id": "hex6a_x_rift_max", "populated": False},
+    "HEX6A_x_rift-min":   {"geometry": "HEX_6A", "artwork_id": "hex6a_x_rift_min", "populated": False},
+    "HEX6A_x_stoneeater": {"geometry": "HEX_6A", "artwork_id": "hex6a_x_stoneeater", "populated": False},
 }
 
 CONTENT_SETS = {

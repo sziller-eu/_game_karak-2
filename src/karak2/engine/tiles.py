@@ -47,6 +47,7 @@ class TileEntry:
     tile_id: str
     geometry: str
     artwork_id: str
+    populated: bool = True  # whether discovering it brings entities; the source pool says how many
 
 
 @dataclass(frozen=True)
@@ -115,8 +116,13 @@ def load_registry(
     pictured: dict[str, str] = {}
     for tile_id, raw in tiles.items():
         what = f"Tile {tile_id!r}"
-        raw = _fields(raw, {"geometry", "artwork_id"}, what)
+        # ``populated`` may be left out; it is then true.
+        given = dict(raw) if isinstance(raw, Mapping) else raw
+        populated = given.pop("populated", True) if isinstance(given, dict) else True
+        raw = _fields(given, {"geometry", "artwork_id"}, what)
         geometry, artwork_id = raw["geometry"], raw["artwork_id"]
+        if type(populated) is not bool:
+            raise TileSetupError(f"{what}: 'populated' is true or false.")
         if not isinstance(tile_id, str) or not tile_id:
             raise TileSetupError("A tile needs an id.")
         if not isinstance(geometry, str) or geometry not in geometries:
@@ -128,7 +134,7 @@ def load_registry(
         if artwork_id in pictured:
             raise TileSetupError(f"{what}: artwork id {artwork_id} already belongs to {pictured[artwork_id]}.")
         pictured[artwork_id] = tile_id
-        entries[tile_id] = TileEntry(tile_id, geometry, artwork_id)
+        entries[tile_id] = TileEntry(tile_id, geometry, artwork_id, populated)
         definitions[tile_id] = TileDefinition(tile_id, geometries[geometry], geometry, artwork_id)
 
     sets: dict[str, ContentSet] = {}

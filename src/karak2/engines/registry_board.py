@@ -12,9 +12,11 @@ from typing import Any
 
 from karak2.engine.board import Board, BoardSnapshot, Position, positions_within
 from karak2.engine.discovery import DrawPools, widened
+from karak2.engine.entities import Entities
+from karak2.engine.population import Population, entity_pool, load_entity_registry
 from karak2.engine.rules import Ruleset
 from karak2.engine.tiles import TileSetup, load_layout, load_registry, set_up
-from karak2.engines import tile_registry
+from karak2.engines import entity_registry, tile_registry
 from karak2.engines.board_source import PreparedBoard
 from karak2.engines.starting_layout import START_POSITION, STARTING_LAYOUT
 
@@ -38,12 +40,25 @@ class RegistryBoard:
         self._registry = load_registry(tiles, content_sets)
         self._layout = load_layout(layout, start_position, self._registry)
         self._rng = rng
+        self._entities = load_entity_registry(entity_registry.ENTITIES, entity_registry.CONTENT_SETS)
+
+    def _population(self, rules: Ruleset) -> Population:
+        counts = self._entities.counts(rules.content_sets)
+        catalogue = self._entities.catalogue
+        rng = self._rng or random.SystemRandom()
+        return Population(
+            catalogue,
+            entity_pool(Entities.create(catalogue, counts), counts, rng),
+            entity_registry.ENTITIES_PER_POOL,
+            frozenset(t for t, entry in self._registry.tiles.items() if not entry.populated),
+        )
 
     def _set_up(self, rules: Ruleset, rng: random.Random | None) -> TileSetup:
         return set_up(self._registry, self._layout, rules.content_sets, rng)
 
     def check(self, rules: Ruleset) -> None:
         self._set_up(rules, random.Random(0))  # a trial that no game sees
+        self._entities.counts(rules.content_sets)
 
     def create(self, player_ids: tuple[str, ...], rules: Ruleset) -> PreparedBoard:
         supply = self._set_up(rules, self._rng)
@@ -51,4 +66,8 @@ class RegistryBoard:
         start = supply.placed[supply.start_position].instance_id
         snapshot = BoardSnapshot(board, positions_within(DISPLAY_RADIUS), dict.fromkeys(player_ids, start))
 
-        return PreparedBoard(widened(snapshot.require_players(player_ids)), pools=DrawPools(*supply.stacks))
+        return PreparedBoard(
+            widened(snapshot.require_players(player_ids)),
+            pools=DrawPools(*supply.stacks),
+            population=self._population(rules),
+        )

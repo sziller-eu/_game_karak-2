@@ -235,7 +235,8 @@ needs: advance the "applied" revision only when the corresponding state was appl
 
 * Process-local state; one worker; no persistence; no automatic cleanup of abandoned lobbies.
 * No application authentication provider exists yet, so `required` cannot be started.
-* Gameplay is limited to the prototype turn, movement and, on `registry_board`, basic discovery. A decision can only enumerate choices; structured or interactive input is not yet described.
+* Gameplay is limited to the prototype turn, movement and, on `registry_board`, basic discovery, whose state also
+  carries `entity_pool` and `entities` (link:20-architecture/domain-catalogue.adoc#entity-registry[fields]). A decision can only enumerate choices; structured or interactive input is not yet described.
 * Lost participant tokens cannot be recovered (A14).
 * Behind a reverse proxy `local_operator` creation is effectively disabled by design.
 

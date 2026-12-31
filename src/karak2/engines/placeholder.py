@@ -45,8 +45,10 @@ then an action phase. The controlling player's ordinary commands depend on the p
 ``test_extra``
     Synthetic modifier: one more combination, for this turn only.
 
-The game holds synthetic entities, all in the supply. No command moves them and nothing
-about them is published.
+Where the source gives a population (``registry_board``), confirming a placement also puts
+entities from the entity pool on the new place, and their fronts are published; arriving at such a
+place does nothing yet. Otherwise the game holds synthetic entities, all in the supply, and
+nothing about them is published.
 
 Each player owns synthetic skills, copied at setup from the ruleset's templates in turn by
 seat order. They are shown with their state and none of them does anything.
@@ -93,8 +95,9 @@ from karak2.engine.discovery import (
     rotate,
     widened,
 )
-from karak2.engine.entities import Entities
+from karak2.engine.entities import Entities, InSupply
 from karak2.engine.player import Players
+from karak2.engine.population import describe_entities, populate
 from karak2.engine.rules import Ruleset
 from karak2.engine.skills import SkillRegistry, Situation
 from karak2.engines.board_source import BoardSource, PreparedBoard, SyntheticBoard
@@ -185,7 +188,7 @@ class PlaceholderEngine:
         self._registry = ruleset.apply(skills or build_registry())
         self._players = Players()  # ownership and suppression
         ENTITY_CATALOGUE.require_known(self._rules.entity_counts)
-        self._entities = Entities()  # never published: nothing has been revealed
+        self._entities = Entities()  # the pool is never published, only what lies on a place
         self._names: dict[str, str] = {}
         self._responder: str | None = None
         self._markers: dict[str, int] = {}
@@ -271,8 +274,14 @@ class PlaceholderEngine:
         self._board = self._prepared.snapshot.require_players(self._player_ids)
         self._pools = self._prepared.pools
         self._pending = None
-        self._entities = Entities.create(ENTITY_CATALOGUE, self._rules.entity_counts).require_known(
-            ENTITY_CATALOGUE,
+        population = self._prepared.population
+        catalogue = population.catalogue if population else ENTITY_CATALOGUE
+        self._entities = (
+            population.entities
+            if population
+            else Entities.create(ENTITY_CATALOGUE, self._rules.entity_counts)
+        ).require_known(
+            catalogue,
             self._player_ids,
             {placed.instance_id for placed in self._board.board.tiles.values()},
         )
@@ -514,7 +523,18 @@ class PlaceholderEngine:
             self._pending = (discoverer, pending)
             return {"rotation": pending.instance.rotation}
         board = widened(confirm(self._board, discoverer, pending)).require_players(self._player_ids)
-        self._board, self._pending, self._phase = board, None, "action"
+        entities = self._entities
+        population = self._prepared.population
+        if population is not None:
+            entities = populate(
+                entities,
+                population.catalogue,
+                pending.instance.instance_id,
+                population.wanted(pending.instance.tile_id, pending.source_pool),
+                self._player_ids,
+                {placed.instance_id for placed in board.board.tiles.values()},
+            )
+        self._board, self._entities, self._pending, self._phase = board, entities, None, "action"
         return {"moved": discoverer, "instance_id": pending.instance.instance_id}
 
     def _discovery_state(self) -> dict[str, Any]:
@@ -526,6 +546,15 @@ class PlaceholderEngine:
             owner, waiting = self._pending
             pending = {"player_id": owner, **describe_pending(self._board.board.definitions, waiting)}
         return {"draw_pools": {"pool_1": first, "pool_2": second}, "pending_placement": pending}
+
+    def _entity_state(self) -> dict[str, Any]:
+        population = self._prepared.population if self._prepared else None
+        if population is None:
+            return {}
+        return {
+            "entity_pool": len(self._entities.at(InSupply())),
+            "entities": describe_entities(self._entities, population.catalogue),
+        }
 
     # -- state -----------------------------------------------------------------
 
@@ -548,6 +577,7 @@ class PlaceholderEngine:
             "finished": self._finished,
             "commands": sorted(self._commands),
             **self._discovery_state(),
+            **self._entity_state(),
         }
 
     def results(self) -> dict[str, Any]:

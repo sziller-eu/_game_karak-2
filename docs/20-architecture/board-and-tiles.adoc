@@ -375,6 +375,9 @@ The registry states `artwork_id` and no file name; the operator's artwork manife
 browser is told ids only. The first registry draft named files. It matched the manifest one to one for all 23, so the
 ids replaced the names without adding a second reference.
 
+An entry may also say `populated: False`: discovering that tile brings no entities
+(link:domain-catalogue.adoc#entity-registry[population policy], issue 62). Left out, it is true.
+
 [[draw-stacks]]
 === Draw stacks (B-22 to B-25)
 

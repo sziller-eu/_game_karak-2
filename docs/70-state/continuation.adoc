@@ -38,6 +38,10 @@ and replacement, special tiles and other tile-entry interactions, monsters, comb
 representation and overlapping tokens are to be reviewed in a dedicated later increment.
 *Open gameplay consideration:* a board can become link:../20-architecture/board-and-tiles.adoc#tile-content-questions[unexpandable].
 
+*In review, not yet accepted:* https://github.com/sziller-eu/_game_karak-2/issues/62[issue 62], entity registry and
+population of discovered tiles (link:../20-architecture/domain-catalogue.adoc#entity-registry[record]). Assigned by
+the Owner on 31 December 2026, after the statement above. Combat, loot and injury are not authorized.
+
 [[next-task]]
 == Next in the sequence: player model and turn management, reconnaissance and proposal
 

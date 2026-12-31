@@ -129,7 +129,65 @@ Visibility::
 The contents of the supply are server-private. Instance ids are random and say nothing about their definition. Nothing about entities is published yet. When state is disclosed, every participant receives the same disclosed state, and it is listed explicitly, never the whole collection.
 
 In the running game::
-The placeholder engine creates the ruleset's synthetic entities at setup, all in the supply. No command moves them.
+The synthetic `placeholder` engine creates the ruleset's synthetic entities at setup, all in the supply, and moves
+none. For `registry_board` see <<entity-registry>>.
+
+[[entity-registry]]
+Registry and population (https://github.com/sziller-eu/_game_karak-2/issues/62[issue 62])::
+On the `registry_board` engine the entities are real monster army tokens, from
+`src/karak2/engines/entity_registry.py`: a name, `strength` (front) and `loot_id` (back) for each, and a count per
+content set. The vocabulary is Karak 1's, read at `ad704d9`; its hit points, `sort`, chests and entity-choice skills
+are not taken over. The ruleset's content sets select the counts, so the ruleset's `entity_counts` applies to the
+synthetic engine only.
++
+Inventory::
+Each physical token is its own entity with a random instance id, so several of one kind can lie on the board at once.
+The *entity pool* is every entity still in the supply, in an order shuffled once per game. Entities only move from the
+supply to a tile; none is created or removed, and each game has its own.
++
+Population policy::
+Only confirming a discovered tile *populates* it, once, in the same step that places it. The quantity comes from the
+tile's source pool: one for `pool_1`, two for `pool_2` (`KR2-BASE`, PDF p. 5; `ENTITIES_PER_POOL`). Whether a tile is
+populated at all is the `populated` property of its entry in `tile_registry.py` (true unless stated); no code looks at
+tile ids, artwork ids or name suffixes. Laying the starting board, rotating, moving and refused commands draw
+nothing. A short pool gives what it has; an empty one gives nothing and discovery goes on.
++
+Not populated are Goblin Cave, Stone Eater Mines and Rifts (`KR2-IMP`, PDF p. 2) and, *provisionally*,
+`HEX6A_x_hell`, on the reading, not yet confirmed by the Project Owner, that it is the Dark General's tile.
++
+Reconciliation (diagnostic)::
+The registered supply asks for exactly the registered tokens. It is a reference and a test of the default data, not a
+requirement: a custom inventory need not add up.
++
+[cols="2,2,2,1",options="header"]
+|===
+|Content set |Populated tiles from `pool_1` (1 each) |From `pool_2` (2 each) |Entities
+|`base`, after the starting layout |18 |9 |36
+|`imperium` |0 |2 |4
+|Both |18 |11 |40
+|===
++
+This agrees with `hell` taking no token (otherwise `base` would ask for 38); that is support, not proof.
++
+Disclosure::
+Published to every participant alike: `entity_pool` (how many are left) and, for each entity on a tile, `entity_id`,
+`place_id`, `name` and `strength`. Kept by the server: `definition_id`, `loot_id`, the order and identity of the
+undrawn entities, and everything about the pool but its size. Instance ids are random and say nothing about the
+definition. The published list is in draw order, which everyone has seen anyway.
++
+Loot is fixed by the definition: no definition has several possible rewards and nothing is assigned per instance.
+So for every kind with one definition, the name already tells the loot by the published Bestiary. Only *Dark Dryad*
+covers several definitions (five, one amulet each). Withholding the loot is *provisional*, not an accepted decision:
+the one local scan of the five Dryad tokens shows each amulet on the token's front as well as on its back, which
+suggests it is no secret in the physical game.
++
+Dark Dryads (provisional)::
+One Dryad per amulet rests on: five Dark Dryad tokens (`KR2-BASE`, PDF p. 2); a set of five amulets, guarded by dark
+dryads, and loot shown on a token's back (PDF p. 11); and a local scan showing five Dryad fronts, each with a
+different amulet, and five different amulet backs. The rulebook does not state the pairing; the scan is one reading of
+one copy and is not a verified inventory until the Project Owner confirms it.
++
+Entering a populated tile has no effect yet: no combat, loot or glory.
 
 Not entities::
 Landscape tiles stay in the board model. Unit dice and resources are interchangeable counts. Buildings, cities, single special objects, mounts and event cards are deferred.
