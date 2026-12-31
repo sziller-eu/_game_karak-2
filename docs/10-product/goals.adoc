@@ -102,6 +102,13 @@ priority 1. The order of priorities 1 to 8 among themselves is unchanged, and ti
 orientation and interactive placement stay at priority 6. The table of 30 December stands otherwise. This is not
 authorization to implement.
 
+[[discovery-prototype]]
+*Priority adjustment, Project Owner, 31 December 2026, after board initialization.* A *limited* tile discovery
+prototype in the existing movement phase (https://github.com/sziller-eu/_game_karak-2/issues/58[issue 58],
+link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47]) is the next authorized increment. It is not
+priority 6: the complete tile discovery implementation stays there, with skill-dependent discovery and advanced
+interactions. Priorities 1 to 8 keep their relative order.
+
 === Earlier directions
 
 Superseded as an order of work by the sequence above; kept as history. Their constraints still apply.

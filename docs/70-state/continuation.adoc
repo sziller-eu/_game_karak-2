@@ -10,8 +10,8 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 == Where the project stands
 
 The milestone of integrated player and entity domain foundations is reached, and the preview-artwork increment
-that followed it is complete and accepted (Project Owner, 2026-12-30). *No gameplay implementation is
-authorized.* This handover was accepted by the Project Owner on 2026-12-30
+that followed it is complete and accepted (Project Owner, 2026-12-30). At that handover no gameplay
+implementation was authorized; for what is authorized now see the <<next-increment,current increment>>. This handover was accepted by the Project Owner on 2026-12-30
 (https://github.com/sziller-eu/_game_karak-2/issues/50[issue 50]); it is the intended stopping point of that session. What exists, what is only scaffolding and what is merely decided: link:as-built.adoc[as built].
 The order of future work: link:../10-product/goals.adoc#development-sequence[development sequence].
 
@@ -22,21 +22,19 @@ link:../../src/karak2/engines/tile_registry.py[tile registry] was completed and 
 regenerate it).
 
 [[next-increment]]
-== Current increment: registry-based game initialization and starting board
+== Current increment: basic tile discovery in the movement phase
 
-https://github.com/sziller-eu/_game_karak-2/issues/54[Issue 54], moved ahead of the
-link:../10-product/goals.adoc#promoted-increment[development sequence] on 2026-12-31. Design:
-link:../20-architecture/game-initialization-proposal.adoc[proposal].
+https://github.com/sziller-eu/_game_karak-2/issues/58[Issue 58], a limited prototype moved ahead of the
+link:../10-product/goals.adoc#discovery-prototype[development sequence] on 2026-12-31. Decisions:
+link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47].
 
-* *A, inventory model and validation:* accepted and merged.
-* *B, initialization, board and pool counts:* accepted and merged.
-* *C, Game Room artwork:* implemented (link:../frontend.adoc#game-artwork[pictures in the Game Room]), extended
-with the link:../frontend.adoc#rendering-controls[shared rendering switches]. Awaiting the
-Owner's visual acceptance; the switch of the default engine to `registry_board` is in the same pull request and is
-not to be merged before it.
+* *PR A, domain model and validation:* implemented; awaiting review. No running game changes.
+* *PR B, engine, commands, projections, Game Room:* not authorized yet.
 
-Tile discovery and everything after it are not authorized. Player representation and overlapping tokens are to be
-reviewed in a dedicated later increment (Project Owner, 2026-12-31); tokens can cover a tile's labels and picture.
+Before it, https://github.com/sziller-eu/_game_karak-2/issues/54[issue 54] (registry-based initialization, starting
+board and Game Room artwork) was completed: increments A to C are merged, the Owner accepted the rendering
+visually on 2026-12-31, and `registry_board` is the default engine. Player representation and overlapping tokens are
+to be reviewed in a dedicated later increment; tokens can cover a tile's labels and picture.
 
 [[next-task]]
 == After it: player model and turn management, reconnaissance and proposal
