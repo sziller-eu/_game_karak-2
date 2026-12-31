@@ -150,7 +150,7 @@ export function createServerBoard({
       const here = (model.occupants.get(hexKey(selected)) || []).map((p) => `${p.name} (${p.number})`).join(", ");
       const waiting = model.pending && hexKey(model.pending.at) === hexKey(selected) ? model.pending : null;
       const what = tile ? tile.tileId : waiting ? `${waiting.tileId}, awaiting placement` : "empty";
-      const met = (model.inhabitants.get(hexKey(selected)) || []).map((e) => `${e.name} (strength ${e.strength})`).join(", ");
+      const met = (model.inhabitants.get(hexKey(selected)) || []).map((e) => `${e.name} (strength ${e.strength}, loot ${e.lootId.replaceAll("_", " ")})`).join(", ");
       return `Selected (q ${selected.q}, r ${selected.r}) · ${what}${met ? ` · ${met}` : ""}${here ? ` · ${here}` : ""}`;
     },
     instanceAt(selected) {

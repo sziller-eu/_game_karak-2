@@ -46,7 +46,7 @@ then an action phase. The controlling player's ordinary commands depend on the p
     Synthetic modifier: one more combination, for this turn only.
 
 Where the source gives a population (``registry_board``), confirming a placement also puts
-entities from the entity pool on the new place, and their fronts are published; arriving at such a
+entities from the entity pool on the new place, and what everyone may see of them is published; arriving at such a
 place does nothing yet. Otherwise the game holds synthetic entities, all in the supply, and
 nothing about them is published.
 

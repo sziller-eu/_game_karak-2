@@ -147,13 +147,14 @@ supply to a tile; none is created or removed, and each game has its own.
 +
 Population policy::
 Only confirming a discovered tile *populates* it, once, in the same step that places it. The quantity comes from the
-tile's source pool: one for `pool_1`, two for `pool_2` (`KR2-BASE`, PDF p. 5; `ENTITIES_PER_POOL`). Whether a tile is
+tile's source pool: one for `pool_1`, two for `pool_2` (`KR2-BASE`, PDF p. 5; `ENTITIES_PER_POOL`). That configuration is checked and copied before any game: exactly the pools 1 and 2, each a
+whole number of 0 or more. Whether a tile is
 populated at all is the `populated` property of its entry in `tile_registry.py` (true unless stated); no code looks at
 tile ids, artwork ids or name suffixes. Laying the starting board, rotating, moving and refused commands draw
 nothing. A short pool gives what it has; an empty one gives nothing and discovery goes on.
 +
-Not populated are Goblin Cave, Stone Eater Mines and Rifts (`KR2-IMP`, PDF p. 2) and, *provisionally*,
-`HEX6A_x_hell`, on the reading, not yet confirmed by the Project Owner, that it is the Dark General's tile.
+Not populated are Goblin Cave, Stone Eater Mines and Rifts (`KR2-IMP`, PDF p. 2) and `HEX6A_x_hell`, the Dark
+General's tile (<<entity-decisions>>). The Dark General encounter itself is not implemented.
 +
 Reconciliation (diagnostic)::
 The registered supply asks for exactly the registered tokens. It is a reference and a test of the default data, not a
@@ -167,25 +168,40 @@ requirement: a custom inventory need not add up.
 |Both |18 |11 |40
 |===
 +
-This agrees with `hell` taking no token (otherwise `base` would ask for 38); that is support, not proof.
+This agrees with `hell` taking no token (otherwise `base` would ask for 38).
 +
 Disclosure::
 Published to every participant alike: `entity_pool` (how many are left) and, for each entity on a tile, `entity_id`,
-`place_id`, `name` and `strength`. Kept by the server: `definition_id`, `loot_id`, the order and identity of the
-undrawn entities, and everything about the pool but its size. Instance ids are random and say nothing about the
-definition. The published list is in draw order, which everyone has seen anyway.
+`place_id`, `name`, `strength` and `loot_id`, before any combat. Kept by the server: `definition_id`, the identity,
+loot and order of the undrawn entities, and everything about the pool but its size. Instance ids are random and say
+nothing about the definition. Loot is fixed by the definition: nothing is assigned per instance. The Game Room shows
+strength on the tile, and name, strength and loot for a selected tile. Nothing can collect or own loot yet.
 +
-Loot is fixed by the definition: no definition has several possible rewards and nothing is assigned per instance.
-So for every kind with one definition, the name already tells the loot by the published Bestiary. Only *Dark Dryad*
-covers several definitions (five, one amulet each). Withholding the loot is *provisional*, not an accepted decision:
-the one local scan of the five Dryad tokens shows each amulet on the token's front as well as on its back, which
-suggests it is no secret in the physical game.
+[[entity-decisions]]
+Decisions and confirmed content (Project Owner, 31 December 2026)::
+[cols="2,2,3",options="header"]
+|===
+|Subject |Kind |Statement
+
+|Loot visibility
+|Current gameplay decision, revisable
+|A monster's loot is visible before combat.
+
+|Dark Dryad rewards
+|Confirmed physical content
+|The five Dark Dryad tokens carry five different rewards: the five definitions and their counts stand.
+
+|Dark General's tile
+|Confirmed physical content
+|`HEX6A_x_hell` is the Dark General's tile, and is `populated: False`.
+|===
 +
-Dark Dryads (provisional)::
-One Dryad per amulet rests on: five Dark Dryad tokens (`KR2-BASE`, PDF p. 2); a set of five amulets, guarded by dark
-dryads, and loot shown on a token's back (PDF p. 11); and a local scan showing five Dryad fronts, each with a
-different amulet, and five different amulet backs. The rulebook does not state the pairing; the scan is one reading of
-one copy and is not a verified inventory until the Project Owner confirms it.
+Superseded assumptions::
+The first version of this increment (commit `49e8ff5`) published name and strength only, treating loot as hidden,
+and held the Dryad pairing and the identity of `hell` as provisional. The three rows above replace that. What led
+there, for the record: `KR2-BASE` states that loot is shown on a token's back (PDF p. 11), lists five Dark Dryad
+tokens (PDF p. 2) and five amulets guarded by dryads, but does not state the pairing; a local scan showed each
+amulet on a Dryad's front as well.
 +
 Entering a populated tile has no effect yet: no combat, loot or glory.
 

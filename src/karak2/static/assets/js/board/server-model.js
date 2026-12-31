@@ -54,7 +54,7 @@ export function boardModel(board, { seats = [], interaction = null, pending = nu
     const tile = byInstance.get(entity.place_id);
     if (tile) {
       const key = hexKey(tile.at);
-      inhabitants.set(key, [...(inhabitants.get(key) || []), { entityId: entity.entity_id, name: entity.name, strength: entity.strength }]);
+      inhabitants.set(key, [...(inhabitants.get(key) || []), { entityId: entity.entity_id, name: entity.name, strength: entity.strength, lootId: entity.loot_id }]);
     }
   }
   // Drawn but not yet placed: shown at its position, and no part of the board.

@@ -6,10 +6,9 @@ enabled sets add up. Checked when loaded (``karak2.engine.population``). The voc
 entity pool, population, strength, loot_id) is Karak 1's.
 
 Sources: names and counts KR2-BASE PDF p. 2 and KR2-IMP PDF p. 2; strengths and loot KR2-BASE
-PDF p. 13 (Bestiary) and KR2-IMP PDF p. 3. One entry per amulet, each held by one Dark Dryad,
-is provisional: it rests on the five Dryads, the set of five amulets they guard (KR2-BASE PDF
-pp. 2 and 11) and one local scan of five tokens. ``chaos`` and ``inferno`` are not
-entered yet.
+PDF p. 13 (Bestiary) and KR2-IMP PDF p. 3. The five Dark Dryad tokens carry five different
+amulets (confirmed by the Project Owner as physical content), hence one entry each.
+``chaos`` and ``inferno`` are not entered yet.
 
 Reference totals: ``base`` 36, ``imperium`` 4.
 """

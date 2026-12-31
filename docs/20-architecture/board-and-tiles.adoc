@@ -321,6 +321,8 @@ calls it `HEX6A_h_start`. It was renamed later that day with the Owner's authori
 * `goblins` and `stoneeater` appear to be Imperium's Goblin Cave and Stone Eater Mines, and the two `rift`
 pictures its Rift tiles (`KR2-IMP`, PDF p. 2). What distinguishes `rift-min` from `rift-max` is unknown.
 * `hell` may be the base game's Infernal Abyss (`KR2-BASE` rules summary); this is the weakest reading.
+  *Superseded, 31 December 2026:* the Project Owner confirms that `hell` is the Dark General's tile
+  (link:domain-catalogue.adoc#entity-decisions[record]).
 
 *Collisions.* The names are unique today. Two different pictures with equal geometry and resources need different
 `info` values. The preview's `artwork_id` allows only lower-case letters, digits and `_`, so `rift-max` is

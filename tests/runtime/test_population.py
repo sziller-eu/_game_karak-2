@@ -8,8 +8,8 @@ import random
 import pytest
 
 from karak2.engine import CommandRejected, SeatSpec, ViewerContext
-from karak2.engine.entities import EntityError, InSupply, OnPlace
-from karak2.engine.population import load_entity_registry
+from karak2.engine.entities import Entities, EntityError, InSupply, OnPlace
+from karak2.engine.population import Population, load_entity_registry, load_per_pool
 from karak2.engine.tiles import TileSetupError, load_registry
 from karak2.engines import entity_registry, tile_registry
 from karak2.engines.gameplay_config import PROTOTYPE
@@ -141,14 +141,107 @@ def test_an_emptying_pool_gives_what_it_has_and_discovery_goes_on(monkeypatch):
     assert len(view(engine)["entities"]) == 1 and len(engine.board().describe()["tiles"]) == 3
 
 
-def test_only_the_front_of_a_token_is_published():
+DRYADS = {k: v["loot_id"] for k, v in entity_registry.ENTITIES.items() if k.startswith("DarkDryad")}
+
+
+def test_five_dryads_have_five_different_amulets():
+    assert len(DRYADS) == len(set(DRYADS.values())) == 5
+    assert all(REGISTRY.counts(("base",))[name] == 1 for name in DRYADS)
+
+
+def test_each_token_on_the_board_is_published_with_its_own_loot_before_any_combat():
     engine = game(pool_2=1)
     discover(engine)
-    published = json.dumps(view(engine))
 
-    assert all(set(e) == {"entity_id", "place_id", "name", "strength"} for e in view(engine)["entities"])
-    assert not any(name in published for name in entity_registry.ENTITIES)
-    assert not any(entry["loot_id"] in published for entry in entity_registry.ENTITIES.values() if "_" in entry["loot_id"])
+    for shown in view(engine)["entities"]:
+        definition = engine._entities[shown["entity_id"]].definition_id
+        assert set(shown) == {"entity_id", "place_id", "name", "strength", "loot_id"}
+        assert shown["loot_id"] == entity_registry.ENTITIES[definition]["loot_id"]
+
+
+def test_two_dryads_on_one_tile_keep_their_own_amulets_and_the_rest_stay_hidden(monkeypatch):
+    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", dict.fromkeys(DRYADS, 1))
+    engine = game(pool_2=2)
+
+    assert not any(loot in json.dumps(view(engine)) for loot in DRYADS.values())  # nothing drawn yet
+
+    discover(engine)
+    shown = view(engine)["entities"]
+    published = json.dumps(view(engine))
+    waiting = [DRYADS[e.definition_id] for e in engine._entities.at(InSupply())]
+
+    assert len(shown) == 2 and shown[0]["loot_id"] != shown[1]["loot_id"]
+    assert {e["loot_id"] for e in shown} == {DRYADS[engine._entities[e["entity_id"]].definition_id] for e in shown}
+    assert len(waiting) == 3 and not any(loot in published for loot in waiting)
+    assert not any(e.entity_id in published for e in engine._entities.at(InSupply()))
+    assert view(engine)["entity_pool"] == 3
+
+
+def test_every_participant_sees_the_same_monsters():
+    engine = game(pool_2=1)
+    discover(engine)
+    views = [
+        engine.project(ViewerContext(owned_player_ids=frozenset(owned), is_host=host))
+        for owned, host in ((set(), False), ({"p1"}, True), ({"p2"}, False))
+    ]
+
+    assert all(v["entities"] == views[0]["entities"] and v["entity_pool"] == views[0]["entity_pool"] for v in views)
+
+
+@pytest.mark.parametrize(
+    "per_pool",
+    [
+        {1: 1},
+        {2: 2},
+        {},
+        {1: 1, 2: 2, 3: 1},
+        {True: 1, 2: 2},
+        {"1": 1, "2": 2},
+        {1: -1, 2: 2},
+        {1: True, 2: 2},
+        {1: 1, 2: False},
+        {1: 1.0, 2: 2},
+        {1: "1", 2: 2},
+        [1, 2],
+    ],
+)
+def test_a_malformed_population_configuration_is_refused(per_pool, monkeypatch):
+    with pytest.raises(EntityError):
+        load_per_pool(per_pool)
+    with pytest.raises(EntityError):
+        Population(REGISTRY.catalogue, Entities(), per_pool)
+    monkeypatch.setattr(entity_registry, "ENTITIES_PER_POOL", per_pool)
+    with pytest.raises(EntityError):  # at construction, so before any game
+        RegistryBoard()
+
+
+@pytest.mark.parametrize("per_pool", [{1: 1, 2: 2}, {1: 0, 2: 0}, {1: 3, 2: 0}])
+def test_a_valid_configuration_is_copied_and_frozen(per_pool):
+    given = dict(per_pool)
+    frozen = load_per_pool(given)
+    given[1] = 99
+
+    assert dict(frozen) == per_pool
+    with pytest.raises(TypeError):
+        frozen[1] = 5
+
+
+def test_zero_populates_nothing(monkeypatch):
+    monkeypatch.setattr(entity_registry, "ENTITIES_PER_POOL", {1: 0, 2: 2})
+    engine = game(pool_1=1)
+    discover(engine)
+
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 36
+
+
+def test_changing_the_configuration_afterwards_does_not_touch_a_game(monkeypatch):
+    original = {1: 1, 2: 2}
+    monkeypatch.setattr(entity_registry, "ENTITIES_PER_POOL", original)
+    engine = game(pool_1=1)
+    original[1] = 7
+    discover(engine)
+
+    assert len(view(engine)["entities"]) == 1
 
 
 def test_the_order_follows_the_random_source_and_games_are_independent():

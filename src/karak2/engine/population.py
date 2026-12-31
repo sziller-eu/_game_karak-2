@@ -23,6 +23,7 @@ from karak2.engine.entities import (
     OnPlace,
     OpponentFace,
 )
+from karak2.engine.tiles import POOL_NUMBERS
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,18 @@ def load_entity_registry(entities: Mapping[str, Any], content_sets: Mapping[str,
     return EntityRegistry(catalogue, MappingProxyType(sets))
 
 
+def load_per_pool(per_pool: Mapping[int, int]) -> Mapping[int, int]:
+    """Check how many entities a tile of each draw pool gets; return a frozen copy."""
+
+    if not isinstance(per_pool, Mapping):
+        raise EntityError("Entities per pool is a mapping from pool number to quantity.")
+    if not all(type(pool) is int for pool in per_pool) or set(per_pool) != set(POOL_NUMBERS):
+        raise EntityError(f"Entities per pool names exactly the pools {POOL_NUMBERS}, not {list(per_pool)}.")
+    if not all(type(count) is int and count >= 0 for count in per_pool.values()):
+        raise EntityError("A quantity per pool is a whole number, 0 or more.")
+    return MappingProxyType(dict(per_pool))
+
+
 @dataclass(frozen=True)
 class Population:
     """One game's entities and the rule for what a discovered tile gets."""
@@ -75,6 +88,10 @@ class Population:
     entities: Entities
     per_pool: Mapping[int, int]
     unpopulated: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "per_pool", load_per_pool(self.per_pool))
+        object.__setattr__(self, "unpopulated", frozenset(self.unpopulated))
 
     def wanted(self, tile_id: str, source_pool: int) -> int:
         return 0 if tile_id in self.unpopulated else self.per_pool[source_pool]
@@ -112,10 +129,7 @@ def populate(
 
 
 def describe_entities(entities: Entities, catalogue: EntityCatalogue) -> list[dict[str, Any]]:
-    """What everyone sees of the entities on places: the front of each token.
-
-    Never the loot, nor the definition id, which would tell it for tokens that look alike.
-    """
+    """What everyone sees of the entities on places: both faces of each token, never the pool."""
 
     return [
         {
@@ -123,6 +137,7 @@ def describe_entities(entities: Entities, catalogue: EntityCatalogue) -> list[di
             "place_id": entity.location.place_id,
             "name": catalogue[entity.definition_id].name,
             "strength": catalogue[entity.definition_id].opponent.strength,
+            "loot_id": catalogue[entity.definition_id].item.category,
         }
         for entity in entities
         if type(entity.location) is OnPlace

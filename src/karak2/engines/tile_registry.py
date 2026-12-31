@@ -9,8 +9,8 @@ docs/20-architecture/board-and-tiles.adoc.
 A count is a whole number, 0 or more. ``artwork_id`` names a picture in an operator's local
 artwork manifest; no picture is part of this package. ``populated: False`` marks a tile that
 brings no entities when discovered (``entity_registry`` says how many the others get): Goblin
-Cave, Stone Eater Mines and Rifts by KR2-IMP PDF p. 2; ``hell``, provisionally, on the
-unconfirmed reading that it is the Dark General's tile. ``chaos`` and ``inferno`` have no
+Cave, Stone Eater Mines and Rifts by KR2-IMP PDF p. 2; ``hell`` is the Dark General's tile
+(confirmed by the Project Owner). ``chaos`` and ``inferno`` have no
 pictures identified yet, so they list no tiles.
 
 Reference totals, for what remains after the default starting layout: ``base`` 18 and 10,

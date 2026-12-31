@@ -13,7 +13,7 @@ from typing import Any
 from karak2.engine.board import Board, BoardSnapshot, Position, positions_within
 from karak2.engine.discovery import DrawPools, widened
 from karak2.engine.entities import Entities
-from karak2.engine.population import Population, entity_pool, load_entity_registry
+from karak2.engine.population import Population, entity_pool, load_entity_registry, load_per_pool
 from karak2.engine.rules import Ruleset
 from karak2.engine.tiles import TileSetup, load_layout, load_registry, set_up
 from karak2.engines import entity_registry, tile_registry
@@ -41,6 +41,7 @@ class RegistryBoard:
         self._layout = load_layout(layout, start_position, self._registry)
         self._rng = rng
         self._entities = load_entity_registry(entity_registry.ENTITIES, entity_registry.CONTENT_SETS)
+        self._per_pool = load_per_pool(entity_registry.ENTITIES_PER_POOL)
 
     def _population(self, rules: Ruleset) -> Population:
         counts = self._entities.counts(rules.content_sets)
@@ -49,7 +50,7 @@ class RegistryBoard:
         return Population(
             catalogue,
             entity_pool(Entities.create(catalogue, counts), counts, rng),
-            entity_registry.ENTITIES_PER_POOL,
+            self._per_pool,
             frozenset(t for t, entry in self._registry.tiles.items() if not entry.populated),
         )
 
