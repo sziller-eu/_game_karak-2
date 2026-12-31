@@ -47,7 +47,7 @@ def tiles_at(engine):
 
 
 def stacks(engine):
-    return engine._prepared.supply.stacks
+    return (engine._pools.first, engine._pools.second)
 
 
 def step(engine, position):

@@ -149,11 +149,11 @@ future rules.
 |Phase |Permitted by the server |Next
 
 |`movement`
-|A step, or skipping movement; ending the turn.
+|A step, or skipping movement; ending the turn. On `registry_board`, also a discovery, which stays in this phase until its placement is confirmed (link:board-and-tiles.adoc#discovery[B-40 to B-47]).
 |`action` (or `mandatory` on arrival at the marked place)
 
 |`action`
-|Performing or skipping the action; a step, if another combination remains; ending the turn.
+|Performing or skipping the action; a step or a discovery, if another combination remains; ending the turn.
 |`movement` or `spent`; a step leads to the next combination's `action`
 
 |`mandatory`

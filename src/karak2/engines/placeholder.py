@@ -20,6 +20,15 @@ A running game also has a board from its board source (``board_source``), with e
 standing on it. Only positions change. The default source is the fixed synthetic board; the
 ``registry_board`` engine is this same engine with the source of that name.
 
+Where the source gives draw pools (``registry_board``), new places can also be discovered:
+``discover``
+    Offered wherever ``move`` is. It draws the next one for an empty neighbouring position and, from
+    an optional action phase, first skips that action.
+``rotate_placement`` / ``confirm_placement``
+    The only commands while the drawn one waits to be placed. Confirming places it, puts its
+    discoverer there and leads to the action phase.
+The rules are ``karak2.engine.discovery``; this module decides who may ask, and when.
+
 A turn is made of movement-action combinations (as many as the ruleset allows): a movement phase,
 then an action phase. The controlling player's ordinary commands depend on the phase:
 
@@ -73,6 +82,17 @@ from karak2.engine import (
     SeatSpec,
     ViewerContext,
 )
+from karak2.engine.discovery import (
+    DiscoveryError,
+    DrawPools,
+    PendingDiscovery,
+    confirm,
+    describe_pending,
+    discover,
+    eligible_targets,
+    rotate,
+    widened,
+)
 from karak2.engine.entities import Entities
 from karak2.engine.player import Players
 from karak2.engine.rules import Ruleset
@@ -86,6 +106,8 @@ SCAFFOLD_COMMANDS: frozenset[str] = frozenset(
     {"pass_turn", "test_request", "test_response", "test_mark", "move", "skip_movement"}
     | {"test_action", "skip_action", "test_resolve", "test_extra", "test_suppress"}
 )
+
+DISCOVERY_COMMANDS: frozenset[str] = frozenset({"discover", "rotate_placement", "confirm_placement"})
 
 _PROMPTS = {
     "movement": "Move or skip movement, or end your turn.",
@@ -126,6 +148,19 @@ def _target_player(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {"player_id": player_id}
 
 
+def _position(payload: Mapping[str, Any]) -> dict[str, Any]:
+    q, r = payload.get("q"), payload.get("r")
+    if set(payload) != {"q", "r"} or type(q) is not int or type(r) is not int:
+        raise ValueError("this command takes exactly the whole numbers q and r.")
+    return {"q": q, "r": r}
+
+
+def _turn(payload: Mapping[str, Any]) -> dict[str, Any]:
+    if set(payload) != {"turn"} or payload.get("turn") not in ("left", "right"):
+        raise ValueError("this command takes exactly turn: 'left' or 'right'.")
+    return {"turn": payload["turn"]}
+
+
 def _own_skill(payload: Mapping[str, Any]) -> dict[str, Any]:
     skill_id = payload.get("skill_id")
     if set(payload) != {"skill_id"} or not isinstance(skill_id, str):
@@ -155,6 +190,9 @@ class PlaceholderEngine:
         self._responder: str | None = None
         self._markers: dict[str, int] = {}
         self._board: BoardSnapshot | None = None
+        # The only record of what is left to draw, and of what waits to be placed and whose it is.
+        self._pools: DrawPools | None = None
+        self._pending: tuple[str, PendingDiscovery] | None = None
         self._active_index = 0
         self._turns_passed = 0
         self._new_turn()
@@ -181,6 +219,14 @@ class PlaceholderEngine:
             ),
             **{name: CommandSpec(name, f"Prototype: {label}.", _no_payload) for name, label in _LABELS.items()},
         }
+        if self._source.discovers:
+            self._commands.update(
+                {
+                    "discover": CommandSpec("discover", "Prototype: discover a neighbouring position.", _position),
+                    "rotate_placement": CommandSpec("rotate_placement", "Prototype: turn what was drawn.", _turn),
+                    "confirm_placement": CommandSpec("confirm_placement", "Prototype: place what was drawn.", _no_payload),
+                }
+            )
 
     @property
     def _player_ids(self) -> tuple[str, ...]:
@@ -223,6 +269,8 @@ class PlaceholderEngine:
         self._markers = dict.fromkeys(self._player_ids, 0)
         self._prepared = self._source.create(self._player_ids, self._rules)
         self._board = self._prepared.snapshot.require_players(self._player_ids)
+        self._pools = self._prepared.pools
+        self._pending = None
         self._entities = Entities.create(ENTITY_CATALOGUE, self._rules.entity_counts).require_known(
             ENTITY_CATALOGUE,
             self._player_ids,
@@ -264,6 +312,7 @@ class PlaceholderEngine:
             player_id = player.player_id
             situation = Situation(
                 starting_own_turn=player_id == self._player_ids[self._active_index]
+                and self._pending is None
                 and self._completed == 0
                 and self._phase == "movement",
                 sharing_a_position=self._board.shares_position(player_id),
@@ -300,7 +349,30 @@ class PlaceholderEngine:
             decision=decision,
         )
 
+    def _placement_decision(self) -> PendingDecision:
+        # Nothing else is offered, so nothing can bypass it.
+        return PendingDecision(
+            "placement",
+            "Turn what you discovered and confirm its placement.",
+            frozenset({"rotate_placement", "confirm_placement"}),
+            (
+                Choice("rotate_placement", "Rotate left", {"turn": "left"}),
+                Choice("confirm_placement", "Confirm placement"),
+                Choice("rotate_placement", "Rotate right", {"turn": "right"}),
+            ),
+        )
+
+    def _discover_choices(self, player_id: str) -> tuple[Choice, ...]:
+        if self._pools is None:
+            return ()
+        return tuple(
+            Choice("discover", f"Discover ({q},{r})", {"q": q, "r": r})
+            for q, r in eligible_targets(self._board.board, self._pools, self._board.position_of(player_id))
+        )
+
     def _ordinary_decision(self, active: str) -> PendingDecision:
+        if self._pending is not None:
+            return self._placement_decision()
         phase = self._current_phase
         if phase == "mandatory":
             # Nothing else is offered, so nothing can bypass it.
@@ -315,12 +387,18 @@ class PlaceholderEngine:
         # From an action phase a move starts the next combination, so one must remain.
         may_move = phase == "movement" or (phase == "action" and self._completed + 1 < self._allowance)
         others = [other for other in self._player_ids if other != active]
+        discoveries = self._discover_choices(active) if may_move else ()
+        prompt = "Move, discover or skip movement, or end your turn." if discoveries and phase == "movement" else _PROMPTS[phase]
         commands = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress", *steps}
         if may_move:
             commands.add("move")
+            # Not offered once nothing is left to draw. With something left but no target
+            # here, it stays a command, and there is simply no choice.
+            if self._pools is not None and not self._pools.is_empty():
+                commands.add("discover")
         return PendingDecision(
             "end_turn",
-            _PROMPTS[phase],
+            prompt,
             frozenset(commands),
             (
                 Choice("pass_turn", "End Turn"),
@@ -335,6 +413,7 @@ class PlaceholderEngine:
                     for other in others
                 ),
                 *(self._move_choices(active) if may_move else ()),
+                *discoveries,
                 *self._suppress_choices(active),
             ),
         )
@@ -359,6 +438,11 @@ class PlaceholderEngine:
             raise CommandRejected("A response is pending.", code="response_pending")
         if command not in self._ordinary_decision(self._player_ids[self._active_index]).commands:
             raise CommandRejected("That is not possible now.", code="not_in_this_phase")
+        if command in DISCOVERY_COMMANDS:
+            try:
+                return self._apply_discovery(command, payload)
+            except DiscoveryError as exc:
+                raise CommandRejected(exc.message, code=exc.code) from exc
         if command == "skip_movement":
             self._phase = "action"
             return {"phase": self._current_phase}
@@ -407,6 +491,42 @@ class PlaceholderEngine:
             return {"passed_by": previous, "active_player_id": self._player_ids[self._active_index]}
         raise CommandRejected("Unknown command.", code="unknown_command")
 
+    def _apply_discovery(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Every new value is made before any is kept, so a refusal changes nothing."""
+
+        if command == "discover":
+            # The discoverer is whoever holds control, never a player named by the client.
+            discoverer = self.interaction().control_owner
+            pending, pools = discover(
+                self._board.board,
+                self._pools,
+                self._board.position_of(discoverer),
+                (payload["q"], payload["r"]),
+                self._pending,
+            )
+            if self._phase == "action":
+                self._complete_combination()  # the optional action is skipped
+            self._pools, self._pending = pools, (discoverer, pending)
+            return {"discovered_by": discoverer, "instance_id": pending.instance.instance_id}
+        discoverer, pending = self._pending
+        if command == "rotate_placement":
+            pending = rotate(self._board.board.definitions, pending, payload["turn"])
+            self._pending = (discoverer, pending)
+            return {"rotation": pending.instance.rotation}
+        board = widened(confirm(self._board, discoverer, pending)).require_players(self._player_ids)
+        self._board, self._pending, self._phase = board, None, "action"
+        return {"moved": discoverer, "instance_id": pending.instance.instance_id}
+
+    def _discovery_state(self) -> dict[str, Any]:
+        if self._pools is None:
+            return {}
+        first, second = self._pools.remaining()
+        pending = None
+        if self._pending is not None:
+            owner, waiting = self._pending
+            pending = {"player_id": owner, **describe_pending(self._board.board.definitions, waiting)}
+        return {"draw_pools": {"pool_1": first, "pool_2": second}, "pending_placement": pending}
+
     # -- state -----------------------------------------------------------------
 
     def is_finished(self) -> bool:
@@ -427,7 +547,7 @@ class PlaceholderEngine:
             },
             "finished": self._finished,
             "commands": sorted(self._commands),
-            **(self._prepared.public() if self._prepared else {}),
+            **self._discovery_state(),
         }
 
     def results(self) -> dict[str, Any]:

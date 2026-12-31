@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from karak2.engine.board import (
     DIRECTIONS,
@@ -214,6 +215,38 @@ def confirm(snapshot: BoardSnapshot, player_id: str, pending: PendingDiscovery) 
     placed = board.placed(pending.position, pending.instance)
     standing = {**snapshot.player_tiles, player_id: pending.instance.instance_id}
     return BoardSnapshot(placed, snapshot.display_positions, standing)
+
+
+def widened(snapshot: BoardSnapshot) -> BoardSnapshot:
+    """The same snapshot, also drawing every neighbour of every placed tile.
+
+    What is already drawn stays. This is how the drawn area follows a board that has no limit.
+    """
+
+    drawn = set(snapshot.display_positions)
+    around = {neighbor(position, edge) for position in snapshot.board.tiles for edge in EDGES}
+    more = sorted((around | set(snapshot.board.tiles)) - drawn)
+    return BoardSnapshot(snapshot.board, (*snapshot.display_positions, *more), snapshot.player_tiles)
+
+
+def describe_pending(definitions: Mapping[str, TileDefinition], pending: PendingDiscovery) -> dict[str, Any]:
+    """The published form of the waiting tile, as fresh plain data. Nothing undrawn is in it."""
+
+    definition = _definition(definitions, pending.instance)
+    references = {"geometry": definition.geometry, "artwork_id": definition.artwork_id}
+    return {
+        "instance_id": pending.instance.instance_id,
+        "tile_id": pending.instance.tile_id,
+        **{name: value for name, value in references.items() if value is not None},
+        "source_pool": pending.source_pool,
+        "q": pending.position[0],
+        "r": pending.position[1],
+        "rotation": pending.instance.rotation,
+        "board_exits": list(pending_exits(definitions, pending)),
+        "origin": {"q": pending.origin[0], "r": pending.origin[1]},
+        "direction": direction_between(pending.origin, pending.position),
+        "entry_edge": pending.entry_edge,
+    }
 
 
 def check_conservation(

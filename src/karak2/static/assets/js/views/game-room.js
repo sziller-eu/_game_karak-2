@@ -10,7 +10,10 @@ import { h, replaceChildren } from "./dom.js";
 export const TEST_BOARD_RADIUS = 4;
 
 /** What can be done next, going by what the server offers. */
-function moveHintText({ actor, moves, progress, responding }) {
+function moveHintText({ actor, moves, progress, responding, discovery, discoveries, placement }) {
+  if (placement?.length) {
+    return `${actor}: turn the discovered landscape and confirm its placement.`;
+  }
   if (responding) {
     return "Waiting for a response; the turn's progress is kept.";
   }
@@ -21,10 +24,12 @@ function moveHintText({ actor, moves, progress, responding }) {
       return "No movement left this turn. End the turn when ready.";
     case "action":
       return moves.length
-        ? `${actor}: take or skip the action. Moving now skips it and starts the next combination.`
+        ? `${actor}: take or skip the action. Moving${discovery ? " or discovering" : ""} now skips it and starts the next combination.`
         : `${actor}: take or skip the action of the last combination.`;
     default:
-      return `${actor}: select an outlined position and Move, or skip movement.`;
+      return discoveries?.length
+        ? `${actor}: select an outlined position, then Move or Discover, or skip movement.`
+        : `${actor}: select an outlined position and Move, or skip movement.`;
   }
 }
 
@@ -62,6 +67,7 @@ export function createGameRoom({
   onEndTurn = null,
   onChoose = null,
   onMove = null,
+  onDiscover = null,
   destinationOf = null,
   onSelect = null,
   describeSelection = null,
@@ -71,6 +77,8 @@ export function createGameRoom({
 } = {}) {
   let moves = [];
   let target = null; // the offered move matching the selected position, if any
+  let discoveries = [];
+  let unexplored = null; // the offered discovery matching the selected position, if any
   let refreshMove = () => {};
   const boardView = createBoardView({
     board: createBoard(positions),
@@ -159,11 +167,14 @@ export function createGameRoom({
 
   // Selecting a position never moves anyone; only this button does.
   const moveButton = onMove && decisionButton({ id: "move" }, "Move", () => target && onMove(target));
+  const discoverButton = onDiscover && decisionButton({ id: "discover", hidden: true }, "Discover", () => unexplored && onDiscover(unexplored));
+  const placementRow = onMove && h("div", { class: "row", id: "placement" });
+  const showPlacement = placementRow && choiceButtons(placementRow);
   const moveHint = onMove && h("p", { class: "hint", id: "move-hint" });
   const stepRow = onMove && h("div", { class: "row", id: "steps" });
   const showSteps = stepRow && choiceButtons(stepRow);
   const progress = onMove && h("p", { class: "turn-progress", id: "turn-progress", role: "status" });
-  const moveBar = onMove && h("div", { class: "move-bar", hidden: true }, progress, moveButton, stepRow, moveHint);
+  const moveBar = onMove && h("div", { class: "move-bar", hidden: true }, progress, moveButton, discoverButton, stepRow, placementRow, moveHint);
   refreshMove = (selected) => {
     selection = selected;
     if (!moveButton) {
@@ -172,6 +183,10 @@ export function createGameRoom({
     const id = selected && destinationOf?.(selected);
     target = (id && moves.find((c) => c.payload.instance_id === id)) || null;
     moveButton.disabled = !target?.enabled;
+    if (discoverButton) {
+      unexplored = (selected && discoveries.find((c) => c.payload.q === selected.q && c.payload.r === selected.r)) || null;
+      discoverButton.disabled = !unexplored?.enabled;
+    }
   };
 
   return {
@@ -239,6 +254,13 @@ export function createGameRoom({
           progress.textContent = text;
         }
         showSteps(turn?.steps || []);
+        discoveries = turn?.discoveries || [];
+        const placing = Boolean(turn?.placement?.length);
+        showPlacement(turn?.placement || []);
+        moveButton.hidden = placing; // nothing but the placement is possible then
+        if (discoverButton) {
+          discoverButton.hidden = placing || !turn?.discovery;
+        }
         if (moveHint.textContent !== hint) {
           moveHint.textContent = hint;
         }

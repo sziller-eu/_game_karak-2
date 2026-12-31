@@ -15,7 +15,7 @@ import pytest
 
 from karak2.engine import GameEngine
 from karak2.engines import ENGINE_FACTORIES, create_engine
-from karak2.engines.placeholder import SCAFFOLD_COMMANDS, PlaceholderEngine
+from karak2.engines.placeholder import DISCOVERY_COMMANDS, SCAFFOLD_COMMANDS, PlaceholderEngine
 
 PACKAGE = Path(__file__).resolve().parents[2] / "src" / "karak2"
 STDLIB = set(sys.stdlib_module_names)
@@ -82,6 +82,7 @@ def test_the_placeholder_engine_imports_only_the_contract():
 
     assert {n for n in names if n.startswith("karak2")} == {
         "karak2.engine",
+        "karak2.engine.discovery",
         "karak2.engine.entities",
         "karak2.engine.player",
         "karak2.engine.rules",
@@ -164,7 +165,7 @@ def test_scaffold_commands_belong_only_to_the_prototype_engines():
         assert engine.engine_id == engine_id
         if engine_id in SCAFFOLD_ENGINES:
             assert type(engine) is PlaceholderEngine  # one body of gameplay logic
-            assert declared == SCAFFOLD_COMMANDS
+            assert declared == SCAFFOLD_COMMANDS | (DISCOVERY_COMMANDS if engine_id == "registry_board" else set())
         else:
             assert declared.isdisjoint(SCAFFOLD_COMMANDS), f"{engine_id} must not declare scaffold commands"
 

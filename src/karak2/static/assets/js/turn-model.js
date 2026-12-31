@@ -3,6 +3,9 @@
 
 export const END_TURN = "pass_turn";
 export const MOVE = "move";
+export const DISCOVER = "discover";
+// What may be done with a discovery that waits to be placed; next to the board.
+export const PLACEMENT = ["rotate_placement", "confirm_placement"];
 // Commands that advance the phase of a turn; they sit next to the board.
 export const STEPS = ["skip_movement", "test_action", "skip_action", "test_resolve"];
 
@@ -51,7 +54,12 @@ export function turnModel(snapshot) {
     actor,
     moves: choices.filter((c) => c.command === MOVE), // offered through the board, not as buttons
     steps: choices.filter((c) => STEPS.includes(c.command)),
-    choices: choices.filter((c) => c.command !== END_TURN && c.command !== MOVE && !STEPS.includes(c.command)),
+    discoveries: choices.filter((c) => c.command === DISCOVER), // through the board, like moves
+    placement: choices.filter((c) => PLACEMENT.includes(c.command)),
+    choices: choices.filter((c) => ![END_TURN, MOVE, DISCOVER, ...STEPS, ...PLACEMENT].includes(c.command)),
+    // Whether anything is left to discover. False for a game without draw pools, and once both are
+    // empty; true while something is left, even where no position is offered just now.
+    discovery: Object.values(state.game?.draw_pools ?? {}).some((left) => left > 0),
     progress: state.game?.turn_progress ?? null,
     responding: decision.kind === "prototype_response",
   };

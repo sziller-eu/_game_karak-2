@@ -4,12 +4,13 @@
 import { DIRECTIONS, hex, hexKey } from "./hex.js";
 import { playerTokens, tokenSpots } from "./tokens.js";
 
-export function boardModel(board, { seats = [], interaction = null } = {}) {
+export function boardModel(board, { seats = [], interaction = null, pending = null } = {}) {
   const tiles = new Map();
   const byInstance = new Map();
+  const entryOf = (tile, at) => ({ at, instanceId: tile.instance_id, tileId: tile.tile_id, geometry: tile.geometry, artworkId: tile.artwork_id, rotation: tile.rotation, exits: tile.board_exits });
   for (const tile of board?.tiles || []) {
     const at = hex(tile.q, tile.r);
-    const entry = { at, instanceId: tile.instance_id, tileId: tile.tile_id, geometry: tile.geometry, artworkId: tile.artwork_id, rotation: tile.rotation, exits: tile.board_exits };
+    const entry = entryOf(tile, at);
     tiles.set(hexKey(at), entry);
     byInstance.set(tile.instance_id, entry);
   }
@@ -47,10 +48,19 @@ export function boardModel(board, { seats = [], interaction = null } = {}) {
     const spots = tokenSpots(group.length);
     return group.map((player, i) => ({ ...player, at: tiles.get(key).at, offset: spots[i] }));
   });
+  // Drawn but not yet placed: shown at its position, and no part of the board.
+  const waiting = pending ? entryOf(pending, hex(pending.q, pending.r)) : null;
+  if (waiting) {
+    positions.set(hexKey(waiting.at), waiting.at);
+  }
+  // Where the server offers a discovery; shown to everyone.
+  const discoverable = (interaction?.decision?.choices || [])
+    .filter((c) => c.command === "discover")
+    .map((c) => hex(c.payload.q, c.payload.r));
   // Where the server offers a step; shown to everyone.
   const eligible = (interaction?.decision?.choices || [])
     .filter((c) => c.command === "move")
     .map((c) => byInstance.get(c.payload.instance_id)?.at)
     .filter(Boolean);
-  return { positions: [...positions.values()], tiles, connections, occupants, tokens, eligible };
+  return { positions: [...positions.values()], tiles, connections, occupants, tokens, eligible, pending: waiting, discoverable };
 }
