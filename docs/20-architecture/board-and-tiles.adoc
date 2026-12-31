@@ -10,7 +10,7 @@
 
 *Scope* — Board construction, exit geometry, movement boundaries, tile content and draw pools, and preparation of tile images. +
 *Record date* — 26 December 2026. Project and Technical Owner: Sziller. +
-*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC), and of the <<tile-content,tile content and draw decisions>> B-09 to B-39, accepted on 31 December 2026; their inventory model exists (<<registry-format>>), but no game uses it yet. The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
+*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC), and of the <<tile-content,tile content and draw decisions>> B-09 to B-39, accepted on 31 December 2026; the `registry_board` engine starts its games with them (<<registry-format>>). Drawing is not implemented. The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
 
 A player places a tile at a location and chooses which way it faces.
 Turning it changes which exits face its neighbours.
@@ -445,7 +445,7 @@ their counts say nothing about completeness.
 
 It states each tile's geometry explicitly; nothing derives behaviour from a file name or an artwork id.
 
-*Implemented, not yet used by a game* ({repo}/issues/54[issue 54], increment A):
+*Implemented* ({repo}/issues/54[issue 54], increments A and B):
 
 [cols="2,5",options="header"]
 |===
@@ -458,14 +458,32 @@ tiles: enabled sets added up, the layout taken out (`pool_1` first), then each p
 |`STARTING_LAYOUT` and `START_POSITION`.
 |`karak2.engine.board.GEOMETRIES`
 |The 14 exit patterns, shared by the registry and the synthetic board.
+|`karak2.engines.registry_board`
+|The board source of the `registry_board` engine: it places the layout, puts every player on the start position and
+keeps the two stacks in the engine.
 |===
 
 Each copy in a game is its own instance; the game records its source pool. The draw order is a tuple, top first,
 and `set_up` uses an unpredictable random source unless one is given. A selection with an unknown or repeated set,
 or without `base`, is refused.
 
-Still needed: the engine that holds the stacks, the published counts and pictures, and the ruleset's enabled sets
-(link:game-initialization-proposal.adoc[proposal], increments B and C).
+[[registry-board]]
+==== The `registry_board` engine
+
+It is the same engine as `placeholder`, with the same prototype turn and movement commands; only the board source
+differs (`karak2.engines.board_source`), so no gameplay logic is copied. The synthetic board's marked place does not
+exist here.
+
+* *Selecting it:* `KARAK2_ENGINE=registry_board`. The default is still `placeholder`.
+* *Content sets:* `content_sets` of the ruleset in `karak2.engines.gameplay_config`, `base` by default. A restart
+applies a change.
+* *Start-up:* registry, layout and selection are checked when the application is created; an error stops it.
+* *Board:* `tile_id` is the registry tile id, and each published tile also states its `geometry`. The synthetic
+board is unchanged: its `tile_id` is the geometry. `artwork_id` is not published yet.
+* *Draw pools:* the game projection holds `draw_pools` with the sizes `pool_1` and `pool_2`, the same for every
+participant. Order, undrawn instances and the random source never leave the engine. Nothing draws from them.
+
+Still needed: pictures in the Game Room (link:game-initialization-proposal.adoc[proposal], increment C).
 
 [[registry-inventory]]
 === Registry inventory, verified 31 December 2026

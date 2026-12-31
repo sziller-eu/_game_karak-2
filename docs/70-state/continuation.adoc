@@ -28,13 +28,11 @@ https://github.com/sziller-eu/_game_karak-2/issues/54[Issue 54], moved ahead of 
 link:../10-product/goals.adoc#promoted-increment[development sequence] on 2026-12-31. Design:
 link:../20-architecture/game-initialization-proposal.adoc[proposal].
 
-* *A, inventory model and validation:* implemented
-(link:../20-architecture/board-and-tiles.adoc#registry-format[where]); no game uses it. Awaiting review.
-* *B, initialization, board and pool counts:* not authorized. It adds the `registry_board` engine.
-* *C, Game Room artwork:* not authorized.
-
-In B, a board tile's `tile_id` becomes the registry tile id and the published tile gains `geometry` and
-`artwork_id`; today `tile_id` holds the geometry, on the synthetic board.
+* *A, inventory model and validation:* accepted and merged.
+* *B, initialization, board and pool counts:* implemented
+(link:../20-architecture/board-and-tiles.adoc#registry-board[the `registry_board` engine]). Awaiting review.
+* *C, Game Room artwork:* not authorized. It publishes `artwork_id`, draws the pictures for local artwork, and makes
+`registry_board` the default after acceptance.
 
 [[next-task]]
 == After it: player model and turn management, reconnaissance and proposal

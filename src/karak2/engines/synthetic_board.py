@@ -13,6 +13,7 @@ from karak2.engine.board import (
     Position,
     TileDefinition,
     TileInstance,
+    positions_within,
 )
 
 CATALOGUE: tuple[TileDefinition, ...] = tuple(TileDefinition(*pattern) for pattern in GEOMETRIES.items())
@@ -46,14 +47,6 @@ DISPLAY_RADIUS = 4
 """How far around the origin the prototype draws empty positions. Not a board limit."""
 
 
-def _disk(radius: int) -> tuple[Position, ...]:
-    return tuple(
-        (q, r)
-        for q in range(-radius, radius + 1)
-        for r in range(max(-radius, -q - radius), min(radius, -q + radius) + 1)
-    )
-
-
 def starting_board(player_ids: tuple[str, ...]) -> BoardSnapshot:
     """Everyone starts on the tile at the origin: test setup, not a game rule."""
 
@@ -63,5 +56,5 @@ def starting_board(player_ids: tuple[str, ...]) -> BoardSnapshot:
     }
     board = Board({d.tile_id: d for d in CATALOGUE}, tiles)
     start = board.tiles[(0, 0)].instance_id
-    snapshot = BoardSnapshot(board, _disk(DISPLAY_RADIUS), dict.fromkeys(player_ids, start))
+    snapshot = BoardSnapshot(board, positions_within(DISPLAY_RADIUS), dict.fromkeys(player_ids, start))
     return snapshot.require_players(player_ids)

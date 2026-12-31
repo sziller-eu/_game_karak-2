@@ -41,6 +41,8 @@ include::../../src/karak2/engines/gameplay_config.py[tags=rulesets]
 * A ruleset can set only parameters that a definition already has. A description names every parameter, so it shows the value in force.
 * An implementation declaration survives, because its contract names parameters, not their values. A ruleset never makes a skill declared, executable or usable: those stay apart, as in link:skills.adoc#skills-declarations[Skills].
 * Point values of the evaluation system are *not* parameters. No field exists for them while evaluation is deferred.
+* `content_sets` names the tile content sets of a game, `base` by default. Only the
+link:board-and-tiles.adoc#registry-board[`registry_board` engine] reads it.
 * A game is built with one ruleset. No player or host can choose one yet; `prototype` is used.
 
 [[player-model]]

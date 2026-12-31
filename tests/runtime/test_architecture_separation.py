@@ -86,10 +86,10 @@ def test_the_placeholder_engine_imports_only_the_contract():
         "karak2.engine.player",
         "karak2.engine.rules",
         "karak2.engine.skills",
+        "karak2.engines.board_source",
         "karak2.engines.character_catalog",
         "karak2.engines.entity_catalog",
         "karak2.engines.gameplay_config",
-        "karak2.engines.synthetic_board",
     }
     player = imports_of(PACKAGE / "engine" / "player.py")
     assert {n for n in player if n.startswith("karak2")} == {"karak2.engine.skills"}
@@ -151,10 +151,17 @@ def test_the_placeholder_satisfies_the_engine_contract():
     assert set(engine.commands()) == SCAFFOLD_COMMANDS
 
 
+# The same scaffolding engine, registered once per board source.
+SCAFFOLD_ENGINES = {"placeholder", "registry_board"}
+
+
 def test_scaffold_commands_exist_only_in_the_placeholder_engine():
     for engine_id in ENGINE_FACTORIES:
-        declared = set(create_engine(engine_id).commands())
-        if engine_id == "placeholder":
+        engine = create_engine(engine_id)
+        declared = set(engine.commands())
+        assert engine.engine_id == engine_id
+        if engine_id in SCAFFOLD_ENGINES:
+            assert type(engine) is PlaceholderEngine  # one body of gameplay logic
             assert declared == SCAFFOLD_COMMANDS
         else:
             assert declared.isdisjoint(SCAFFOLD_COMMANDS), f"{engine_id} must not declare scaffold commands"
@@ -185,6 +192,7 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     board_model = {PACKAGE / "engine" / "board.py", PACKAGE / "engines" / "synthetic_board.py"}
     board_model |= {PACKAGE / "engine" / "tiles.py", PACKAGE / "engines" / "tile_registry.py"}
     board_model |= {PACKAGE / "engines" / "starting_layout.py"}
+    board_model |= {PACKAGE / "engines" / "board_source.py", PACKAGE / "engines" / "registry_board.py"}
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
     assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model]) == []

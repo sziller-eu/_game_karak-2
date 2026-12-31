@@ -16,8 +16,9 @@ become part of a production ruleset:
     Prototype automatic effect: the turn owner adds a test marker to another player.
     Nothing is asked of that player: control, turn and counters stay as they were.
 
-A running game also has the fixed synthetic board of ``synthetic_board``, with every
-player standing on it. Only positions change.
+A running game also has a board from its board source (``board_source``), with every player
+standing on it. Only positions change. The default source is the fixed synthetic board; the
+``registry_board`` engine is this same engine with the source of that name.
 
 A turn is made of movement-action combinations (as many as the ruleset allows): a movement phase,
 then an action phase. The controlling player's ordinary commands depend on the phase:
@@ -31,7 +32,7 @@ then an action phase. The controlling player's ordinary commands depend on the p
     Perform or skip the synthetic optional action; the combination is complete.
 ``test_resolve``
     The only command while the synthetic mandatory interaction is pending, which
-    arriving at one marked place raises. Resolving it completes the combination.
+    arriving at one marked place of the synthetic board raises. Resolving it completes the combination.
 ``test_extra``
     Synthetic modifier: one more combination, for this turn only.
 
@@ -76,7 +77,7 @@ from karak2.engine.entities import Entities
 from karak2.engine.player import Players
 from karak2.engine.rules import Ruleset
 from karak2.engine.skills import SkillRegistry, Situation
-from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
+from karak2.engines.board_source import BoardSource, PreparedBoard, SyntheticBoard
 from karak2.engines.character_catalog import build_registry
 from karak2.engines.entity_catalog import ENTITY_CATALOGUE
 from karak2.engines.gameplay_config import PROTOTYPE
@@ -135,7 +136,16 @@ def _own_skill(payload: Mapping[str, Any]) -> dict[str, Any]:
 class PlaceholderEngine:
     engine_id = "placeholder"
 
-    def __init__(self, skills: SkillRegistry | None = None, ruleset: Ruleset = PROTOTYPE) -> None:
+    def __init__(
+        self,
+        skills: SkillRegistry | None = None,
+        ruleset: Ruleset = PROTOTYPE,
+        board_source: BoardSource | None = None,
+    ) -> None:
+        self._source = board_source or SyntheticBoard()
+        self.engine_id = self._source.engine_id
+        self._source.check(ruleset)
+        self._prepared: PreparedBoard | None = None
         self._rules = ruleset
         self._registry = ruleset.apply(skills or build_registry())
         self._players = Players()  # ownership and suppression
@@ -211,7 +221,8 @@ class PlaceholderEngine:
         self._names = {seat.player_id: seat.display_name for seat in seats}
         self._responder = None
         self._markers = dict.fromkeys(self._player_ids, 0)
-        self._board = starting_board(self._player_ids).require_players(self._player_ids)
+        self._prepared = self._source.create(self._player_ids, self._rules)
+        self._board = self._prepared.snapshot.require_players(self._player_ids)
         self._entities = Entities.create(ENTITY_CATALOGUE, self._rules.entity_counts).require_known(
             ENTITY_CATALOGUE,
             self._player_ids,
@@ -378,7 +389,7 @@ class PlaceholderEngine:
             self._board = self._board.moved(mover, target).require_players(self._player_ids)
             if self._phase == "action":
                 self._complete_combination()  # the optional action is skipped
-            self._phase = "mandatory" if target == TEST_INTERACTION_AT else "action"
+            self._phase = "mandatory" if target == self._prepared.interaction_at else "action"
             return {"moved": mover, "instance_id": target}
         if command == "test_mark":
             target = self._other_player(payload["player_id"])
@@ -416,6 +427,7 @@ class PlaceholderEngine:
             },
             "finished": self._finished,
             "commands": sorted(self._commands),
+            **(self._prepared.public() if self._prepared else {}),
         }
 
     def results(self) -> dict[str, Any]:

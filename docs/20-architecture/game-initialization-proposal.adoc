@@ -4,8 +4,9 @@
 :repo: https://github.com/sziller-eu/_game_karak-2
 
 *Status:* PROPOSED design, reviewed once. Prepared 31 December 2026 by the IMPLEMENTER at `development` `9d50585`;
-the decisions of the review are applied. *Increment A is implemented ({repo}/issues/54[issue 54]); B and C are not
-started and not authorized.* "What exists" describes the state before increment A.
+the decisions of the review are applied. *Increments A and B are implemented ({repo}/issues/54[issue 54]); C is not
+started and not authorized.* "What exists" describes the state before increment A. As built:
+link:board-and-tiles.adoc#registry-format[registry source].
 Requirements: link:board-and-tiles.adoc#tile-content[B-09 to B-39].
 
 == Objective and limits

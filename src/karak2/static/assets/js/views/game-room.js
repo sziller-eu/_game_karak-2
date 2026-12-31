@@ -93,6 +93,7 @@ export function createGameRoom({
   );
   let rendered = null;
 
+  const note = h("p", { class: "hint", id: "board-note" }, boardNote);
   const message = h("p", { class: "turn-message", id: "turn-message", role: "status", hidden: true });
   const counters = h("p", { class: "turn-counters", id: "turn-counters" });
   const decisionButton = (props, label, act) =>
@@ -175,7 +176,7 @@ export function createGameRoom({
     element: h(
       "div",
       { class: "game-room" },
-      h("div", { class: "game-main" }, message, h("p", { class: "hint" }, boardNote), boardView.element, moveBar),
+      h("div", { class: "game-main" }, message, note, boardView.element, moveBar),
       sidebar,
     ),
 
@@ -185,6 +186,7 @@ export function createGameRoom({
         return;
       }
       rendered = key;
+      note.textContent = model.boardNote || boardNote;
       replaceChildren(
         players,
         model.players.length
