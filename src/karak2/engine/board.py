@@ -79,10 +79,14 @@ def canonical_exits(exits: Iterable[int]) -> tuple[int, ...]:
 
 @dataclass(frozen=True)
 class TileDefinition:
-    """A reusable tile pattern in its reference orientation."""
+    """A reusable tile pattern in its reference orientation.
+
+    ``geometry`` names the exit pattern where ``tile_id`` does not already do so.
+    """
 
     tile_id: str
     exits: tuple[int, ...]
+    geometry: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.tile_id, str) or not self.tile_id:
@@ -186,6 +190,20 @@ class Board:
         return Board(self.definitions, {**self.tiles, position: turned}, self.retired)
 
 
+def _geometry_of(definition: TileDefinition) -> dict[str, str]:
+    return {} if definition.geometry is None else {"geometry": definition.geometry}
+
+
+def positions_within(radius: int) -> tuple[Position, ...]:
+    """Every position at most ``radius`` steps from the origin: an area to draw."""
+
+    return tuple(
+        (q, r)
+        for q in range(-radius, radius + 1)
+        for r in range(max(-radius, -q - radius), min(radius, -q + radius) + 1)
+    )
+
+
 @dataclass(frozen=True)
 class BoardSnapshot:
     """What a game publishes about its board and where its players stand.
@@ -266,6 +284,7 @@ class BoardSnapshot:
                     "tile_id": tile.tile_id,
                     "rotation": tile.rotation,
                     "board_exits": list(board.exits_at(position)),
+                    **_geometry_of(board.definitions[tile.tile_id]),
                 }
                 for position, tile in sorted(board.tiles.items())
             ],

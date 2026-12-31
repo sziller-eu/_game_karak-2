@@ -36,10 +36,15 @@ class Ruleset:
     skill_parameters: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
     # How many instances of each entity definition a game has.
     entity_counts: Mapping[str, int] = field(default_factory=dict)
+    # The content sets a game is played with. Which sets exist is checked by whatever uses them.
+    content_sets: tuple[str, ...] = ("base",)
     # end::ruleset[]
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "template_ids", tuple(self.template_ids))
+        if isinstance(self.content_sets, str):
+            raise RulesetError("Content sets are a collection of ids, not one text.")
+        object.__setattr__(self, "content_sets", tuple(self.content_sets))
         object.__setattr__(
             self,
             "skill_parameters",

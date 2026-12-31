@@ -38,7 +38,7 @@ export function createGameView({ controller }) {
         destinationOf: (selected) => serverBoard.instanceAt(selected),
         positions: [],
         describeSelection: (selected) => serverBoard.describe(selected),
-        boardNote: "Synthetic test board from the server. It is not game content.",
+        boardNote: "Board from the server.",
       });
       serverBoard.attach(room.boardView);
       guard = createTurnGuard({ onRelease: () => room && showTurn() });

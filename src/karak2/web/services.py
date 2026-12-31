@@ -34,6 +34,10 @@ def validate_deployment(
     if config.engine_id not in ENGINE_FACTORIES:
         known = ", ".join(sorted(ENGINE_FACTORIES))
         raise ConfigError(f"KARAK2_ENGINE: unknown game module {config.engine_id!r} (available: {known}).")
+    try:
+        create_engine(config.engine_id)  # its data and ruleset are checked before anyone can play
+    except ValueError as exc:
+        raise ConfigError(f"KARAK2_ENGINE: game module {config.engine_id!r} cannot start: {exc}") from exc
 
 
 def build_services(

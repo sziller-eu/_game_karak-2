@@ -32,14 +32,20 @@ export function roomModel(state) {
     active: seat.player_id === interaction.control_owner,
   }));
   const nameWhere = (flag) => players.find((p) => p[flag])?.name || "–";
+  // Only the sizes of the two draw pools are ever published.
+  const pools = state.game?.draw_pools;
   return {
     sample: false,
+    boardNote: pools
+      ? "Starting board from the tile registry, drawn as geometry. Movement and turns are a prototype."
+      : "Synthetic test board from the server. It is not game content.",
     info: [
       ["Mode", state.participation_mode],
       ["Room", state.room ? state.room.name : "–"],
       ["You", `${state.self.display_name}${state.self.is_host ? " (host)" : ""}`],
       ["Turn of", nameWhere("onTurn")],
       ["Control", nameWhere("active")],
+      ...(pools ? [["Draw pool 1", pools.pool_1], ["Draw pool 2", pools.pool_2]] : []),
     ],
     players,
     skills: skillGroups(state.game?.skills, players),

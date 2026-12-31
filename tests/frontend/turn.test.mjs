@@ -152,3 +152,13 @@ test("the player list carries the server's test marker", () => {
   const marked = { ...running(), game: { test_markers: { p2: 2 } } };
   assert.deepEqual(roomModel(marked).players.map((p) => p.testMarkers), [0, 2]);
 });
+
+test("draw pool sizes are shown separately, only where the server publishes them", () => {
+  const withPools = { ...running(), game: { draw_pools: { pool_1: 18, pool_2: 10 } } };
+  const info = Object.fromEntries(roomModel(withPools).info);
+  assert.deepEqual([info["Draw pool 1"], info["Draw pool 2"]], [18, 10]);
+  assert.match(roomModel(withPools).boardNote, /tile registry/);
+  const without = roomModel(running());
+  assert.ok(!without.info.some(([label]) => label.startsWith("Draw pool")));
+  assert.match(without.boardNote, /Synthetic test board/);
+});

@@ -16,6 +16,8 @@ PROTOTYPE = Ruleset(
     max_seats=8,
     template_ids=("synthetic_first", "synthetic_second"),
     entity_counts={"synthetic_double_a": 3, "synthetic_double_b": 2, "synthetic_item": 1, "synthetic_opponent": 1},
+    # Edit here to add "imperium", "chaos" or "inferno". Only the registry_board engine reads it.
+    content_sets=("base",),
 )
 
 # Shows that values depend on the ruleset. No running game selects it yet.
