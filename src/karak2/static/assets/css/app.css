@@ -143,6 +143,12 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 /* "Tile outlines" off: placed tiles meet without rings. The selected one keeps its ring. */
 .tile.no-outline:not(.selected) polygon { stroke: none; }
 .tile:not(.selected):not(.neighbor):not(.occupied-neighbor) .highlight { stroke: none; }
+/* A game tile holds both renderings; one is shown. The preview draws only the one it shows. */
+.tile-content.pictured .room, .tile-content.as-geometry .artwork, .tile-content.as-geometry .highlight, .tile-content.as-geometry .tile-outline { display: none; }
+.tile polygon.tile-outline, .tile.neighbor polygon.tile-outline, .tile.selected polygon.tile-outline { fill: none; stroke: #3a2f22; stroke-width: 1.5; }
+.tile.no-outline .tile-outline { display: none; }
+.board-overlay .tile-label { font-size: 9px; fill: #1d2330; paint-order: stroke; stroke: #f6f1e0; stroke-width: 2px; }
+.render-controls { display: flex; flex-direction: column; gap: 0.2rem; align-items: flex-start; }
 .tile .exit, .tile-preview .exit { fill: #2d7a46; stroke: #fff; stroke-width: 1; }
 .tile .art-missing, .tile-preview .art-missing { font-size: 9px; fill: #a3262a; }
 .tile .tile-label, .tile .art-missing { paint-order: stroke; stroke: #f6f1e0; stroke-width: 2px; }

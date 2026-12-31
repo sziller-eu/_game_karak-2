@@ -129,8 +129,8 @@ preview's.
 * `board/artwork-library.js` asks for the manifest once per page load and loads each picture once, only when a tile
 needs it. Until then the geometry is drawn.
 * A tile's drawing is rebuilt only when that tile changes, so moves, turns and polling leave pictures in place.
-* Over a picture the walls and the edge-0 dot are omitted. Connection bars, move outlines, selection and neighbour
-marks, tokens and coordinate labels stay above it.
+* What is drawn over a picture is chosen with the <<rendering-controls,rendering switches>>; by default nothing is.
+Move outlines, the selection mark, tokens and coordinate labels are always above it.
 * Without a folder, which includes every LAN setup, the manifest route answers an empty list and nothing fails. A
 picture that does not load leaves that tile as geometry.
 * The synthetic board names no artwork, so the page asks for none.
@@ -171,13 +171,41 @@ transparent or antialiased pixels inside a canvas show as such at a seam.
 *Routes*, outside the documented API: `GET /artwork/manifest.json` (ids, definitions and labels, no file names)
 and `GET /artwork/images/{artwork_id}`. One module, `board/artwork-source.js`, makes the request.
 
-*On the preview.* Choose a definition, then one of its artworks; switch between geometric and artwork
-rendering; show tile outlines, walls, exits, connections, coordinates, definition ids, artwork ids and rotation, each
-independently. _Tile outlines_ are the rings around placed tiles, including the neighbour highlight; they are
-off by default over pictures and on over geometry, remembered for each. The selected tile keeps its ring,
-which lies above the picture. The chosen artwork belongs to the position in this tab: turning keeps
-it, replacing sets it, removing drops it. Without a usable picture, including one that fails where
-it is drawn after preloading, the tile is drawn as geometry, marked "no art", and stays selectable.
+*On the preview.* Choose a definition, then one of its artworks, and use the <<rendering-controls,rendering
+switches>>. The chosen artwork belongs to the position in this tab: turning keeps it, replacing sets it, removing
+drops it. Without a usable picture, including one that fails where it is drawn after preloading, the tile is drawn as
+geometry, marked "no art", and stays selectable.
+
+[[rendering-controls]]
+=== Rendering switches
+
+The preview and the Game Room show the same switches (`views/render-controls.js`, over the pure model
+`board/render-preferences.js`): artwork rendering, tile outlines, walls, exits, connections, definition ids, artwork
+ids and rotations. The coordinate toggle stays with the board's navigation buttons.
+
+* Pictures and geometry each remember their own choices. A tile drawn as geometry, including a fallback while
+pictures are on, follows the geometry choices; connections follow the rendering that is switched on.
+* The switches are this tab's presentation only. They send nothing, need no turn, control or host role, change no
+one else's view and survive polling, moves and turns. A reload resets them.
+* They edit nothing. Choosing, placing, turning and removing tiles exists on the preview only.
+* _Tile outlines_ are the rings around placed tiles; over a picture, a thin line above it. The selected tile keeps
+its selection mark. With outlines off the neighbour highlight around placed tiles is not drawn.
+* _Rotations_ adds the `r0` to `r5` label, and over a picture the edge-0 dot. Geometry always shows that dot.
+* Definition ids are the board's `tile_id`: the registry tile, or on the synthetic board the geometry. Instance ids
+are not displayed.
+
+[cols="3,1,1,1,1",options="header"]
+|===
+|Default |Game, pictures |Game, geometry |Preview, pictures |Preview, geometry
+|Tile outlines |off |on |off |on
+|Walls |off |on |on |on
+|Exits |off |off |off |off
+|Connections |off |on |on |on
+|Definition ids, artwork ids, rotations |off |off |off |off
+|===
+
+In the Game Room artwork rendering switches itself on when local artwork is available, unless the user has chosen
+otherwise; without artwork the switch is disabled. On the preview it starts off.
 
 The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
 fetched; a test enforces that exception exactly.

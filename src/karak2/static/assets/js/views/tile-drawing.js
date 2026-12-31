@@ -30,14 +30,26 @@ export const n = (value) => value.toFixed(2);
 
 export const line = (a, b, cls) => s("line", { class: cls, x1: n(a.x), y1: n(a.y), x2: n(b.x), y2: n(b.y) });
 
-/** Walls where exits are missing, and a dot towards the tile's own edge 0 so every turn shows. */
-export function drawTile(shape, { exits, rotation }, { markerAt = 0.62, markerRadius = 4 } = {}) {
-  const marker = shape.toward(rotation, markerAt);
-  return [
-    s("polygon", { class: "room", points: shape.corners }),
-    ...DIRECTIONS.map((_, edge) => (exits.includes(edge) ? null : line(...shape.side(edge, TILE_SHAPE_SCALE), "wall"))),
-    s("circle", { class: "marker", "data-marker": rotation, cx: n(marker.x), cy: n(marker.y), r: markerRadius }),
-  ];
+/**
+ * What may be drawn over a tile's surface: walls where exits are missing, dots on the exits,
+ * and a dot towards the tile's own edge 0 so that every turn shows.
+ */
+export function drawDecorations(shape, { exits, rotation }, { scale = TILE_SHAPE_SCALE, walls = false, exitDots = false, marker = false, markerAt = 0.62, markerRadius = 4 } = {}) {
+  const parts = [];
+  for (const edge of DIRECTIONS.keys()) {
+    if (walls && !exits.includes(edge)) {
+      parts.push(line(...shape.side(edge, scale), "wall"));
+    }
+    if (exitDots && exits.includes(edge)) {
+      const p = shape.toward(edge, 0.78);
+      parts.push(s("circle", { class: "exit", "data-exit": edge, cx: n(p.x), cy: n(p.y), r: 3 }));
+    }
+  }
+  if (marker) {
+    const p = shape.toward(rotation, markerAt);
+    parts.push(s("circle", { class: "marker", "data-marker": rotation, cx: n(p.x), cy: n(p.y), r: markerRadius }));
+  }
+  return parts;
 }
 
 /** The scanned picture of a tile, centred on its position and turned as the tile is. */

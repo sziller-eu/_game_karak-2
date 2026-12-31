@@ -30,11 +30,13 @@ link:../20-architecture/game-initialization-proposal.adoc[proposal].
 
 * *A, inventory model and validation:* accepted and merged.
 * *B, initialization, board and pool counts:* accepted and merged.
-* *C, Game Room artwork:* implemented (link:../frontend.adoc#game-artwork[pictures in the Game Room]). Awaiting the
+* *C, Game Room artwork:* implemented (link:../frontend.adoc#game-artwork[pictures in the Game Room]), extended
+with the link:../frontend.adoc#rendering-controls[shared rendering switches]. Awaiting the
 Owner's visual acceptance; the switch of the default engine to `registry_board` is in the same pull request and is
 not to be merged before it.
 
-Tile discovery and everything after it are not authorized.
+Tile discovery and everything after it are not authorized. Player representation and overlapping tokens are to be
+reviewed in a dedicated later increment (Project Owner, 2026-12-31); tokens can cover a tile's labels and picture.
 
 [[next-task]]
 == After it: player model and turn management, reconnaissance and proposal

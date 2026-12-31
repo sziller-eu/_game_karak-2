@@ -3,45 +3,73 @@
 
 import { hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
+import { createRenderPreferences, GAME_DEFAULTS } from "../board/render-preferences.js";
 import { boardModel } from "../board/server-model.js";
 import { TOKEN_RADIUS } from "../board/tokens.js";
 import { replaceChildren, s } from "./dom.js";
-import { connectionBar, drawPicture, drawTile, n, tileGeometry } from "./tile-drawing.js";
+import { connectionBar, drawDecorations, drawPicture, n, tileGeometry, TILE_SHAPE_SCALE } from "./tile-drawing.js";
 
 // The game's tiles keep the middle free for tokens: the dot and the bars sit further out.
 const MARKER = { markerAt: 0.74, markerRadius: 3 };
 const BAR = [0.95, 1.05];
 const OUTLINE_SCALE = 0.93;
 
-export function createServerBoard({ layout = createLayout(), artwork = null } = {}) {
+export function createServerBoard({
+  layout = createLayout(),
+  artwork = null,
+  preferences = createRenderPreferences({ defaults: GAME_DEFAULTS, followAvailability: true }),
+} = {}) {
   const shape = tileGeometry(layout);
   let view = null;
   let model = boardModel(null);
   let rendered = null;
   let unsubscribe = null;
 
-  /** One position's tile: its picture where there is one, the geometry otherwise. */
-  function drawContent(layer, tile) {
-    const href = tile ? (artwork?.pictureFor(tile.artworkId, tile.geometry) ?? null) : null;
-    // A layer is rebuilt only when its own tile changes, so that pictures stay in place
-    // through moves, turns and polling.
-    const signature = tile ? JSON.stringify([tile.instanceId, tile.rotation, tile.exits, href]) : "";
-    if (layer.getAttribute("data-content") === signature) {
+  /** Set children only when what they depend on changed. */
+  function refill(element, signature, children) {
+    if (element.getAttribute("data-content") !== signature) {
+      element.setAttribute("data-content", signature);
+      replaceChildren(element, ...children());
+    }
+  }
+
+  /**
+   * One position's tile. The surface, and a picture with it, is rebuilt only when the tile
+   * itself changes; switching the rendering shows and hides it, so pictures stay in place
+   * through moves, turns, polling and the display switches.
+   */
+  function drawContent(element, layer, tile) {
+    if (!tile) {
+      element.classList.toggle("no-outline", false);
+      refill(layer, "", () => []);
       return;
     }
-    layer.setAttribute("data-content", signature);
-    if (!tile) {
-      replaceChildren(layer, null);
-    } else if (href) {
-      replaceChildren(
-        layer,
-        drawPicture(shape, tile.rotation, { href, artworkId: tile.artworkId, onBroken: () => artwork.broken(tile.artworkId) }),
-        // Above the picture, which would otherwise hide the selection and neighbour marks.
-        s("polygon", { class: "highlight", points: shape.outline(OUTLINE_SCALE) }),
-      );
-    } else {
-      replaceChildren(layer, drawTile(shape, tile, MARKER));
-    }
+    const href = artwork?.pictureFor(tile.artworkId, tile.geometry) ?? null;
+    refill(layer, JSON.stringify([tile.instanceId, tile.rotation, tile.exits, href]), () => [
+      s("polygon", { class: "room", points: shape.corners }),
+      href ? drawPicture(shape, tile.rotation, { href, artworkId: tile.artworkId, onBroken: () => artwork.broken(tile.artworkId) }) : null,
+      href ? s("polygon", { class: "tile-outline", points: shape.outline(0.97) }) : null,
+      // Above the picture, which would otherwise hide the selection and neighbour marks.
+      href ? s("polygon", { class: "highlight", points: shape.outline(OUTLINE_SCALE) }) : null,
+      s("g", { class: "tile-decorations" }),
+    ]);
+    const picture = Boolean(href) && preferences.artwork();
+    const show = preferences.of(picture);
+    layer.classList.toggle("pictured", picture);
+    layer.classList.toggle("as-geometry", !picture);
+    element.classList.toggle("no-outline", !show.outlines);
+    refill(layer.querySelector(".tile-decorations"), JSON.stringify([picture, tile.rotation, tile.exits, show.walls, show.exits, show.rotations]), () =>
+      drawDecorations(shape, tile, { ...MARKER, scale: picture ? OUTLINE_SCALE : TILE_SHAPE_SCALE, walls: show.walls, exitDots: show.exits, marker: !picture || show.rotations }),
+    );
+  }
+
+  /** The identifiers asked for, above every tile so that no neighbour covers them. */
+  function drawLabels(tile) {
+    const show = preferences.of(Boolean(artwork?.pictureFor(tile.artworkId, tile.geometry)) && preferences.artwork());
+    const centre = layout.center(tile.at);
+    const label = (kind, text, y) => s("text", { class: "tile-label", "data-label": kind, "data-at": hexKey(tile.at), "text-anchor": "middle", x: n(centre.x), y: n(centre.y + y) }, text);
+    const first = [show.ids && tile.tileId, show.rotations && `r${tile.rotation}`].filter(Boolean).join(" ");
+    return [first ? label("tile", first, 14) : null, show.artworkIds && tile.artworkId ? label("artwork", tile.artworkId, 25) : null];
   }
 
   function drawToken(token) {
@@ -75,13 +103,14 @@ export function createServerBoard({ layout = createLayout(), artwork = null } = 
         element.insertBefore(layer, element.querySelector(".coord"));
       }
       element.classList.toggle("occupied", Boolean(tile));
-      drawContent(layer, tile);
+      drawContent(element, layer, tile);
       element.classList.toggle("has-tokens", model.occupants.has(key)); // moves the coordinate label aside
     }
     replaceChildren(
       view.overlay,
       model.eligible.map(drawEligible),
-      model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge, BAR)),
+      preferences.current().connections ? model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge, BAR)) : [],
+      [...model.tiles.values()].flatMap(drawLabels),
       // Ringed tokens last, so that a ring is never hidden under a neighbour.
       [...model.tokens].sort((a, b) => a.onTurn + a.deciding - (b.onTurn + b.deciding)).map(drawToken),
     );
@@ -107,6 +136,12 @@ export function createServerBoard({ layout = createLayout(), artwork = null } = 
       unsubscribe?.();
       // A picture that arrives late is drawn onto the board as it is by then.
       unsubscribe = artwork?.subscribe(draw) ?? null;
+    },
+    /** Draw again after the display switches changed. */
+    redraw() {
+      if (view) {
+        draw();
+      }
     },
     detach() {
       unsubscribe?.();

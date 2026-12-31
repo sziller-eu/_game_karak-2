@@ -53,6 +53,8 @@ export function createArtworkLibrary({ loadManifest, imageUrl, createImage = () 
       }
       return state === "ready" ? imageUrl(artworkId) : null;
     },
+    /** Whether the manifest, once asked for, offers any picture. */
+    available: () => catalogue.artworks.length > 0,
     /** A drawn picture that does not load gives way to the geometry. */
     broken(artworkId) {
       if (!failed.has(artworkId)) {

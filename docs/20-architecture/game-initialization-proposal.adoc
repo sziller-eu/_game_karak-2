@@ -152,6 +152,10 @@ No game uses it yet.
 |C3 |Camera, zoom, pan, selection, tokens and move outlines behave as before. |Browser
 |C4 |The artwork access restrictions are unchanged. |Existing tests
 |C5 |After acceptance the new engine becomes the default (B-35). |Configuration tests
+|C6 |The preview and the Game Room share one set of rendering switches, with all options of the preview. Added by the Owner after review of the first delivery. |JavaScript tests, browser
+|C7 |Pictures and geometry remember separate choices, with the Game Room defaults of link:../frontend.adoc#rendering-controls[rendering switches]. |JavaScript tests, browser
+|C8 |The switches are client-local: nothing sent, no authority needed, no effect on others, kept through play. |Browser with two clients
+|C9 |The Game Room gets no editing control, and switching keeps pictures, camera, selection, tokens and move outlines. |Browser
 |===
 
 == Issues
