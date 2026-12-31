@@ -4,7 +4,7 @@
 :repo: https://github.com/sziller-eu/_game_karak-2
 
 *Status:* PROPOSED design, reviewed once. Prepared 31 December 2026 by the IMPLEMENTER at `development` `9d50585`;
-the decisions of the review are applied. *Increments A to C are implemented ({repo}/issues/54[issue 54]); C awaits the Owner's visual acceptance.* "What
+the decisions of the review are applied. *Increments A to C are implemented ({repo}/issues/54[issue 54]); all three are merged, and the Owner accepted the rendering visually on 2026-12-31.* "What
 exists" describes the state before increment A. As built: link:board-and-tiles.adoc#registry-format[registry
 source] and link:../frontend.adoc#game-artwork[pictures in the Game Room].
 Requirements: link:board-and-tiles.adoc#tile-content[B-09 to B-39].

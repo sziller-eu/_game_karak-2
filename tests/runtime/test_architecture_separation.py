@@ -105,6 +105,8 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in data if n.startswith("karak2")} == {"karak2.engine.board"}
     supply = imports_of(PACKAGE / "engine" / "tiles.py")
     assert {n for n in supply if n.startswith("karak2")} == {"karak2.engine.board"}
+    discovery = imports_of(PACKAGE / "engine" / "discovery.py")
+    assert {n for n in discovery if n.startswith("karak2")} == {"karak2.engine.board"}
     for name in ("tile_registry.py", "starting_layout.py"):
         assert imports_of(PACKAGE / "engines" / name) == set()  # data only
 
@@ -191,6 +193,7 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     # catalogue the one accepted place for the "hero" skill category. Nothing else is exempt.
     board_model = {PACKAGE / "engine" / "board.py", PACKAGE / "engines" / "synthetic_board.py"}
     board_model |= {PACKAGE / "engine" / "tiles.py", PACKAGE / "engines" / "tile_registry.py"}
+    board_model |= {PACKAGE / "engine" / "discovery.py"}
     board_model |= {PACKAGE / "engines" / "starting_layout.py"}
     board_model |= {PACKAGE / "engines" / "board_source.py", PACKAGE / "engines" / "registry_board.py"}
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}

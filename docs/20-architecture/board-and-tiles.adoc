@@ -538,6 +538,64 @@ reference was changed. The two files are the same in Karak 1's local checkout.
 |A drawn tile gets its own node only when placed. Karak 2 keeps instance identity (B-14).
 |===
 
+[[discovery]]
+=== Discovering a tile (B-40 to B-47)
+
+Project Owner, 31 December 2026, for the limited prototype of
+https://github.com/sziller-eu/_game_karak-2/issues/58[issue 58]. The complete discovery implementation, with
+skill-dependent discovery and advanced interactions, is later work. *Implemented so far:* the domain model,
+`karak2.engine.discovery`. No command reaches it and no running game discovers anything yet.
+
+[cols="1,4,5",options="header"]
+|===
+|ID |Decision |Detail
+
+|B-40
+|*The board has no boundary.* A player is never stopped by an edge.
+|The radius-four display area is not a gameplay limit. The area published for display is to be that area plus every
+neighbour of every placed tile.
+
+|B-41
+|A target is adjacent to the active player, holds no tile, lies behind an open exit of the current tile, and a tile
+is left to draw.
+|The server decides.
+
+|B-42
+|The top instance of `pool_1` is taken, of `pool_2` once `pool_1` is empty, and it keeps its identity.
+|Its source pool is published with it. What is undrawn, and in which order, stays on the server.
+
+|B-43
+|Placement is mandatory. The pending tile is outside the board and visible to all; only the controlling player
+turns or confirms it.
+|No cancel, redraw, move, skip or unrelated action meanwhile.
+
+|B-44
+|The entry side is `(direction + 3) % 6`. Left turns counterclockwise (rotation + 1), right clockwise (- 1).
+|Invalid rotations are skipped, look-alike ones kept; the lowest valid one is first. Turning consumes nothing. Other
+neighbours impose no restriction.
+
+|B-45
+|Confirming re-checks and then, at once: places that instance, connects it, moves the player, ends the movement
+phase.
+|The action phase follows.
+
+|B-46
+|Discovery may follow an optional action phase when a combination remains, skipping that action.
+|The whole request is checked first: a refused one consumes no action, movement, tile or combination.
+
+|B-47
+|Registered = placed + pending + `pool_1` + `pool_2`, in total and per tile.
+|No tile is removed, replaced or reshuffled, and no opening is made to keep discovery going.
+|===
+
+The model is pure and immutable: `discover`, `rotate` and `confirm` return new values or raise `DiscoveryError`, so
+a refused request changes nothing. `check_conservation` checks B-47. It knows nothing of turns, participants, HTTP
+or drawing.
+
+*Published rule* (`KR2-BASE`, PDF p. 5): the top tile is connected so that the hero can enter it from their tile,
+and is entered at once; blocked borders elsewhere are allowed. Abilities that connect a tile elsewhere or draw two
+(pp. 14, 15) are not part of the prototype.
+
 [[tile-content-questions]]
 === Outstanding decisions
 
@@ -550,6 +608,10 @@ reference was changed. The two files are the same in Karak 1's local checkout.
 
 Questions that only the next implementation raises are in the
 link:game-initialization-proposal.adoc#init-questions[proposal].
+
+*Unexpandable board* (open gameplay consideration, accepted for the prototype): every playable tile has an exit, so
+each can be placed, but every open exit on the board may come to face a tile while tiles remain. Discovery then
+stops and movement continues. No corrective mechanism exists or is to be invented without a decision.
 
 [[coordinates]]
 == Reading the board
