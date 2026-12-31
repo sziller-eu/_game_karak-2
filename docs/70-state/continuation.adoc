@@ -28,8 +28,12 @@ https://github.com/sziller-eu/_game_karak-2/issues/58[Issue 58], a limited proto
 link:../10-product/goals.adoc#discovery-prototype[development sequence] on 2026-12-31. Decisions:
 link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47].
 
-* *PR A, domain model and validation:* implemented; awaiting review. No running game changes.
-* *PR B, engine, commands, projections, Game Room:* not authorized yet.
+* *PR A, domain model and validation:* accepted and merged (PR 59).
+* *PR B, engine, commands, projections, Game Room:* implemented. Awaiting review and the Owner's visual
+acceptance; not to be merged before them.
+
+Monsters, combat, resources, special tiles, skills and multiple draws are not authorized.
+*Open gameplay consideration:* a board can become link:../20-architecture/board-and-tiles.adoc#tile-content-questions[unexpandable].
 
 Before it, https://github.com/sziller-eu/_game_karak-2/issues/54[issue 54] (registry-based initialization, starting
 board and Game Room artwork) was completed: increments A to C are merged, the Owner accepted the rendering

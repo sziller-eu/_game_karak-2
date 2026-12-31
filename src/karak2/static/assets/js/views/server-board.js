@@ -1,6 +1,7 @@
 // The game's board in the Game Room, drawn from the server's projection. It decides
 // nothing: positions, tiles, exits and connections all come from the server.
 
+import { artworkPlacement } from "../board/artwork.js";
 import { hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
 import { createRenderPreferences, GAME_DEFAULTS } from "../board/render-preferences.js";
@@ -45,7 +46,7 @@ export function createServerBoard({
       return;
     }
     const href = artwork?.pictureFor(tile.artworkId, tile.geometry) ?? null;
-    refill(layer, JSON.stringify([tile.instanceId, tile.rotation, tile.exits, href]), () => [
+    refill(layer, JSON.stringify([tile.instanceId, href]), () => [
       s("polygon", { class: "room", points: shape.corners }),
       href ? drawPicture(shape, tile.rotation, { href, artworkId: tile.artworkId, onBroken: () => artwork.broken(tile.artworkId) }) : null,
       href ? s("polygon", { class: "tile-outline", points: shape.outline(0.97) }) : null,
@@ -53,6 +54,8 @@ export function createServerBoard({
       href ? s("polygon", { class: "highlight", points: shape.outline(OUTLINE_SCALE) }) : null,
       s("g", { class: "tile-decorations" }),
     ]);
+    // Turning changes the picture's angle only; the picture itself stays.
+    layer.querySelector(".artwork")?.setAttribute("transform", artworkPlacement(shape.size, tile.rotation).transform);
     const picture = Boolean(href) && preferences.artwork();
     const show = preferences.of(picture);
     layer.classList.toggle("pictured", picture);
@@ -85,10 +88,10 @@ export function createServerBoard({
     );
   }
 
-  function drawEligible(at) {
+  function outlineAt(name, at, scale = OUTLINE_SCALE) {
     const centre = layout.center(at);
-    const points = layout.corners(OUTLINE_SCALE).map((p) => `${n(centre.x + p.x)},${n(centre.y + p.y)}`).join(" ");
-    return s("polygon", { class: "eligible", "data-at": hexKey(at), points });
+    const points = layout.corners(scale).map((p) => `${n(centre.x + p.x)},${n(centre.y + p.y)}`).join(" ");
+    return s("polygon", { class: name, "data-at": hexKey(at), points });
   }
 
   function draw() {
@@ -97,20 +100,24 @@ export function createServerBoard({
       const key = hexKey(position);
       const element = view.tileElement(key);
       const tile = model.tiles.get(key);
+      const waiting = model.pending && hexKey(model.pending.at) === key ? model.pending : null;
       let layer = element.querySelector(".tile-content");
       if (!layer) {
         layer = s("g", { class: "tile-content" });
         element.insertBefore(layer, element.querySelector(".coord"));
       }
       element.classList.toggle("occupied", Boolean(tile));
-      drawContent(element, layer, tile);
+      element.classList.toggle("pending", Boolean(waiting));
+      drawContent(element, layer, tile || waiting);
       element.classList.toggle("has-tokens", model.occupants.has(key)); // moves the coordinate label aside
     }
     replaceChildren(
       view.overlay,
-      model.eligible.map(drawEligible),
+      model.eligible.map((at) => outlineAt("eligible", at)),
+      model.discoverable.map((at) => outlineAt("discoverable", at)),
+      model.pending ? outlineAt("pending-outline", model.pending.at, 0.98) : null,
       preferences.current().connections ? model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge, BAR)) : [],
-      [...model.tiles.values()].flatMap(drawLabels),
+      [...model.tiles.values(), ...(model.pending ? [model.pending] : [])].flatMap(drawLabels),
       // Ringed tokens last, so that a ring is never hidden under a neighbour.
       [...model.tokens].sort((a, b) => a.onTurn + a.deciding - (b.onTurn + b.deciding)).map(drawToken),
     );
@@ -125,7 +132,9 @@ export function createServerBoard({
       }
       const tile = model.tiles.get(hexKey(selected));
       const here = (model.occupants.get(hexKey(selected)) || []).map((p) => `${p.name} (${p.number})`).join(", ");
-      return `Selected (q ${selected.q}, r ${selected.r}) · ${tile ? tile.tileId : "empty"}${here ? ` · ${here}` : ""}`;
+      const waiting = model.pending && hexKey(model.pending.at) === hexKey(selected) ? model.pending : null;
+      const what = tile ? tile.tileId : waiting ? `${waiting.tileId}, awaiting placement` : "empty";
+      return `Selected (q ${selected.q}, r ${selected.r}) · ${what}${here ? ` · ${here}` : ""}`;
     },
     instanceAt(selected) {
       return model.tiles.get(hexKey(selected))?.instanceId ?? null;
@@ -149,14 +158,15 @@ export function createServerBoard({
       view = null;
     },
     /** Redraws only when what is shown changed; camera and selection belong to the view and stay. */
-    update({ board = null, seats = [], interaction = null }) {
-      const offered = interaction?.decision?.choices.filter((c) => c.command === "move").map((c) => c.payload.instance_id);
-      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner, offered]);
+    update({ board = null, seats = [], interaction = null, game = null }) {
+      const offered = interaction?.decision?.choices.filter((c) => c.command === "move" || c.command === "discover").map((c) => c.payload);
+      const pending = game?.pending_placement ?? null;
+      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner, offered, pending]);
       if (!view || signature === rendered) {
         return;
       }
       rendered = signature;
-      model = boardModel(board, { seats, interaction });
+      model = boardModel(board, { seats, interaction, pending });
       draw();
     },
   };

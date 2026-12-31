@@ -483,9 +483,10 @@ board is unchanged: its `tile_id` is the geometry.
 * *Artwork:* each published tile states its registered `artwork_id`, and nothing else about a picture. The Game Room
 draws it where the operator's local artwork has it (link:../frontend.adoc#game-artwork[pictures in the Game Room]).
 * *Draw pools:* the game projection holds `draw_pools` with the sizes `pool_1` and `pool_2`, the same for every
-participant. Order, undrawn instances and the random source never leave the engine. Nothing draws from them.
+participant and current at once. Order, undrawn instances and the random source never leave the engine, which holds
+the only copy of the pools. They are drawn by <<discovery,discovery>>.
 
-Still needed: drawing tiles, and pictures in LAN games (B-39).
+Still needed: pictures in LAN games (B-39).
 
 [[registry-inventory]]
 === Registry inventory, verified 31 December 2026
@@ -543,8 +544,11 @@ reference was changed. The two files are the same in Karak 1's local checkout.
 
 Project Owner, 31 December 2026, for the limited prototype of
 https://github.com/sziller-eu/_game_karak-2/issues/58[issue 58]. The complete discovery implementation, with
-skill-dependent discovery and advanced interactions, is later work. *Implemented so far:* the domain model,
-`karak2.engine.discovery`. No command reaches it and no running game discovers anything yet.
+skill-dependent discovery and advanced interactions, is later work. *Implemented:* the domain model,
+`karak2.engine.discovery`, and its use by `registry_board`: link:../session-api.adoc[commands and projection],
+link:../frontend.adoc#game-discovery[Game Room]. The engine holds the pools, the pending tile and whose it is, and
+decides who may ask and when. The drawn area is radius four plus every neighbour of every placed tile. Awaiting the
+Owner's acceptance.
 
 [cols="1,4,5",options="header"]
 |===

@@ -176,6 +176,22 @@ switches>>. The chosen artwork belongs to the position in this tab: turning keep
 drops it. Without a usable picture, including one that fails where it is drawn after preloading, the tile is drawn as
 geometry, marked "no art", and stays selectable.
 
+[[game-discovery]]
+=== Discovery in the Game Room
+
+With `registry_board` (https://github.com/sziller-eu/_game_karak-2/issues/58[issue 58],
+link:20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47]). The server decides everything; the page only
+offers what it is told.
+
+* Positions that can be discovered have a cyan dotted outline, steps the green dashed one. Select one, then
+**Discover**; selecting alone does nothing.
+* The drawn tile is shown at its position with a solid cyan ring, whatever the display switches say, as its picture
+or as geometry. **Rotate left**, **Confirm placement** and **Rotate right** replace Move and Discover. Others see the
+tile and each turn, with the buttons disabled.
+* Turning changes the picture's angle only, and confirming keeps the picture: nothing is loaded again.
+* The server's drawn area grows with the board, so far positions appear and are selectable. Panning has no edge.
+Zoom stops at 0.3, so **Center board** may not fit a very large board at once.
+
 [[rendering-controls]]
 === Rendering switches
 

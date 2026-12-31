@@ -5,34 +5,30 @@ The gameplay logic is in ``placeholder`` and is the same for every source.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
-from typing import Any, Protocol
+from dataclasses import dataclass
+from typing import Protocol
 
 from karak2.engine.board import BoardSnapshot
+from karak2.engine.discovery import DrawPools
 from karak2.engine.rules import Ruleset
 from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
 
 
-def _nothing() -> Mapping[str, Any]:
-    return {}
-
-
 @dataclass(frozen=True)
 class PreparedBoard:
-    """One game's starting board and what belongs to it."""
+    """One game's starting board and what belongs to it. The engine owns both from then on."""
 
     snapshot: BoardSnapshot
     # Arriving at this instance raises the synthetic mandatory interaction.
     interaction_at: str | None = None
-    # Added to the game's projection, the same for every participant.
-    public: Callable[[], Mapping[str, Any]] = field(default=_nothing)
-    # Server-side state of the source. Never published.
-    supply: Any = None
+    # What is left to draw, in order; ``None`` where the board cannot grow.
+    pools: DrawPools | None = None
 
 
 class BoardSource(Protocol):
     engine_id: str
+    # Whether its boards come with draw pools, so that new places can be discovered.
+    discovers: bool
 
     def check(self, rules: Ruleset) -> None:
         """Fail, when the application starts, if no game could be given a board."""
@@ -44,6 +40,7 @@ class SyntheticBoard:
     """The fixed synthetic test board, with its one marked place."""
 
     engine_id = "placeholder"
+    discovers = False
 
     def check(self, rules: Ruleset) -> None:
         pass

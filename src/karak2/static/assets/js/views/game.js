@@ -33,6 +33,8 @@ export function createGameView({ controller }) {
         canEndTurn: turn.canEndTurn && !held,
         choices: turn.choices.map((c) => ({ ...c, enabled: c.enabled && !held })),
         moves: turn.moves.map((c) => ({ ...c, enabled: c.enabled && !held })),
+        discoveries: turn.discoveries.map((c) => ({ ...c, enabled: c.enabled && !held })),
+        placement: turn.placement.map((c) => ({ ...c, enabled: c.enabled && !held })),
         steps: turn.steps.map((c) => ({ ...c, enabled: c.enabled && !held })),
       },
     );
@@ -52,6 +54,7 @@ export function createGameView({ controller }) {
         onEndTurn: () => controller.endTurn(),
         onChoose: (choice) => controller.choose(choice),
         onMove: (choice) => controller.choose(choice),
+        onDiscover: (choice) => controller.choose(choice),
         destinationOf: (selected) => serverBoard.instanceAt(selected),
         positions: [],
         describeSelection: (selected) => serverBoard.describe(selected),

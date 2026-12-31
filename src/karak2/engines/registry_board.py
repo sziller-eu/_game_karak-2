@@ -1,7 +1,7 @@
 """The starting board built from the tile registry and the starting layout.
 
 Everything about the supply is ``karak2.engine.tiles``. The two ordered draw pools stay in
-this process; only their sizes are published. Nothing draws from them yet.
+the engine; only their sizes and a drawn tile are ever published.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from karak2.engine.board import Board, BoardSnapshot, Position, positions_within
+from karak2.engine.discovery import DrawPools, widened
 from karak2.engine.rules import Ruleset
 from karak2.engine.tiles import TileSetup, load_layout, load_registry, set_up
 from karak2.engines import tile_registry
@@ -18,11 +19,13 @@ from karak2.engines.board_source import PreparedBoard
 from karak2.engines.starting_layout import START_POSITION, STARTING_LAYOUT
 
 DISPLAY_RADIUS = 4
-"""How far around the origin empty positions are drawn. Not a board limit."""
+"""How far around the origin empty positions are drawn at first. Not a board limit: the drawn
+area also takes in every neighbour of every placed tile."""
 
 
 class RegistryBoard:
     engine_id = "registry_board"
+    discovers = True
 
     def __init__(
         self,
@@ -48,8 +51,4 @@ class RegistryBoard:
         start = supply.placed[supply.start_position].instance_id
         snapshot = BoardSnapshot(board, positions_within(DISPLAY_RADIUS), dict.fromkeys(player_ids, start))
 
-        def public() -> Mapping[str, Any]:
-            first, second = supply.remaining()
-            return {"draw_pools": {"pool_1": first, "pool_2": second}}
-
-        return PreparedBoard(snapshot.require_players(player_ids), public=public, supply=supply)
+        return PreparedBoard(widened(snapshot.require_players(player_ids)), pools=DrawPools(*supply.stacks))

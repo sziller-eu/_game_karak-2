@@ -22,6 +22,13 @@ gives each player's skills and their state, the same for every participant (link
 None are game rules.
 (`finish_game` was withdrawn on 2026-12-26; see link:runtime-foundation.adoc#gameplay-authority[gameplay authority].)
 
+On `registry_board` three more commands discover new positions (link:20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47]):
+`discover` (`{"q": …, "r": …}`) draws for an empty neighbouring position; `rotate_placement` (`{"turn": "left" | "right"}`) and
+`confirm_placement` (no payload) are the only commands while the drawn one waits. Eligible positions are published as `discover`
+choices. `game.pending_placement` is `null` or, for every participant alike: `player_id`, `instance_id`, `tile_id`,
+`geometry`, `artwork_id`, `source_pool`, `q`, `r`, `rotation`, `board_exits`, `origin`, `direction` and `entry_edge`.
+A refused request is `409` with a code such as `occupied`, `blocked`, `not_adjacent`, `no_tiles` or `not_in_this_phase`, and changes nothing.
+
 Out of scope: the frontend itself, SHMC integration and `central_hosted` (unavailable until real application
 authentication exists).
 
