@@ -65,10 +65,23 @@ def build_artwork_router(library: ArtworkLibrary) -> APIRouter:
     return router
 
 
+def _build_empty_router() -> APIRouter:
+    """Without a folder, a page is told that there are no pictures instead of meeting an error."""
+
+    router = APIRouter()
+
+    @router.get("/artwork/manifest.json", include_in_schema=False)
+    def manifest() -> Response:
+        return JSONResponse({"version": 1, "artworks": []}, headers=_HEADERS)
+
+    return router
+
+
 def mount_artwork(app: FastAPI, config: DeploymentConfig) -> None:
-    """Serve nothing unless a folder is configured; fail at start-up if it is unusable."""
+    """Serve no picture unless a folder is configured; fail at start-up if it is unusable."""
 
     if config.artwork_dir is None:
+        app.include_router(_build_empty_router())
         return
     require_local_artwork(config)
     library = load_artwork_library(config.artwork_dir)

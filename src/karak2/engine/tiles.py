@@ -129,7 +129,7 @@ def load_registry(
             raise TileSetupError(f"{what}: artwork id {artwork_id} already belongs to {pictured[artwork_id]}.")
         pictured[artwork_id] = tile_id
         entries[tile_id] = TileEntry(tile_id, geometry, artwork_id)
-        definitions[tile_id] = TileDefinition(tile_id, geometries[geometry], geometry)
+        definitions[tile_id] = TileDefinition(tile_id, geometries[geometry], geometry, artwork_id)
 
     sets: dict[str, ContentSet] = {}
     for set_id, raw in content_sets.items():

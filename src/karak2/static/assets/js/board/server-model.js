@@ -9,7 +9,7 @@ export function boardModel(board, { seats = [], interaction = null } = {}) {
   const byInstance = new Map();
   for (const tile of board?.tiles || []) {
     const at = hex(tile.q, tile.r);
-    const entry = { at, instanceId: tile.instance_id, tileId: tile.tile_id, rotation: tile.rotation, exits: tile.board_exits };
+    const entry = { at, instanceId: tile.instance_id, tileId: tile.tile_id, geometry: tile.geometry, artworkId: tile.artwork_id, rotation: tile.rotation, exits: tile.board_exits };
     tiles.set(hexKey(at), entry);
     byInstance.set(tile.instance_id, entry);
   }

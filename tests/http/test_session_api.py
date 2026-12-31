@@ -322,7 +322,7 @@ def test_a_game_in_progress_must_be_aborted_before_it_is_closed_through_http():
     seen = state(client, host).json()
     refused = client.post(f"/api/games/{host['game_id']}/close", headers=auth(host["participant_token"], seen["revision"]))
 
-    assert seen["lifecycle"] == "in_game" and seen["game"]["engine"] == "placeholder"
+    assert seen["lifecycle"] == "in_game" and seen["game"]["engine"] == "registry_board"
     assert refused.status_code == 409 and error_of(refused)["code"] == "lifecycle_conflict"
     assert error_of(refused)["details"]["lifecycle"] == "in_game"  # authenticated callers may see this
 

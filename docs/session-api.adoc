@@ -217,8 +217,8 @@ needs: advance the "applied" revision only when the corresponding state was appl
 |`KARAK2_APP_AUTH` |`disabled` or `required`; mandatory, no default
 |`KARAK2_APP_AUTH_PROVIDER` |provider name; only with `required`
 |`KARAK2_GAME_CREATION` |`local_operator` (default) or `open` (trusted_lan only)
-|`KARAK2_ENGINE` |game module name: `placeholder` (default, synthetic test board) or `registry_board` (starting board from the tile registry, link:20-architecture/board-and-tiles.adoc#registry-board[description]). Both use the same prototype gameplay
-|`KARAK2_ARTWORK_DIR` |optional folder of local images for `/preview`; unset (the default) serves none. Loopback only (link:frontend.adoc#preview-artwork[artwork])
+|`KARAK2_ENGINE` |game module name: `registry_board` (default, starting board from the tile registry) or `placeholder` (synthetic test board; link:20-architecture/board-and-tiles.adoc#registry-board[description]). Both use the same prototype gameplay
+|`KARAK2_ARTWORK_DIR` |optional folder of local images for `/preview` and the Game Room; unset (the default) serves none. Loopback only (link:frontend.adoc#preview-artwork[artwork])
 |===
 
 == Limitations

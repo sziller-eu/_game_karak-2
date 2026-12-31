@@ -1,11 +1,20 @@
 // The in-game view: the Game Room, fed from the server's state projection, board included.
 
+import { createArtworkLibrary } from "../board/artwork-library.js";
+import { imageUrl, loadManifest } from "../board/artwork-source.js";
+import { createRenderPreferences, GAME_DEFAULTS } from "../board/render-preferences.js";
 import { roomModel } from "../board/room-model.js";
 import { createTurnGuard } from "../turn-guard.js";
 import { turnModel } from "../turn-model.js";
 import { createGameRoom } from "./game-room.js";
+import { createRenderControls } from "./render-controls.js";
 import { createServerBoard } from "./server-board.js";
 import { h } from "./dom.js";
+
+// One per page load: a game view that is mounted again asks for nothing twice.
+const artwork = createArtworkLibrary({ loadManifest, imageUrl });
+// This tab's own way of looking at the board; no one else's view and no game state.
+const preferences = createRenderPreferences({ defaults: GAME_DEFAULTS, followAvailability: true });
 
 export function createGameView({ controller }) {
   let room = null;
@@ -13,6 +22,7 @@ export function createGameView({ controller }) {
   let guard = null;
   let latest = null;
   let serverBoard = null;
+  let unsubscribe = null;
 
   function showTurn() {
     const turn = latest && turnModel(latest);
@@ -30,7 +40,14 @@ export function createGameView({ controller }) {
 
   return {
     mount(container) {
-      serverBoard = createServerBoard();
+      serverBoard = createServerBoard({ artwork, preferences });
+      const controls = createRenderControls({ preferences, onChange: () => serverBoard.redraw() });
+      const offerArtwork = () => {
+        preferences.setAvailable(artwork.available());
+        controls.sync();
+      };
+      offerArtwork();
+      unsubscribe = artwork.subscribe(offerArtwork); // before the board, which draws by it
       room = createGameRoom({
         onEndTurn: () => controller.endTurn(),
         onChoose: (choice) => controller.choose(choice),
@@ -39,6 +56,7 @@ export function createGameView({ controller }) {
         positions: [],
         describeSelection: (selected) => serverBoard.describe(selected),
         boardNote: "Board from the server.",
+        displayPanel: h("section", { class: "panel", id: "display" }, h("h2", {}, "Display"), h("p", { class: "hint" }, "Only for this tab. Nothing in the game changes."), controls.element),
       });
       serverBoard.attach(room.boardView);
       guard = createTurnGuard({ onRelease: () => room && showTurn() });
@@ -67,6 +85,8 @@ export function createGameView({ controller }) {
     destroy() {
       if (room) {
         guard.destroy();
+        unsubscribe();
+        serverBoard.detach();
         room.destroy();
         document.body.classList.remove("wide");
       }

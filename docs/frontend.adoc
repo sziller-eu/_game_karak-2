@@ -93,7 +93,7 @@ controls stay disabled while a change is in flight or a newer revision is known 
 
 == Game Room and test board
 
-The in-game view and the preview share one Game Room. In a game the board is the server's, by default the synthetic test board,
+The in-game view and the preview share one Game Room. In a game the board is the server's (by default the `registry_board` starting tiles),
 drawn from the state's `board` section: its display positions, tiles, exits, connections and player tiles. The
 browser looks up who stands where and decides nothing. Tokens carry seat numbers, repeated in the player list; a
 solid ring marks the control owner and a dashed ring the turn owner.
@@ -117,6 +117,24 @@ The preview also carries the link:20-architecture/board-and-tiles.adoc#demonstra
 place, turn, replace and remove synthetic tiles and see which seams connect. Its board lives in the tab and is lost
 on reload. The live Game Room does not load it.
 
+[[game-artwork]]
+=== Pictures in the Game Room
+
+With the `registry_board` engine each board tile names an `artwork_id` (https://github.com/sziller-eu/_game_karak-2/issues/54[issue 54]).
+Where the <<preview-artwork,local artwork>> has that id for the tile's geometry, the Game Room draws the picture,
+turned as the server says; otherwise it draws the geometry. Folder, manifest, routes and access rules are the
+preview's.
+
+* One function, `drawPicture` in `views/tile-drawing.js`, places a picture on both pages.
+* `board/artwork-library.js` asks for the manifest once per page load and loads each picture once, only when a tile
+needs it. Until then the geometry is drawn.
+* A tile's drawing is rebuilt only when that tile changes, so moves, turns and polling leave pictures in place.
+* What is drawn over a picture is chosen with the <<rendering-controls,rendering switches>>; by default nothing is.
+Move outlines, the selection mark, tokens and coordinate labels are always above it.
+* Without a folder, which includes every LAN setup, the manifest route answers an empty list and nothing fails. A
+picture that does not load leaves that tile as geometry.
+* The synthetic board names no artwork, so the page asks for none.
+
 [[preview-artwork]]
 === Local tile artwork on the preview
 
@@ -125,7 +143,8 @@ The preview can draw its tiles with the operator's own local images
 The Project Owner passed the demonstrator's visual acceptance on 2026-12-30.
 
 *Switching it on.* Set `KARAK2_ARTWORK_DIR`, in an untracked instance file or the environment, to a folder
-holding `manifest.json` and the images it names. It is unset by default and then nothing is served. It is for
+holding `manifest.json` and the images it names. It is unset by default: the manifest route then answers an empty
+list and no picture is served. It is for
 this computer only: start-up refuses it unless the mode is `standalone_local`, the bind host is loopback and no
 public origin or base path is set, and each request must come from a loopback address with a loopback host name
 and no forwarding header; a missing, repeated or malformed `Host` value is refused. The restriction also applies
@@ -152,13 +171,41 @@ transparent or antialiased pixels inside a canvas show as such at a seam.
 *Routes*, outside the documented API: `GET /artwork/manifest.json` (ids, definitions and labels, no file names)
 and `GET /artwork/images/{artwork_id}`. One module, `board/artwork-source.js`, makes the request.
 
-*On the preview.* Choose a definition, then one of its artworks; switch between geometric and artwork
-rendering; show tile outlines, walls, exits, connections, coordinates, definition ids, artwork ids and rotation, each
-independently. _Tile outlines_ are the rings around placed tiles, including the neighbour highlight; they are
-off by default over pictures and on over geometry, remembered for each. The selected tile keeps its ring,
-which lies above the picture. The chosen artwork belongs to the position in this tab: turning keeps
-it, replacing sets it, removing drops it. Without a usable picture, including one that fails where
-it is drawn after preloading, the tile is drawn as geometry, marked "no art", and stays selectable.
+*On the preview.* Choose a definition, then one of its artworks, and use the <<rendering-controls,rendering
+switches>>. The chosen artwork belongs to the position in this tab: turning keeps it, replacing sets it, removing
+drops it. Without a usable picture, including one that fails where it is drawn after preloading, the tile is drawn as
+geometry, marked "no art", and stays selectable.
+
+[[rendering-controls]]
+=== Rendering switches
+
+The preview and the Game Room show the same switches (`views/render-controls.js`, over the pure model
+`board/render-preferences.js`): artwork rendering, tile outlines, walls, exits, connections, definition ids, artwork
+ids and rotations. The coordinate toggle stays with the board's navigation buttons.
+
+* Pictures and geometry each remember their own choices. A tile drawn as geometry, including a fallback while
+pictures are on, follows the geometry choices; connections follow the rendering that is switched on.
+* The switches are this tab's presentation only. They send nothing, need no turn, control or host role, change no
+one else's view and survive polling, moves and turns. A reload resets them.
+* They edit nothing. Choosing, placing, turning and removing tiles exists on the preview only.
+* _Tile outlines_ are the rings around placed tiles; over a picture, a thin line above it. The selected tile keeps
+its selection mark. With outlines off the neighbour highlight around placed tiles is not drawn.
+* _Rotations_ adds the `r0` to `r5` label, and over a picture the edge-0 dot. Geometry always shows that dot.
+* Definition ids are the board's `tile_id`: the registry tile, or on the synthetic board the geometry. Instance ids
+are not displayed.
+
+[cols="3,1,1,1,1",options="header"]
+|===
+|Default |Game, pictures |Game, geometry |Preview, pictures |Preview, geometry
+|Tile outlines |off |on |off |on
+|Walls |off |on |on |on
+|Exits |off |off |off |off
+|Connections |off |on |on |on
+|Definition ids, artwork ids, rotations |off |off |off |off
+|===
+
+In the Game Room artwork rendering switches itself on when local artwork is available, unless the user has chosen
+otherwise; without artwork the switch is disabled. On the preview it starts off.
 
 The only URL-like string allowed in the frontend is the SVG XML namespace in `views/dom.js`, which is never
 fetched; a test enforces that exception exactly.
@@ -262,8 +309,8 @@ navigation and messages; all detected).
 
 == Limitations
 
-* Results is a placeholder. The Game Room shows the server's board (the synthetic test board, or with
-`registry_board` the three starting tiles and both draw pool sizes, as geometry only), which no command changes. The only actions are End Turn and the prototype
+* Results is a placeholder. The Game Room shows the server's board (by default the three starting tiles and both
+draw pool sizes; with `placeholder` the synthetic test board), which no command changes. The only actions are End Turn and the prototype
 request, response and marker.
 * The Lobby has no leave or close control: a guest who stops following stays a participant, and the host's lobby
 stays until the server restarts.

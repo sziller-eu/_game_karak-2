@@ -67,6 +67,11 @@ def test_the_default_game_is_the_three_layout_tiles_with_everyone_on_the_fountai
         (1, 0): "HEX6A_w_terrain",
     }
     assert {t["geometry"] for t in tiles.values()} == {"HEX_6A"}
+    assert [tiles[at]["artwork_id"] for at in ((-1, 0), (0, 0), (1, 0))] == [
+        "hex6a_w_terrain",
+        "hex6a_h_start",
+        "hex6a_w_terrain",
+    ]
     assert board(engine)["player_tiles"] == {"p1": start, "p2": start}
     assert tiles[(-1, 0)]["instance_id"] != tiles[(1, 0)]["instance_id"]
 
@@ -169,7 +174,7 @@ def test_the_synthetic_engine_is_as_before():
 
     assert "draw_pools" not in view(engine)
     assert len(board(engine)["tiles"]) == 19
-    assert all("geometry" not in tile for tile in board(engine)["tiles"])
+    assert all(not {"geometry", "artwork_id"} & set(tile) for tile in board(engine)["tiles"])
 
 
 @pytest.mark.parametrize("content_sets", [("imperium",), ("base", "dragons"), ("base", "base")])

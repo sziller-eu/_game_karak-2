@@ -2,12 +2,14 @@
 // turn, replace and remove it, and see which seams connect. Everything here is local to
 // this browser tab. It talks to no server and changes no game.
 
-import { artworkPlacement, artworkState, artworksFor, chooseArtwork, EMPTY_CATALOGUE, parseManifest } from "../board/artwork.js";
+import { artworkState, artworksFor, chooseArtwork, EMPTY_CATALOGUE, parseManifest } from "../board/artwork.js";
 import { createBoard, DIRECTIONS, disk, hexKey } from "../board/hex.js";
 import { createLayout } from "../board/layout.js";
+import { createRenderPreferences, PREVIEW_DEFAULTS } from "../board/render-preferences.js";
 import { CATALOGUE, definition, exampleBoard, place, placedExits, remove, replace, rotate, surroundings, turn } from "../board/tiles.js";
 import { h, replaceChildren, s } from "./dom.js";
-import { connectionBar, line, n, tileGeometry, TILE_SHAPE_SCALE } from "./tile-drawing.js";
+import { createRenderControls } from "./render-controls.js";
+import { connectionBar, drawDecorations, drawPicture, line, n, tileGeometry, TILE_SHAPE_SCALE } from "./tile-drawing.js";
 
 const NAMES = ["East", "North-east", "North-west", "West", "South-west", "South-east"];
 const LINKS = { connected: "connected", blocked: "blocked seam", opening: "opening into empty space" };
@@ -34,10 +36,7 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
   let appearance = new Map();
   const loaded = new Set();
   const failed = new Set();
-  const show = { artwork: false, walls: true, exits: false, connections: true, id: false, artworkId: false, rotation: false };
-  // Outlines around placed tiles are remembered per rendering: off over pictures, on over geometry.
-  const outlines = { artwork: false, geometry: true };
-  const rendering = () => (show.artwork ? "artwork" : "geometry");
+  const preferences = createRenderPreferences({ defaults: PREVIEW_DEFAULTS });
 
   // -- controls ---------------------------------------------------------------------------
 
@@ -80,26 +79,12 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
   );
   const around = h("ul", { class: "seams", id: "seams" });
 
-  const toggle = (id, text, key) => {
-    const box = h("input", { type: "checkbox", id });
-    box.checked = show[key];
-    box.addEventListener("change", () => {
-      show[key] = box.checked;
+  const rendering = createRenderControls({
+    preferences,
+    onChange: () => {
       refresh();
       showDraft();
-    });
-    return h("label", { class: "check" }, box, ` ${text}`);
-  };
-  const artworkMode = toggle("show-artwork", "Artwork rendering", "artwork");
-  const outlineBox = h("input", { type: "checkbox", id: "show-outlines" });
-  outlineBox.checked = outlines[rendering()];
-  outlineBox.addEventListener("change", () => {
-    outlines[rendering()] = outlineBox.checked;
-    refresh();
-  });
-  artworkMode.querySelector("input").addEventListener("change", () => {
-    outlineBox.checked = outlines[rendering()];
-    refresh();
+    },
   });
   const legend = h(
     "ul",
@@ -131,14 +116,7 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
       "section",
       { class: "panel" },
       h("h2", {}, "Board"),
-      artworkMode,
-      h("label", { class: "check" }, outlineBox, " Tile outlines"),
-      toggle("show-walls", "Walls", "walls"),
-      toggle("show-exits", "Exits", "exits"),
-      toggle("show-connections", "Connections", "connections"),
-      toggle("show-ids", "Definition IDs", "id"),
-      toggle("show-artwork-ids", "Artwork IDs", "artworkId"),
-      toggle("show-rotations", "Rotations", "rotation"),
+      rendering.element,
       h("div", { class: "row" }, button("load-example", "Load two-tile example", () => act(() => exampleBoard(board), () => new Map())), button("clear-board", "Clear board", () => act(() => new Map(), () => new Map()))),
       legend,
     ),
@@ -149,12 +127,15 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
   /** One position's content: geometry, or the picture with the chosen diagnostics over it. */
   function drawn(placement, artworkId, highlight) {
     const exits = placedExits(placement);
-    const state = show.artwork ? artworkState(catalogue, artworkId, placement.tile_id, { loaded, failed }) : "geometry";
+    const state = preferences.artwork() ? artworkState(catalogue, artworkId, placement.tile_id, { loaded, failed }) : "geometry";
     const picture = state === "ready";
+    const show = preferences.of(picture);
     const parts = [];
     if (picture) {
-      const at = artworkPlacement(shape.size, placement.rotation);
-      parts.push(s("image", { class: "artwork", href: imageUrl(artworkId), x: n(at.x), y: n(at.y), width: n(at.width), height: n(at.height), transform: at.transform, "data-artwork": artworkId, onerror: () => broken(artworkId) }));
+      parts.push(drawPicture(shape, placement.rotation, { href: imageUrl(artworkId), artworkId, onBroken: () => broken(artworkId) }));
+      if (show.outlines) {
+        parts.push(s("polygon", { class: "tile-outline", points: shape.outline(0.97) }));
+      }
       // Above the picture, which would otherwise hide the selection and neighbour fills.
       if (highlight) {
         parts.push(s("polygon", { class: "highlight", points: shape.outline(0.93) }));
@@ -162,21 +143,8 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
     } else {
       parts.push(s("polygon", { class: "room", points: shape.corners }));
     }
-    const scale = picture ? 0.93 : TILE_SHAPE_SCALE;
-    for (const edge of DIRECTIONS.keys()) {
-      if (show.walls && !exits.includes(edge)) {
-        parts.push(line(...shape.side(edge, scale), "wall"));
-      }
-      if (show.exits && exits.includes(edge)) {
-        const p = shape.toward(edge, 0.78);
-        parts.push(s("circle", { class: "exit", "data-exit": edge, cx: n(p.x), cy: n(p.y), r: 3 }));
-      }
-    }
-    if (!picture || show.rotation) {
-      const p = shape.toward(placement.rotation, 0.62); // towards the tile's own edge 0
-      parts.push(s("circle", { class: "marker", "data-marker": placement.rotation, cx: n(p.x), cy: n(p.y), r: 4 }));
-    }
-    if (show.artwork && !picture) {
+    parts.push(...drawDecorations(shape, { exits, rotation: placement.rotation }, { scale: picture ? 0.93 : TILE_SHAPE_SCALE, walls: show.walls, exitDots: show.exits, marker: !picture || show.rotations }));
+    if (preferences.artwork() && !picture) {
       parts.push(s("text", { class: "art-missing", "data-art-state": state, "text-anchor": "middle", y: -12 }, state === "loading" ? "loading" : "no art"));
     }
     return parts;
@@ -267,26 +235,28 @@ export function createTileEditor({ layout = createLayout(), radius, imageUrl = n
       const placement = placements.get(key);
       element_.classList.toggle("occupied", Boolean(placement));
       element_.classList.toggle("occupied-neighbor", ringed.has(key));
-      element_.classList.toggle("no-outline", Boolean(placement) && !outlines[rendering()]);
       const layer = element_.querySelector(".tile-content");
       if (!placement) {
+        element_.classList.toggle("no-outline", false);
         layer.replaceChildren();
         continue;
       }
       const artworkId = appearance.get(key);
-      const text = [show.id && placement.tile_id, show.rotation && `r${placement.rotation}`].filter(Boolean).join(" ");
+      const show = preferences.of(preferences.artwork() && artworkState(catalogue, artworkId, placement.tile_id, { loaded, failed }) === "ready");
+      element_.classList.toggle("no-outline", !show.outlines);
+      const text = [show.ids && placement.tile_id, show.rotations && `r${placement.rotation}`].filter(Boolean).join(" ");
       const highlight = ringed.has(key) || element_.classList.contains("selected") || element_.classList.contains("neighbor");
       replaceChildren(
         layer,
         drawn(placement, artworkId, highlight),
         text ? s("text", { class: "tile-label", "text-anchor": "middle", y: 14 }, text) : null,
-        show.artworkId && artworkId ? s("text", { class: "tile-label", "text-anchor": "middle", y: 25 }, artworkId) : null,
+        show.artworkIds && artworkId ? s("text", { class: "tile-label", "text-anchor": "middle", y: 25 }, artworkId) : null,
       );
     }
 
     // Connections across the whole board, each seam once (edges 0 to 2 of every tile).
     const marks = [];
-    for (const key of show.connections ? placements.keys() : []) {
+    for (const key of preferences.current().connections ? placements.keys() : []) {
       const tile = board.get(key);
       const from = layout.center(tile);
       for (const side of surroundings(board, placements, tile)) {

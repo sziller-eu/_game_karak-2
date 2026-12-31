@@ -78,7 +78,7 @@ DEFAULTS: dict[str, str] = {
     KEY_PUBLIC_BASE_PATH: "",
     KEY_APP_AUTH_PROVIDER: "",
     KEY_GAME_CREATION: "local_operator",
-    KEY_ENGINE: "placeholder",
+    KEY_ENGINE: "registry_board",
     KEY_ARTWORK_DIR: "",
 }
 

@@ -445,7 +445,7 @@ their counts say nothing about completeness.
 
 It states each tile's geometry explicitly; nothing derives behaviour from a file name or an artwork id.
 
-*Implemented* ({repo}/issues/54[issue 54], increments A and B):
+*Implemented* ({repo}/issues/54[issue 54], increments A to C):
 
 [cols="2,5",options="header"]
 |===
@@ -474,16 +474,18 @@ It is the same engine as `placeholder`, with the same prototype turn and movemen
 differs (`karak2.engines.board_source`), so no gameplay logic is copied. The synthetic board's marked place does not
 exist here.
 
-* *Selecting it:* `KARAK2_ENGINE=registry_board`. The default is still `placeholder`.
+* *Selecting it:* it is the default engine; `KARAK2_ENGINE=placeholder` selects the synthetic test board.
 * *Content sets:* `content_sets` of the ruleset in `karak2.engines.gameplay_config`, `base` by default. A restart
 applies a change.
 * *Start-up:* registry, layout and selection are checked when the application is created; an error stops it.
 * *Board:* `tile_id` is the registry tile id, and each published tile also states its `geometry`. The synthetic
-board is unchanged: its `tile_id` is the geometry. `artwork_id` is not published yet.
+board is unchanged: its `tile_id` is the geometry.
+* *Artwork:* each published tile states its registered `artwork_id`, and nothing else about a picture. The Game Room
+draws it where the operator's local artwork has it (link:../frontend.adoc#game-artwork[pictures in the Game Room]).
 * *Draw pools:* the game projection holds `draw_pools` with the sizes `pool_1` and `pool_2`, the same for every
 participant. Order, undrawn instances and the random source never leave the engine. Nothing draws from them.
 
-Still needed: pictures in the Game Room (link:game-initialization-proposal.adoc[proposal], increment C).
+Still needed: drawing tiles, and pictures in LAN games (B-39).
 
 [[registry-inventory]]
 === Registry inventory, verified 31 December 2026

@@ -67,6 +67,7 @@ export function createGameRoom({
   describeSelection = null,
   positions = disk(TEST_BOARD_RADIUS),
   boardNote = "Test board for geometry and navigation. It is not game content.",
+  displayPanel = null,
 } = {}) {
   let moves = [];
   let target = null; // the offered move matching the selected position, if any
@@ -151,6 +152,7 @@ export function createGameRoom({
     h("section", { class: "panel" }, h("h2", {}, "Players"), players),
     h("section", { class: "panel" }, h("h2", {}, "Game"), info),
     h("section", { class: "panel" }, h("h2", {}, "Turn"), counters, h("div", { class: "row" }, endTurn, finishGame)),
+    displayPanel,
     prototype,
     skillPanel,
   );
