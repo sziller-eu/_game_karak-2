@@ -15,8 +15,23 @@ authorized.* This handover was accepted by the Project Owner on 2026-12-30
 (https://github.com/sziller-eu/_game_karak-2/issues/50[issue 50]); it is the intended stopping point of that session. What exists, what is only scaffolding and what is merely decided: link:as-built.adoc[as built].
 The order of future work: link:../10-product/goals.adoc#development-sequence[development sequence].
 
+On 2026-12-31 the tile content and draw decisions
+link:../20-architecture/board-and-tiles.adoc#tile-content[B-09 to B-39] were recorded
+(https://github.com/sziller-eu/_game_karak-2/issues/52[issue 52]), and the
+link:../20-architecture/tile-registry-draft.py[registry draft] was completed and verified (edit it, never
+regenerate it). None of this authorizes implementation.
+
+[[next-increment]]
+== Next increment: registry-based game initialization and starting board
+
+The Owner moved it ahead of the
+link:../10-product/goals.adoc#promoted-increment[development sequence] on 2026-12-31. *Not yet an issue and not
+authorized for implementation.* Start with the
+link:../20-architecture/game-initialization-proposal.adoc[proposal]: increments A (inventory model and
+validation), B (initialization, board and pool counts) and C (Game Room artwork).
+
 [[next-task]]
-== Next task: player model and turn management, reconnaissance and proposal
+== After it: player model and turn management, reconnaissance and proposal
 
 *Proposed, not yet an issue and not yet assigned.* The Owner opens the issue and assigns it. No issue covers it
 today: https://github.com/sziller-eu/_game_karak-2/issues/39[39] (player model) is closed as delivered, and
@@ -85,6 +100,7 @@ stage, edit, move or delete them unless asked.
 Each is kept where it arose:
 link:../20-architecture/game-flow.adoc#turn-structure-questions[turn structure],
 link:../20-architecture/board-and-tiles.adoc[board and travel],
+link:../20-architecture/board-and-tiles.adoc#tile-content-questions[tile content and draw stacks],
 link:../20-architecture/skills.adoc#skills-deferred[skills] and the
 link:../20-architecture/skills.adoc#skills-sequence[boundary between priorities 4 and 5],
 link:../20-architecture/karak-2-rule-clarifications.adoc[rule clarifications] (deferred review), and the reference gaps in
@@ -113,5 +129,8 @@ Karak 1 retreat history.
 * Check that the Claude adapter loads the universal instructions and that normal permissions are used.
 
 == Deferred technical decisions
+
+Pictures in LAN games: the next increment draws geometry there
+(link:../20-architecture/board-and-tiles.adoc#tile-content[B-39]); local artwork stays loopback only.
 
 Application authentication provider and hosted deployment, host migration and player replacement, lost-credential recovery, persistence and results history, cleanup of abandoned games. See link:../runtime-foundation.adoc[runtime foundation] and link:../session-api.adoc[session API].
