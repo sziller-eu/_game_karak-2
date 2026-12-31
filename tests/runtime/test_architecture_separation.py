@@ -103,6 +103,10 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in config if n.startswith("karak2")} == {"karak2.engine.rules"}
     data = imports_of(PACKAGE / "engines" / "synthetic_board.py")
     assert {n for n in data if n.startswith("karak2")} == {"karak2.engine.board"}
+    supply = imports_of(PACKAGE / "engine" / "tiles.py")
+    assert {n for n in supply if n.startswith("karak2")} == {"karak2.engine.board"}
+    for name in ("tile_registry.py", "starting_layout.py"):
+        assert imports_of(PACKAGE / "engines" / name) == set()  # data only
 
 
 INFRASTRUCTURE = [
@@ -179,6 +183,8 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     # The board model is the one accepted place for tiles, and the skill model and its
     # catalogue the one accepted place for the "hero" skill category. Nothing else is exempt.
     board_model = {PACKAGE / "engine" / "board.py", PACKAGE / "engines" / "synthetic_board.py"}
+    board_model |= {PACKAGE / "engine" / "tiles.py", PACKAGE / "engines" / "tile_registry.py"}
+    board_model |= {PACKAGE / "engines" / "starting_layout.py"}
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
     assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model]) == []

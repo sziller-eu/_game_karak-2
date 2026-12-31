@@ -6,27 +6,16 @@ show connections, loops, blocked seams, openings and repeated definitions.
 
 from __future__ import annotations
 
-from karak2.engine.board import Board, BoardSnapshot, Position, TileDefinition, TileInstance
-
-CATALOGUE: tuple[TileDefinition, ...] = tuple(
-    TileDefinition(tile_id, exits)
-    for tile_id, exits in (
-        ("HEX_0A", ()),
-        ("HEX_1A", (0,)),
-        ("HEX_2A", (0, 1)),
-        ("HEX_2B", (0, 2)),
-        ("HEX_2C", (0, 3)),
-        ("HEX_3A", (0, 1, 2)),
-        ("HEX_3B", (0, 1, 3)),
-        ("HEX_3C", (0, 1, 4)),
-        ("HEX_3D", (0, 2, 4)),
-        ("HEX_4A", (0, 1, 2, 3)),
-        ("HEX_4B", (0, 1, 2, 4)),
-        ("HEX_4C", (0, 1, 3, 4)),
-        ("HEX_5A", (0, 1, 2, 3, 4)),
-        ("HEX_6A", (0, 1, 2, 3, 4, 5)),
-    )
+from karak2.engine.board import (
+    GEOMETRIES,
+    Board,
+    BoardSnapshot,
+    Position,
+    TileDefinition,
+    TileInstance,
 )
+
+CATALOGUE: tuple[TileDefinition, ...] = tuple(TileDefinition(*pattern) for pattern in GEOMETRIES.items())
 
 STARTING_TILES: tuple[tuple[Position, str, int], ...] = (
     ((0, 0), "HEX_4A", 0),

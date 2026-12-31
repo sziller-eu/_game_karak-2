@@ -22,6 +22,26 @@ Position = tuple[int, int]
 EDGES: tuple[int, ...] = (0, 1, 2, 3, 4, 5)
 DIRECTIONS: tuple[Position, ...] = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
 
+GEOMETRIES: Mapping[str, tuple[int, ...]] = MappingProxyType(
+    {
+        "HEX_0A": (),
+        "HEX_1A": (0,),
+        "HEX_2A": (0, 1),
+        "HEX_2B": (0, 2),
+        "HEX_2C": (0, 3),
+        "HEX_3A": (0, 1, 2),
+        "HEX_3B": (0, 1, 3),
+        "HEX_3C": (0, 1, 4),
+        "HEX_3D": (0, 2, 4),
+        "HEX_4A": (0, 1, 2, 3),
+        "HEX_4B": (0, 1, 2, 4),
+        "HEX_4C": (0, 1, 3, 4),
+        "HEX_5A": (0, 1, 2, 3, 4),
+        "HEX_6A": (0, 1, 2, 3, 4, 5),
+    }
+)
+"""The 14 exit patterns that differ under rotation, each in its reference orientation."""
+
 
 class BoardError(ValueError):
     """A definition, instance, position or board that the model does not allow."""

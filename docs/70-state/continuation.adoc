@@ -18,17 +18,23 @@ The order of future work: link:../10-product/goals.adoc#development-sequence[dev
 On 2026-12-31 the tile content and draw decisions
 link:../20-architecture/board-and-tiles.adoc#tile-content[B-09 to B-39] were recorded
 (https://github.com/sziller-eu/_game_karak-2/issues/52[issue 52]), and the
-link:../20-architecture/tile-registry-draft.py[registry draft] was completed and verified (edit it, never
-regenerate it). None of this authorizes implementation.
+link:../../src/karak2/engines/tile_registry.py[tile registry] was completed and verified (edit it, never
+regenerate it).
 
 [[next-increment]]
-== Next increment: registry-based game initialization and starting board
+== Current increment: registry-based game initialization and starting board
 
-The Owner moved it ahead of the
-link:../10-product/goals.adoc#promoted-increment[development sequence] on 2026-12-31. *Not yet an issue and not
-authorized for implementation.* Start with the
-link:../20-architecture/game-initialization-proposal.adoc[proposal]: increments A (inventory model and
-validation), B (initialization, board and pool counts) and C (Game Room artwork).
+https://github.com/sziller-eu/_game_karak-2/issues/54[Issue 54], moved ahead of the
+link:../10-product/goals.adoc#promoted-increment[development sequence] on 2026-12-31. Design:
+link:../20-architecture/game-initialization-proposal.adoc[proposal].
+
+* *A, inventory model and validation:* implemented
+(link:../20-architecture/board-and-tiles.adoc#registry-format[where]); no game uses it. Awaiting review.
+* *B, initialization, board and pool counts:* not authorized. It adds the `registry_board` engine.
+* *C, Game Room artwork:* not authorized.
+
+In B, a board tile's `tile_id` becomes the registry tile id and the published tile gains `geometry` and
+`artwork_id`; today `tile_id` holds the geometry, on the synthetic board.
 
 [[next-task]]
 == After it: player model and turn management, reconnaissance and proposal

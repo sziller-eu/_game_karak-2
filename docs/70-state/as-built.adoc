@@ -15,7 +15,8 @@ https://github.com/sziller-eu/_game_karak-2/pull/49[PR 49]. Later documentation-
 
 |Implemented and accepted |The table below. Where a row says synthetic or scaffold, the *mechanism* is accepted but its content is not game rules.
 |Prototype only |The `placeholder` engine with its turn, phase, movement and `test_*` commands, the synthetic board, skills and entities, and `/preview`.
-|Accepted decisions, not implemented |For example health on the player, end-of-turn item management, tile content sets, ordered draw stacks and the starting layout (link:../20-architecture/board-and-tiles.adoc#tile-content[B-09 to B-39]), rulebook-based rules: link:../20-architecture/game-flow.adoc[gameplay flow], link:../20-architecture/domain-catalogue.adoc[domain catalogue], link:../20-architecture/karak-2-rule-clarifications.adoc[clarifications].
+|Model only, used by no game |The tile registry, starting layout and per-game draw pools (`karak2.engine.tiles`, link:../20-architecture/board-and-tiles.adoc#registry-format[registry source]; https://github.com/sziller-eu/_game_karak-2/issues/54[issue 54], increment A).
+|Accepted decisions, not implemented |For example health on the player, end-of-turn item management, tile content in a running game, draw stacks and the starting board (link:../20-architecture/board-and-tiles.adoc#tile-content[B-09 to B-39]), rulebook-based rules: link:../20-architecture/game-flow.adoc[gameplay flow], link:../20-architecture/domain-catalogue.adoc[domain catalogue], link:../20-architecture/karak-2-rule-clarifications.adoc[clarifications].
 |Outstanding stages |Skill stage 3 (https://github.com/sziller-eu/_game_karak-2/issues/35[issue 35]); Lobby leave and close, 01C-3 Game, 01C-4 Results.
 |Future objectives |link:../10-product/goals.adoc[Goals]. None is authorized by being listed.
 |===

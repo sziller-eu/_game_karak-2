@@ -10,7 +10,7 @@
 
 *Scope* — Board construction, exit geometry, movement boundaries, tile content and draw pools, and preparation of tile images. +
 *Record date* — 26 December 2026. Project and Technical Owner: Sziller. +
-*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC), and of the <<tile-content,tile content and draw decisions>> B-09 to B-39, accepted on 31 December 2026 and not yet implemented. The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
+*Document role* — Authoritative record of the accepted board decisions B-01 to B-08, with its proof of concept (PoC), and of the <<tile-content,tile content and draw decisions>> B-09 to B-39, accepted on 31 December 2026; their inventory model exists (<<registry-format>>), but no game uses it yet. The owner accepted it and adopted it through {repo}/pull/22[PR 22] on 26 December 2026. The owner accepted the <<demonstrator-record,P1–P7 demonstrator>> on the same day. On the same day the owner accepted the <<models,board data models>> and the <<server-board,server board decisions>> for the running game. Storage and saving remain open.
 
 A player places a tile at a location and chooses which way it faces.
 Turning it changes which exits face its neighbours.
@@ -370,10 +370,9 @@ The running game's board is still the synthetic test board (<<server-board>>).
 |Source pool (tier) |`pool_1` or `pool_2` |the instance, where a rule depends on it
 |===
 
-*Finding, checked 31 December 2026.* The registry's `artwork` field, a file name, already refers to the same
-picture as the manifest's `file`, one to one for all 23. It is a sound server-side reference, but a browser is told
-`artwork_id` values and no file names. So an `artwork_id` should *replace* the `artwork` field, not stand beside it:
-the manifest alone then maps an id to a file. The registry draft is unchanged until that is implemented.
+The registry states `artwork_id` and no file name; the operator's artwork manifest alone maps an id to a file, and a
+browser is told ids only. The first registry draft named files. It matched the manifest one to one for all 23, so the
+ids replaced the names without adding a second reference.
 
 [[draw-stacks]]
 === Draw stacks (B-22 to B-25)
@@ -437,29 +436,41 @@ only. Inferno's Towers also replace the Dark General (`KR2-INF`, PDF p. 8). No m
 [[registry-format]]
 === Registry source
 
-*Provisionally accepted by the Owner (31 December 2026):* the Python format of
-link:tile-registry-draft.py[tile-registry-draft.py], a hand-edited data module like the character and entity
-catalogues. It allows comments, needs no new dependency and can be validated when loaded. TOML would need a
-runtime dependency on Python 3.10; JSON has no comments.
+The registry is the hand-edited data module
+link:../../src/karak2/engines/tile_registry.py[`karak2/engines/tile_registry.py`], like the character and entity
+catalogues: it allows comments, needs no new dependency and is checked when loaded. The Owner accepted the Python
+format on 31 December 2026 and filled in the multiplicities. *Edit it, never regenerate it:* quantities entered by
+hand must survive. `chaos` and `inferno` are declared with no tiles, because no pictures are identified for them, so
+their counts say nothing about completeness.
 
-The Owner filled in the multiplicities on 31 December 2026. A missing count would read `FILL_ME`, an undefined
-name, so that evaluating the file fails. The draft is outside the package and nothing imports it. *Edit it, never
-regenerate it:* quantities entered by hand must survive. `chaos` and `inferno` are declared with no tiles yet,
-because no pictures are identified for them, so their counts say nothing about completeness.
+It states each tile's geometry explicitly; nothing derives behaviour from a file name or an artwork id.
 
-It states each tile's geometry explicitly. Nothing should derive behaviour from a file name: the preview already
-reads no property from one (link:../frontend.adoc#preview-artwork[local tile artwork]). A later check may confirm
-that name and stated geometry agree.
+*Implemented, not yet used by a game* ({repo}/issues/54[issue 54], increment A):
 
-A later implementation will also need: ordered stacks in the game state; an artwork reference on each drawn or
-placed tile (today's record holds `tile_id`, the geometry, and `instance_id`); the pool each instance came from, if
-tier rules are to be applied to it; `STARTING_LAYOUT`; and a way to hold the enabled sets. The
-link:game-initialization-proposal.adoc[initialization proposal] describes a possible design.
+[cols="2,5",options="header"]
+|===
+|Where |What
+
+|`karak2.engine.tiles`
+|Pure model. `load_registry` and `load_layout` check the hand-written data and freeze it; `set_up` gives one game its
+tiles: enabled sets added up, the layout taken out (`pool_1` first), then each pool shuffled once.
+|`karak2.engines.starting_layout`
+|`STARTING_LAYOUT` and `START_POSITION`.
+|`karak2.engine.board.GEOMETRIES`
+|The 14 exit patterns, shared by the registry and the synthetic board.
+|===
+
+Each copy in a game is its own instance; the game records its source pool. The draw order is a tuple, top first,
+and `set_up` uses an unpredictable random source unless one is given. A selection with an unknown or repeated set,
+or without `base`, is refused.
+
+Still needed: the engine that holds the stacks, the published counts and pictures, and the ruleset's enabled sets
+(link:game-initialization-proposal.adoc[proposal], increments B and C).
 
 [[registry-inventory]]
 === Registry inventory, verified 31 December 2026
 
-A reading of the draft, not a second source: the draft holds the counts, and these numbers constrain no future
+A reading of the registry, not a second source: the registry holds the counts, and these numbers constrain no future
 registry.
 
 [cols="3,1,1,1,1,1",options="header"]
