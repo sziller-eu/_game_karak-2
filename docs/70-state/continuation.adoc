@@ -11,7 +11,7 @@ Read link:../../AGENTS.md[AGENTS.md], the link:../index.adoc[documentation map] 
 
 The milestone of integrated player and entity domain foundations is reached, and the preview-artwork increment
 that followed it is complete and accepted (Project Owner, 2026-12-30). At that handover no gameplay
-implementation was authorized; for what is authorized now see the <<next-increment,current increment>>. This handover was accepted by the Project Owner on 2026-12-30
+implementation was authorized; what has happened since is in the <<next-increment,latest increments>>. This handover was accepted by the Project Owner on 2026-12-30
 (https://github.com/sziller-eu/_game_karak-2/issues/50[issue 50]); it is the intended stopping point of that session. What exists, what is only scaffolding and what is merely decided: link:as-built.adoc[as built].
 The order of future work: link:../10-product/goals.adoc#development-sequence[development sequence].
 
@@ -22,28 +22,27 @@ link:../../src/karak2/engines/tile_registry.py[tile registry] was completed and 
 regenerate it).
 
 [[next-increment]]
-== Current increment: basic tile discovery in the movement phase
+== Latest increments: complete and accepted
 
-https://github.com/sziller-eu/_game_karak-2/issues/58[Issue 58], a limited prototype moved ahead of the
-link:../10-product/goals.adoc#discovery-prototype[development sequence] on 2026-12-31. Decisions:
-link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47].
+*No further implementation is authorized* (Project Owner, 2026-12-31).
 
-* *PR A, domain model and validation:* accepted and merged (PR 59).
-* *PR B, engine, commands, projections, Game Room:* implemented. Awaiting review and the Owner's visual
-acceptance; not to be merged before them.
+* https://github.com/sziller-eu/_game_karak-2/issues/54[Issue 54], registry-based initialization, starting board
+and Game Room artwork (PRs 55 to 57). `registry_board` is the default engine.
+* https://github.com/sziller-eu/_game_karak-2/issues/58[Issue 58], basic tile discovery in the movement phase (PRs 59
+and 60), accepted after visual and gameplay review. Decisions:
+link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47]; limits:
+link:as-built.adoc[as built].
 
-Monsters, combat, resources, special tiles, skills and multiple draws are not authorized.
+*Deferred:* the complete discovery implementation (priority 6), skill-dependent discovery, several candidates, peek
+and replacement, special tiles and other tile-entry interactions, monsters, combat, resources and cities. Player
+representation and overlapping tokens are to be reviewed in a dedicated later increment.
 *Open gameplay consideration:* a board can become link:../20-architecture/board-and-tiles.adoc#tile-content-questions[unexpandable].
 
-Before it, https://github.com/sziller-eu/_game_karak-2/issues/54[issue 54] (registry-based initialization, starting
-board and Game Room artwork) was completed: increments A to C are merged, the Owner accepted the rendering
-visually on 2026-12-31, and `registry_board` is the default engine. Player representation and overlapping tokens are
-to be reviewed in a dedicated later increment; tokens can cover a tile's labels and picture.
-
 [[next-task]]
-== After it: player model and turn management, reconnaissance and proposal
+== Next in the sequence: player model and turn management, reconnaissance and proposal
 
-*Proposed, not yet an issue and not yet assigned.* The Owner opens the issue and assigns it. No issue covers it
+*Proposed, not yet an issue and not yet assigned.* It begins with priority 1, the player domain model review and
+refinement. The Owner opens the issue and assigns it. No issue covers it
 today: https://github.com/sziller-eu/_game_karak-2/issues/39[39] (player model) is closed as delivered, and
 https://github.com/sziller-eu/_game_karak-2/issues/35[35] concerns skills.
 
@@ -90,6 +89,7 @@ Each is complete and accepted; the linked record states its limits.
 |Movement-action phases (https://github.com/sziller-eu/_game_karak-2/issues/33[33]) |link:../20-architecture/game-flow.adoc#turn-prototype[Phase prototype]
 |Skill architecture, stages 1 and 2 (https://github.com/sziller-eu/_game_karak-2/issues/35[35], still open for stage 3) |link:../20-architecture/skills.adoc[Skills]
 |Gameplay reference library (https://github.com/sziller-eu/_game_karak-2/issues/37[37], https://github.com/sziller-eu/_game_karak-2/issues/44[44]) |link:../20-architecture/references/rulebooks/README.adoc[Library]
+|Registry-based initialization and artwork (https://github.com/sziller-eu/_game_karak-2/issues/54[54]); basic tile discovery (https://github.com/sziller-eu/_game_karak-2/issues/58[58]) |link:../20-architecture/board-and-tiles.adoc#registry-board[Board and tiles]
 |Catalogue and rulesets, player model, entity model (https://github.com/sziller-eu/_game_karak-2/issues/38[38], https://github.com/sziller-eu/_game_karak-2/issues/39[39], https://github.com/sziller-eu/_game_karak-2/issues/40[40]) |link:../20-architecture/domain-catalogue.adoc[Domain catalogue]
 |Local tile artwork on `/preview` (https://github.com/sziller-eu/_game_karak-2/issues/48[48]) |link:../frontend.adoc#preview-artwork[Artwork]
 |===

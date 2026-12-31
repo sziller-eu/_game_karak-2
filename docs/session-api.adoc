@@ -8,7 +8,7 @@ creation, joining, authenticated state retrieval, leaving, closing, and HTTP err
 
 Stage 01B-3: the rest of the lifecycle needed by the four browser phases (Bootstrap, Lobby, Game, Results):
 seat management, readiness, start, abort, generic gameplay commands, and server-decided capabilities.
-No Karak 2 gameplay exists; the placeholder engine offers only scaffold commands: `pass_turn` ends the current turn; `test_request`
+The gameplay is a prototype. Both engines offer these scaffold commands: `pass_turn` ends the current turn; `test_request`
 (`{"player_id": ...}`) and `test_response` are a prototype control transfer; `test_mark`
 (`{"player_id": ...}`) is a prototype automatic effect that adds to `game.test_markers` without moving control.
 `move` (`{"instance_id": ...}`) is a prototype step to a connected neighbouring tile; the interaction offers one
@@ -235,7 +235,7 @@ needs: advance the "applied" revision only when the corresponding state was appl
 
 * Process-local state; one worker; no persistence; no automatic cleanup of abandoned lobbies.
 * No application authentication provider exists yet, so `required` cannot be started.
-* No gameplay exists beyond the placeholder engine's scaffold commands. A decision can only enumerate choices; structured or interactive input is not yet described.
+* Gameplay is limited to the prototype turn, movement and, on `registry_board`, basic discovery. A decision can only enumerate choices; structured or interactive input is not yet described.
 * Lost participant tokens cannot be recovered (A14).
 * Behind a reverse proxy `local_operator` creation is effectively disabled by design.
 

@@ -105,9 +105,13 @@ authorization to implement.
 [[discovery-prototype]]
 *Priority adjustment, Project Owner, 31 December 2026, after board initialization.* A *limited* tile discovery
 prototype in the existing movement phase (https://github.com/sziller-eu/_game_karak-2/issues/58[issue 58],
-link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47]) is the next authorized increment. It is not
-priority 6: the complete tile discovery implementation stays there, with skill-dependent discovery and advanced
-interactions. Priorities 1 to 8 keep their relative order.
+link:../20-architecture/board-and-tiles.adoc#discovery[B-40 to B-47]) is taken next. It is not priority 6: the
+complete tile discovery implementation stays there, with skill-dependent discovery and advanced interactions.
+Priorities 1 to 8 keep their relative order.
+
+*Where the sequence stands, 31 December 2026.* Both early increments, board initialization and the discovery
+prototype, are complete and accepted. Next in order is priority 1, the player domain model review and refinement.
+It is not authorized.
 
 === Earlier directions
 
