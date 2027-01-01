@@ -6,6 +6,7 @@ fireball:
   str_mod: 1
   effect: null
   value: 0.1
+  price: {stone: 1}
   active: false
   consumed: true
   desc: enchant your weapon with fire
@@ -17,6 +18,7 @@ pickpocket:
   str_mod: 0
   effect: RESOURCESTEAL
   value: 0.1
+  price: null
   active: true
   consumed: true
   desc: steal resources from a peer
@@ -28,6 +30,7 @@ soulstone-2:
   str_mod: 0
   effect: null
   value: 20
+  price: null
   active: false
   consumed: false
   desc: hoard like there's no tomorrow
@@ -39,7 +42,80 @@ sword:
   str_mod: 2
   effect: null
   value: 2
+  price: {food: 2}
   active: false
   consumed: null
   desc: an elegant sword
   img_file: sword.png
+
+blessing:
+  item_type: scroll
+  mobile: true
+  str_mod: 0
+  effect: BLESSING
+  value: 0.1
+  price: null
+  active: false
+  consumed: true
+  desc: recover after a devastating fight
+  img_file: blessing.png
+
+hammer:
+  item_type: weapon
+  mobile: true
+  str_mod: 2
+  effect: null
+  value: null
+  price: {food: 1, wood: 1, stone: 4}
+  active: false
+  consumed: null
+  desc: adds two to your strength
+  img_file: hammer.png
+
+amulet_action:
+  item_type: amulet
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: null
+  price: {wood: 3, stone: 3}
+  active: false
+  consumed: false
+  desc: one extra action
+  img_file: amulet_action.png
+
+amulet_glory:
+  item_type: amulet
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: null
+  price: {food: 1, wood: 1, stone: 1}
+  active: false
+  consumed: false
+  desc: glory two levels higher
+  img_file: amulet_glory.png
+
+amulet_protection:
+  item_type: amulet
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: null
+  price: {food: 2, wood: 2, stone: 2}
+  active: false
+  consumed: false
+  desc: ignore up to two skulls in combat
+  img_file: amulet_protection.png
+
+crystal_of_time:
+  item_type: dice
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: null
+  price: null
+  active: false
+  consumed: false
+  desc: fragmented part of the demons' powers
+  img_file: crystal_of_time.png

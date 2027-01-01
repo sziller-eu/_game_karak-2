@@ -12,8 +12,13 @@ CONTENT_SETS = {
         "FireEaters": 6,
         "ShadowEaters": 5,
         "EnvoyOfDeath": 4,
+        "HammerFollowers": 1,
     },
-    "imperium": {},
+    "imperium": {
+        "Ghosts": 3,
+        "LordOfTime": 1,
+        },
+
     "chaos": {},
     "inferno": {},
 }

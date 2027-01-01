@@ -36,3 +36,30 @@ SkeletonWarriors:
   hp: 1
   injury_modes: [combat]
   img_file: SkeletonWarriors.png
+
+Ghosts:
+  name: Ghosts
+  strength: 2
+  loot_id: blessing
+  sort: DEM
+  hp: 1
+  injury_modes: [combat]
+  img_file: Ghosts.png
+
+HammerFollowers:
+  name: Hammer Followers
+  strength: 3
+  loot_id: hammer
+  sort: UND
+  hp: 1
+  injury_modes: [combat]
+  img_file: HammerFollowers.png
+
+LordOfTime:
+  name: Lord Of Time
+  strength: 3
+  loot_id: crystal_of_time
+  sort: DEM
+  hp: 1
+  injury_modes: [combat]
+  img_file: LordOfTime.png
