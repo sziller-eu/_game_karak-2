@@ -18,7 +18,7 @@ from karak2.engine.rules import Ruleset
 from karak2.engine.tiles import TileSetup, load_layout, load_registry, set_up
 from karak2.engines import entity_registry, tile_registry
 from karak2.engines.board_source import PreparedBoard
-from karak2.engines.content_loader import load_content
+from karak2.engines.content_loader import load_content, load_tiles
 from karak2.engines.starting_layout import START_POSITION, STARTING_LAYOUT
 
 DISPLAY_RADIUS = 4
@@ -32,13 +32,13 @@ class RegistryBoard:
 
     def __init__(
         self,
-        tiles: Mapping[str, Any] = tile_registry.TILES,
+        tiles: Mapping[str, Any] | None = None,
         content_sets: Mapping[str, Any] = tile_registry.CONTENT_SETS,
         layout: Iterable[Mapping[str, Any]] = STARTING_LAYOUT,
         start_position: Position = START_POSITION,
         rng: random.Random | None = None,
     ) -> None:
-        self._registry = load_registry(tiles, content_sets)
+        self._registry = load_registry(load_tiles() if tiles is None else tiles, content_sets)
         self._layout = load_layout(layout, start_position, self._registry)
         self._rng = rng
         definitions, _ = load_content()

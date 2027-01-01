@@ -15,12 +15,15 @@ from karak2.engine import SeatSpec, ViewerContext
 from karak2.engine.rules import RulesetError
 from karak2.engine.tiles import TileSetupError, load_registry
 from karak2.engines import create_engine, tile_registry
+from karak2.engines.content_loader import load_tiles
 from karak2.engines.gameplay_config import PROTOTYPE
 from karak2.engines.placeholder import PlaceholderEngine
 from karak2.engines.registry_board import RegistryBoard
 
+MAINTAINED = load_tiles()
+
 SEATS = [SeatSpec("p1", "Ada"), SeatSpec("p2", "Bea")]
-REGISTRY = load_registry(tile_registry.TILES, tile_registry.CONTENT_SETS)
+REGISTRY = load_registry(MAINTAINED, tile_registry.CONTENT_SETS)
 OPTIONAL = ("imperium", "chaos", "inferno")
 SELECTIONS = [("base", *extra) for n in range(4) for extra in itertools.combinations(OPTIONAL, n)]
 

@@ -14,6 +14,7 @@ from typing import Any
 import yaml
 
 from karak2.engine.entities import EntityError
+from karak2.engine.tiles import TileSetupError
 
 
 def _text(value: object) -> bool:
@@ -69,19 +70,26 @@ class _UniqueKeys(yaml.SafeLoader):
     def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
         keys = [self.construct_object(key, deep=deep) for key, _ in node.value]
         if len(set(map(repr, keys))) != len(keys):
-            raise EntityError(f"A key is written twice near line {node.start_mark.line + 1}.")
+            raise yaml.constructor.ConstructorError(None, None, "a key is written twice", node.start_mark)
         return super().construct_mapping(node, deep)
+
+
+def read_mapping(text: str, what: str, error: type[ValueError] = EntityError) -> dict:
+    """The mapping in ``text``, refusing anything unreadable or written twice."""
+
+    try:
+        data = yaml.load(text, Loader=_UniqueKeys)
+    except yaml.YAMLError as exc:
+        raise error(f"{what}: not readable YAML: {exc}") from exc
+    if not isinstance(data, dict):
+        raise error(f"{what}: definitions are a mapping from id to fields.")
+    return data
 
 
 def parse(text: str, fields: Mapping[str, Callable[[object], bool]], what: str) -> dict[str, dict[str, Any]]:
     """The definitions in ``text`` by id, each holding exactly ``fields``."""
 
-    try:
-        data = yaml.load(text, Loader=_UniqueKeys)
-    except yaml.YAMLError as exc:
-        raise EntityError(f"{what}: not readable YAML: {exc}") from exc
-    if not isinstance(data, dict):
-        raise EntityError(f"{what}: definitions are a mapping from id to fields.")
+    data = read_mapping(text, what)
     for definition_id, raw in data.items():
         if not _text(definition_id) or not isinstance(raw, dict) or set(raw) != set(fields):
             raise EntityError(f"{what}: {definition_id!r} takes exactly {', '.join(fields)}.")
@@ -108,3 +116,9 @@ def load_content() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]
     items = parse(_read("items.yaml"), ITEM_FIELDS, "items.yaml")
     require_items(entities, items)
     return entities, items
+
+
+def load_tiles() -> dict[str, Any]:
+    """The packaged tile definitions. Their fields are checked by ``engine.tiles.load_registry``."""
+
+    return read_mapping(_read("tiles.yaml"), "tiles.yaml", TileSetupError)

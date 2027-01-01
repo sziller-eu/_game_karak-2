@@ -12,11 +12,13 @@ from karak2.engine.entities import Entities, EntityError, InSupply, OnPlace
 from karak2.engine.population import Population, load_entity_registry, load_per_pool
 from karak2.engine.tiles import TileSetupError, load_registry
 from karak2.engines import entity_registry, tile_registry
-from karak2.engines.content_loader import ENTITY_FIELDS, ITEM_FIELDS, load_content, parse, require_items
+from karak2.engines.content_loader import ENTITY_FIELDS, ITEM_FIELDS, load_content, load_tiles, parse, require_items
 from karak2.engines.gameplay_config import PROTOTYPE
 from karak2.engines.placeholder import PlaceholderEngine
 from karak2.engines.registry_board import RegistryBoard
 from karak2.engines.starting_layout import STARTING_LAYOUT
+
+MAINTAINED = load_tiles()
 
 SEATS = [SeatSpec("p1", "Ada"), SeatSpec("p2", "Bea")]
 ENTITIES, ITEMS = load_content()
@@ -32,8 +34,8 @@ def game(pool_1=0, pool_2=0, tile="open", seed=1):
     geometry = "HEX_6A"
     names = {"start", tile}
     tiles = {name: {"geometry": geometry, "artwork_id": name.lower().replace("-", "_")} for name in names}
-    if tile in tile_registry.TILES:
-        tiles[tile]["populated"] = tile_registry.TILES[tile].get("populated", True)
+    if tile in MAINTAINED:
+        tiles[tile]["populated"] = MAINTAINED[tile].get("populated", True)
     counts = {"start": (1, 0), tile: (pool_1, pool_2)}
     source = RegistryBoard(
         tiles=tiles,
@@ -103,7 +105,7 @@ def test_loot_must_name_a_defined_item():
         require_items({"A": {"loot_id": "nothing"}}, ITEMS)
 
 
-SPECIAL = tuple(t for t, entry in tile_registry.TILES.items() if not entry.get("populated", True))
+SPECIAL = tuple(t for t, entry in MAINTAINED.items() if not entry.get("populated", True))
 
 
 def test_the_tiles_that_take_no_token_are_declared_in_the_tile_registry():

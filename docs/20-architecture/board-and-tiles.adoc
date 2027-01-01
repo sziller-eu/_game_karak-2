@@ -442,12 +442,13 @@ only. Inferno's Towers also replace the Dark General (`KR2-INF`, PDF p. 8). No m
 [[registry-format]]
 === Registry source
 
-The registry is the hand-edited data module
-link:../../src/karak2/engines/tile_registry.py[`karak2/engines/tile_registry.py`], like the character and entity
-catalogues: it allows comments, needs no new dependency and is checked when loaded. The Owner accepted the Python
-format on 31 December 2026 and filled in the multiplicities. *Edit it, never regenerate it:* quantities entered by
-hand must survive. `chaos` and `inferno` are declared with no tiles, because no pictures are identified for them, so
-their counts say nothing about completeness.
+The registry is two hand-edited files, separated as the monster content is (Project Owner, 1 January 2027):
+link:../../src/karak2/content/tiles.yaml[`karak2/content/tiles.yaml`] says what each tile is, the same in every game
+mode, and link:../../src/karak2/engines/tile_registry.py[`karak2/engines/tile_registry.py`] how many each content set
+adds to each pool. Both are checked when loaded. This replaces the single Python module the Owner accepted on
+31 December 2026. *Edit them, never regenerate them:* quantities entered by hand must survive. `chaos` and `inferno`
+are declared with no tiles, because no pictures are identified for them, so their counts say nothing about
+completeness.
 
 It states each tile's geometry explicitly; nothing derives behaviour from a file name or an artwork id.
 
