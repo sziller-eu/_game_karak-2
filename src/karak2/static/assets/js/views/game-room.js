@@ -4,6 +4,7 @@
 import { createBoard, disk } from "../board/hex.js";
 import { createBoardView } from "./board.js";
 import { isDeliberate } from "../turn-guard.js";
+import { STATS, adjustmentFor } from "../player-model.js";
 import { progressText } from "../turn-model.js";
 import { h, replaceChildren } from "./dom.js";
 
@@ -154,10 +155,85 @@ export function createGameRoom({
   };
   const showChoices = choiceButtons(choiceRow);
   const finishGame = h("button", { type: "button", id: "finish-game", class: "turn-control", disabled: true }, "Finish game");
+  // Basic facts of each player. The buttons are test controls on the card of whoever has the turn;
+  // they stay in place between states, so that keyboard focus is not lost.
+  let cards = [];
+  let adjustments = [];
+  let built = "";
+  const cardViews = new Map();
+  const cardList = h("div", { id: "player-cards" });
+  const playerPanel = h(
+    "section",
+    { class: "panel", id: "player-info", hidden: true },
+    h("h2", {}, "Player info"),
+    h("p", { class: "hint" }, "The + and − buttons are for testing, not a game rule."),
+    cardList,
+  );
+  const buildCard = (card) => {
+    const stats = new Map();
+    const rows = STATS.map(([key, label]) => {
+      const value = h("dd", { "data-value": key });
+      const buttons = [-1, 1].map((delta) => {
+        const button = decisionButton(
+          { "aria-label": `${label} ${delta > 0 ? "plus" : "minus"} one`, "data-adjust": `${key}:${delta}` },
+          delta > 0 ? "+" : "−",
+          onChoose &&
+            (() => {
+              const choice = adjustmentFor(adjustments, key, delta);
+              if (choice) {
+                onChoose(choice);
+              }
+            }),
+        );
+        return [delta, button];
+      });
+      stats.set(key, { value, buttons });
+      return h("div", { class: "stat" }, h("dt", {}, label), value, buttons.map(([, button]) => button));
+    });
+    const element = h(
+      "section",
+      { class: "player-card", "data-player": card.id },
+      h(
+        "h3",
+        {},
+        card.token ? h("span", { class: `token-chip tone-${card.token.tone}` }, card.token.number) : null,
+        card.token ? " " : null,
+        card.name,
+      ),
+      h("dl", {}, rows),
+    );
+    return { element, stats };
+  };
+  const showCards = () => {
+    playerPanel.hidden = !cards.length;
+    const signature = JSON.stringify(cards.map((c) => [c.id, c.name, c.token]));
+    if (signature !== built) {
+      built = signature;
+      cardViews.clear();
+      for (const card of cards) {
+        cardViews.set(card.id, buildCard(card));
+      }
+      replaceChildren(cardList, [...cardViews.values()].map((view) => view.element));
+    }
+    for (const card of cards) {
+      const view = cardViews.get(card.id);
+      view.element.classList.toggle("on-turn", card.onTurn);
+      for (const stat of card.stats) {
+        const { value, buttons } = view.stats.get(stat.key);
+        value.textContent = stat.text;
+        for (const [delta, button] of buttons) {
+          button.hidden = !card.onTurn;
+          button.disabled = !adjustmentFor(adjustments, stat.key, delta)?.enabled;
+        }
+      }
+    }
+  };
+
   const sidebar = h(
     "aside",
     { class: "sidebar" },
     h("section", { class: "panel" }, h("h2", {}, "Players"), players),
+    playerPanel,
     h("section", { class: "panel" }, h("h2", {}, "Game"), info),
     h("section", { class: "panel" }, h("h2", {}, "Turn"), counters, h("div", { class: "row" }, endTurn, finishGame)),
     displayPanel,
@@ -226,6 +302,8 @@ export function createGameRoom({
             )
           : h("li", { class: "room-meta" }, "No players."),
       );
+      cards = model.cards || [];
+      showCards();
       const groups = model.skills || [];
       skillPanel.hidden = !groups.length;
       replaceChildren(skillList, groups.map(skillGroup));
@@ -244,6 +322,8 @@ export function createGameRoom({
       endTurn.disabled = !turn?.canEndTurn;
       const choices = turn?.choices || [];
       showChoices(choices);
+      adjustments = turn?.adjustments || [];
+      showCards();
       prototype.hidden = !choices.length;
       if (moveBar) {
         moves = turn?.moves || [];

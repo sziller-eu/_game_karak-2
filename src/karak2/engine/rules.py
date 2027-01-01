@@ -38,6 +38,11 @@ class Ruleset:
     entity_counts: Mapping[str, int] = field(default_factory=dict)
     # The content sets a game is played with. Which sets exist is checked by whatever uses them.
     content_sets: tuple[str, ...] = ("base",)
+    # A player starts with all lives, this glory and these resources.
+    max_lives: int = 5
+    start_glory: int = 1
+    max_glory: int = 10
+    start_resources: Mapping[str, int] = field(default_factory=dict)
     # end::ruleset[]
 
     def __post_init__(self) -> None:
@@ -55,12 +60,29 @@ class Ruleset:
             raise RulesetError("Entity counts are keyed by definition ids in plain text.")
         if not all(type(count) is int and count >= 0 for count in self.entity_counts.values()):
             raise RulesetError("Entity counts are whole numbers, not negative.")
+        object.__setattr__(self, "start_resources", MappingProxyType(dict(self.start_resources)))
+        if not _is_count(self.max_lives):
+            raise RulesetError("The most lives is a whole number of at least 1.")
+        if not (type(self.start_glory) is int and _is_count(self.max_glory) and 0 <= self.start_glory <= self.max_glory):
+            raise RulesetError("Glory is a whole number with 0 <= start <= maximum.")
+        if not set(self.start_resources) <= {"food", "wood", "stone"} or not all(
+            type(v) is int and v >= 0 for v in self.start_resources.values()
+        ):
+            raise RulesetError("Starting resources are food, wood or stone, as whole numbers, not negative.")
         if not self.ruleset_id:
             raise RulesetError("A ruleset needs an id.")
         if not _is_count(self.combination_allowance):
             raise RulesetError("The combination allowance is a whole number of at least 1.")
         if not (_is_count(self.min_seats) and _is_count(self.max_seats) and self.min_seats <= self.max_seats):
             raise RulesetError("Seat limits are whole numbers with 1 <= minimum <= maximum.")
+
+    def starting_values(self) -> dict[str, int]:
+        return {"lives": self.max_lives, "glory": self.start_glory, **self.start_resources}
+
+    def highest(self, value_name: str) -> int | None:
+        """The most a player can have of a value, or ``None`` where there is no limit."""
+
+        return {"lives": self.max_lives, "glory": self.max_glory}.get(value_name)
 
     def apply(self, registry: SkillRegistry) -> SkillRegistry:
         """The registry as this ruleset plays it. The given one is left as it was."""

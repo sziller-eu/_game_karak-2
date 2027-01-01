@@ -300,8 +300,8 @@ The one-owner-per-fact table of the <<player-model,player model>> and the accept
 [[player-plan]]
 === Plan: player, city and dice
 
-https://github.com/sziller-eu/_game_karak-2/issues/65[Issue 65]. *A plan for review: nothing here is implemented, and no
-build step is authorized.* Once built, it replaces "unit dice ... are interchangeable counts" and the deferral of
+https://github.com/sziller-eu/_game_karak-2/issues/65[Issue 65]. *Step 1 of the <<player-build-order,build order>> is
+implemented; no later step is authorized.* Once built, it replaces "unit dice ... are interchangeable counts" and the deferral of
 cities and single special objects under <<entity-model,the entity model>>.
 
 ==== Project Owner decisions, 1 January 2027
@@ -318,6 +318,9 @@ cities and single special objects under <<entity-model,the entity model>>.
 * A city can be moved through a skill of the Alchemist, by whoever has that skill.
 * Shrines (Minimus) come later and are independent of cities.
 * A `dice` item (the crystal) never enters the inventory (<<entity-registry,entity registry>>).
+
+* The game is meant for five players at most. The army dice are a fixed common supply of 10 each, editable in
+  `karak2/engines/dice_registry.py`, which may be raised if more players are ever allowed.
 
 ==== Published rules it rests on
 
@@ -352,6 +355,7 @@ Derived, not stated: a hero has at most five lives (30 life tokens, 5 of them sp
 * *City* holds no entities. At most one city is plagued. Its place changes only through the skill named above.
 * *Publication.* Everything here is public to all participants, listed field by field as today.
 
+[[player-build-order]]
 ==== Build order
 
 . Lives, glory and resources: stored, published and shown, with test controls.
@@ -360,12 +364,17 @@ Derived, not stated: a hero has at most five lives (30 life tokens, 5 of them sp
 
 No step includes combat, rolling, buying or item effects.
 
+Step 1 as built (https://github.com/sziller-eu/_game_karak-2/issues/66[issue 66], Owner's go-ahead, 1 January 2027):: `Player` holds the five values; the ruleset holds the limits
+and starting values: five lives, glory 1 of at most 10, no resources. Starting glory is a placeholder that no rulebook
+page was found to confirm. Every participant sees every player's values (`player_values`). The scaffold command
+`test_adjust` lets the turn owner change their own by one.
+
 ==== Open questions
 
 * Do Chaos Elite Units count against glory? The Owner named only Knight, Archer and Mage; `KR2-CHA` says they follow
   the base units' rules, which reads as counting. Proposed until ruled otherwise: they count.
 * How the further Chaos dice and Inferno's unit dice count.
-* Starting values of glory and resources, and how the Emperor's Guard, bear and skeleton dice are gained and lost.
+* Whether the starting values of glory and resources are right, and how the Emperor's Guard, bear and skeleton dice are gained and lost.
 
 ==== Karak 1 as reference
 

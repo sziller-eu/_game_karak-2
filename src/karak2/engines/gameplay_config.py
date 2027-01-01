@@ -18,6 +18,11 @@ PROTOTYPE = Ruleset(
     entity_counts={"synthetic_double_a": 3, "synthetic_double_b": 2, "synthetic_item": 1, "synthetic_opponent": 1},
     # Edit here to add "imperium", "chaos" or "inferno". Only the registry_board engine reads it.
     content_sets=("base",),
+    # A player's starting values and limits.
+    max_lives=5,
+    start_glory=1,
+    max_glory=10,
+    start_resources={"food": 0, "wood": 0, "stone": 0},
 )
 
 # Shows that values depend on the ruleset. No running game selects it yet.
