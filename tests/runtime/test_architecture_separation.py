@@ -73,7 +73,9 @@ def test_the_engine_contract_imports_nothing_from_the_runtime_or_any_engine(path
 def test_engines_depend_on_the_contract_only_never_on_the_runtime(path):
     names = imports_of(path)
 
-    assert top_levels(names) <= STDLIB | {"karak2"}
+    # One module reads the YAML definitions; nothing else in the engines needs a third party.
+    allowed = {"yaml"} if path.name == "content_loader.py" else set()
+    assert top_levels(names) <= STDLIB | {"karak2"} | allowed
     assert starts_with_any(names, ("karak2.runtime", "karak2.routers", "karak2.core", "karak2.app", "karak2.cli")) == []
 
 
@@ -205,8 +207,12 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     # The entity registry is the one accepted place that names monster tokens.
     entity_model = {PACKAGE / "engines" / "entity_registry.py"}
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
+    # The loader lists the values a definition file may use, two of which are mechanics words.
+    loader = PACKAGE / "engines" / "content_loader.py"
+    without_values = re.compile(mechanics.pattern.replace("treasure|", "").replace("combat|", ""))
+    assert _offenders(without_values, [loader]) == []
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
-    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model]) == []
+    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader}]) == []
     without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))
     assert _offenders(without_tiles, sorted(board_model)) == []
     without_monsters = re.compile(mechanics.pattern.replace("tile|", "").replace("monster|", ""))

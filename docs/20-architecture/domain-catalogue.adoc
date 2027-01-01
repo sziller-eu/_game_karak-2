@@ -134,12 +134,23 @@ none. For `registry_board` see <<entity-registry>>.
 
 [[entity-registry]]
 Registry and population (https://github.com/sziller-eu/_game_karak-2/issues/62[issue 62])::
-On the `registry_board` engine the entities are real monster army tokens, from
-`src/karak2/engines/entity_registry.py`: a name, `strength` (front) and `loot_id` (back) for each, and a count per
-content set. The vocabulary is Karak 1's, read at `ad704d9`; its hit points, `sort`, chests and entity-choice skills
-are not taken over. The ruleset's content sets select the counts, so the ruleset's `entity_counts` applies to the
-synthetic engine only.
+On the `registry_board` engine the entities are monster army tokens. What does not depend on the game mode is
+separate from what does (Project Owner, 1 January 2027):
 +
+[cols="1,2",options="header"]
+|===
+|File |Holds
+|`src/karak2/content/entities.yaml` |Each kind once: name, `strength`, `loot_id`, `sort` (`LIV`, `UND`, `DEM`, `ITM`), `hp`, `injury_modes`, `img_file`. No counts.
+|`src/karak2/content/items.yaml` |Each item once. Every `loot_id` must name one.
+|`src/karak2/engines/entity_registry.py` |How many of each kind a content set adds. The sets are those of the tile registry, and the enabled ones add up.
+|===
++
+`content_loader` stops at start-up on an unknown or missing field, a repeated key, a wrong value or an unknown item.
+No rule reads `sort`, `hp`, `injury_modes`, `img_file` or the item fields yet, and no entity or item picture is
+served. Only the four kinds the Owner has supplied pictures for are registered: `base` has 22 tokens and the other
+sets none, so the pool can run out before every tile is discovered. The ruleset's content sets select the counts;
+the ruleset's `entity_counts` applies to the synthetic engine only.
+
 Inventory::
 Each physical token is its own entity with a random instance id, so several of one kind can lie on the board at once.
 The *entity pool* is every entity still in the supply, in an order shuffled once per game. Entities only move from the
@@ -155,20 +166,6 @@ nothing. A short pool gives what it has; an empty one gives nothing and discover
 +
 Not populated are Goblin Cave, Stone Eater Mines and Rifts (`KR2-IMP`, PDF p. 2) and `HEX6A_x_hell`, the Dark
 General's tile (<<entity-decisions>>). The Dark General encounter itself is not implemented.
-+
-Reconciliation (diagnostic)::
-The registered supply asks for exactly the registered tokens. It is a reference and a test of the default data, not a
-requirement: a custom inventory need not add up.
-+
-[cols="2,2,2,1",options="header"]
-|===
-|Content set |Populated tiles from `pool_1` (1 each) |From `pool_2` (2 each) |Entities
-|`base`, after the starting layout |18 |9 |36
-|`imperium` |0 |2 |4
-|Both |18 |11 |40
-|===
-+
-This agrees with `hell` taking no token (otherwise `base` would ask for 38).
 +
 Disclosure::
 Published to every participant alike: `entity_pool` (how many are left) and, for each entity on a tile, `entity_id`,
@@ -189,7 +186,7 @@ Decisions and confirmed content (Project Owner, 31 December 2026)::
 
 |Dark Dryad rewards
 |Confirmed physical content
-|The five Dark Dryad tokens carry five different rewards: the five definitions and their counts stand.
+|The five Dark Dryad tokens carry five different rewards. (They are not in the registered content at present.)
 
 |Dark General's tile
 |Confirmed physical content

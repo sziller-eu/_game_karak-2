@@ -12,13 +12,18 @@ from karak2.engine.entities import Entities, EntityError, InSupply, OnPlace
 from karak2.engine.population import Population, load_entity_registry, load_per_pool
 from karak2.engine.tiles import TileSetupError, load_registry
 from karak2.engines import entity_registry, tile_registry
+from karak2.engines.content_loader import ENTITY_FIELDS, ITEM_FIELDS, load_content, parse, require_items
 from karak2.engines.gameplay_config import PROTOTYPE
 from karak2.engines.placeholder import PlaceholderEngine
 from karak2.engines.registry_board import RegistryBoard
 from karak2.engines.starting_layout import STARTING_LAYOUT
 
 SEATS = [SeatSpec("p1", "Ada"), SeatSpec("p2", "Bea")]
-REGISTRY = load_entity_registry(entity_registry.ENTITIES, entity_registry.CONTENT_SETS)
+ENTITIES, ITEMS = load_content()
+REGISTRY = load_entity_registry(
+    {k: {f: v[f] for f in ("name", "strength", "loot_id")} for k, v in ENTITIES.items()},
+    entity_registry.CONTENT_SETS,
+)
 
 
 def game(pool_1=0, pool_2=0, tile="open", seed=1):
@@ -51,11 +56,51 @@ def discover(engine, q=1, r=0):
     return engine.board().describe()
 
 
-def test_the_registry_holds_the_published_totals():
-    assert sum(REGISTRY.counts(("base",)).values()) == 36
-    assert sum(REGISTRY.counts(("imperium",)).values()) == 4
-    assert REGISTRY.counts(("base",))["SkeletonWarrior"] == 7
-    assert set(REGISTRY.counts(("base", "imperium"))) == set(entity_registry.ENTITIES)
+def test_the_base_set_holds_the_registered_armies():
+    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4}
+    assert REGISTRY.counts(("imperium",)) == {}
+    assert set(REGISTRY.counts(("base",))) == set(ENTITIES)
+
+
+def test_entities_and_tiles_name_the_same_game_modes():
+    assert set(entity_registry.CONTENT_SETS) == set(tile_registry.CONTENT_SETS)
+
+
+def test_a_mode_can_add_a_new_kind_and_more_of_an_existing_one():
+    registry = load_entity_registry(
+        {k: {"name": k, "strength": 1, "loot_id": "x"} for k in ("A", "B")},
+        {"base": {"A": 2}, "extra": {"A": 1, "B": 3}},
+    )
+
+    assert registry.counts(("base",)) == {"A": 2}
+    assert registry.counts(("base", "extra")) == {"A": 3, "B": 3}
+
+
+GOOD = "A: {name: A, strength: 1, loot_id: x, sort: UND, hp: 1, injury_modes: [combat], img_file: a.png}"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        GOOD.replace("img_file", "count: 3, img_file"),  # a count belongs to a mode, not a definition
+        GOOD.replace("sort: UND, ", ""),
+        GOOD.replace("sort: UND", "sort: ZZZ"),
+        GOOD.replace("strength: 1", "strength:"),
+        GOOD + "\n" + GOOD,
+        "A: [",
+        "- A",
+    ],
+)
+def test_a_malformed_definition_file_is_refused(text):
+    with pytest.raises(EntityError):
+        parse(text, ENTITY_FIELDS, "test")
+
+
+def test_loot_must_name_a_defined_item():
+    assert set(ITEMS) == {e["loot_id"] for e in ENTITIES.values()}
+    assert all(set(item) == set(ITEM_FIELDS) for item in ITEMS.values())
+    with pytest.raises(EntityError):
+        require_items({"A": {"loot_id": "nothing"}}, ITEMS)
 
 
 SPECIAL = tuple(t for t, entry in tile_registry.TILES.items() if not entry.get("populated", True))
@@ -68,20 +113,6 @@ def test_the_tiles_that_take_no_token_are_declared_in_the_tile_registry():
 def test_population_is_a_declared_tile_property_and_must_be_true_or_false():
     with pytest.raises(TileSetupError):
         load_registry({"a": {"geometry": "HEX_6A", "artwork_id": "a", "populated": "no"}}, tile_registry.CONTENT_SETS)
-
-
-@pytest.mark.parametrize("set_id,first,second", [("base", 18, 9), ("imperium", 0, 2)])
-def test_reference_reconciliation_of_the_default_supply_with_the_tokens(set_id, first, second):
-    """A diagnostic of the registered data as it is, not a rule: custom inventories need not add up."""
-
-    supply = {t: list(pair) for t, pair in tile_registry.CONTENT_SETS[set_id]["pools"].items()}
-    if set_id == "base":
-        for laid in STARTING_LAYOUT:  # the layout comes out of the first pool and is never populated
-            supply[laid["tile"]][0] -= 1
-    ordinary = [sum(pair[i] for t, pair in supply.items() if t not in SPECIAL) for i in (0, 1)]
-
-    assert ordinary == [first, second]
-    assert first + 2 * second == sum(REGISTRY.counts((set_id,)).values())
 
 
 @pytest.mark.parametrize(
@@ -99,8 +130,8 @@ def test_malformed_entries_and_counts_are_refused(entry):
 def test_a_new_game_has_everything_in_the_pool():
     engine = game(pool_1=1)
 
-    assert view(engine)["entity_pool"] == 36 and view(engine)["entities"] == []
-    assert len(engine._entities.at(InSupply())) == 36
+    assert view(engine)["entity_pool"] == 22 and view(engine)["entities"] == []
+    assert len(engine._entities.at(InSupply())) == 22
 
 
 @pytest.mark.parametrize("pools,expected", [({"pool_1": 1}, 1), ({"pool_2": 1}, 2)])
@@ -117,7 +148,7 @@ def test_a_confirmed_tile_is_populated_by_its_pool(pools, expected):
     assert [e["entity_id"] for e in view(engine)["entities"]] == [e for e in (x.entity_id for x in engine._entities) if e in next_up]
     assert {e["place_id"] for e in view(engine)["entities"]} == {place}
     assert {e.entity_id for e in engine._entities.at(OnPlace(place))} == set(next_up)
-    assert view(engine)["entity_pool"] == 36 - expected and len(engine._entities) == 36
+    assert view(engine)["entity_pool"] == 22 - expected and len(engine._entities) == 22
 
 
 @pytest.mark.parametrize("tile", SPECIAL)
@@ -125,11 +156,11 @@ def test_special_tiles_take_no_token(tile):
     engine = game(pool_2=1, tile=tile)
     discover(engine)
 
-    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 36
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 22
 
 
 def test_an_emptying_pool_gives_what_it_has_and_discovery_goes_on(monkeypatch):
-    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", {"SkeletonWarrior": 1})
+    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", {"SkeletonWarriors": 1})
     engine = game(pool_2=2)
     discover(engine, 1, 0)
 
@@ -141,12 +172,7 @@ def test_an_emptying_pool_gives_what_it_has_and_discovery_goes_on(monkeypatch):
     assert len(view(engine)["entities"]) == 1 and len(engine.board().describe()["tiles"]) == 3
 
 
-DRYADS = {k: v["loot_id"] for k, v in entity_registry.ENTITIES.items() if k.startswith("DarkDryad")}
-
-
-def test_five_dryads_have_five_different_amulets():
-    assert len(DRYADS) == len(set(DRYADS.values())) == 5
-    assert all(REGISTRY.counts(("base",))[name] == 1 for name in DRYADS)
+LOOT = {k: v["loot_id"] for k, v in ENTITIES.items()}
 
 
 def test_each_token_on_the_board_is_published_with_its_own_loot_before_any_combat():
@@ -156,25 +182,25 @@ def test_each_token_on_the_board_is_published_with_its_own_loot_before_any_comba
     for shown in view(engine)["entities"]:
         definition = engine._entities[shown["entity_id"]].definition_id
         assert set(shown) == {"entity_id", "place_id", "name", "strength", "loot_id"}
-        assert shown["loot_id"] == entity_registry.ENTITIES[definition]["loot_id"]
+        assert shown["loot_id"] == LOOT[definition]
 
 
-def test_two_dryads_on_one_tile_keep_their_own_amulets_and_the_rest_stay_hidden(monkeypatch):
-    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", dict.fromkeys(DRYADS, 1))
-    engine = game(pool_2=2)
+def test_undrawn_loot_stays_hidden(monkeypatch):
+    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", dict.fromkeys(LOOT, 1))
+    engine = game(pool_2=1)
 
-    assert not any(loot in json.dumps(view(engine)) for loot in DRYADS.values())  # nothing drawn yet
+    assert not any(loot in json.dumps(view(engine)) for loot in LOOT.values())  # nothing drawn yet
 
     discover(engine)
     shown = view(engine)["entities"]
     published = json.dumps(view(engine))
-    waiting = [DRYADS[e.definition_id] for e in engine._entities.at(InSupply())]
+    waiting = [LOOT[e.definition_id] for e in engine._entities.at(InSupply())]
 
-    assert len(shown) == 2 and shown[0]["loot_id"] != shown[1]["loot_id"]
-    assert {e["loot_id"] for e in shown} == {DRYADS[engine._entities[e["entity_id"]].definition_id] for e in shown}
-    assert len(waiting) == 3 and not any(loot in published for loot in waiting)
+    assert len(shown) == 2
+    assert {e["loot_id"] for e in shown} == {LOOT[engine._entities[e["entity_id"]].definition_id] for e in shown}
+    assert len(waiting) == 2 and not any(loot in published for loot in waiting)
     assert not any(e.entity_id in published for e in engine._entities.at(InSupply()))
-    assert view(engine)["entity_pool"] == 3
+    assert view(engine)["entity_pool"] == 2
 
 
 def test_every_participant_sees_the_same_monsters():
@@ -231,7 +257,7 @@ def test_zero_populates_nothing(monkeypatch):
     engine = game(pool_1=1)
     discover(engine)
 
-    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 36
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 22
 
 
 def test_changing_the_configuration_afterwards_does_not_touch_a_game(monkeypatch):
@@ -264,7 +290,7 @@ def held(engine):
 
 
 def test_two_tokens_of_one_kind_are_two_entities(monkeypatch):
-    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", {"SkeletonWarrior": 2})
+    monkeypatch.setitem(entity_registry.CONTENT_SETS, "base", {"SkeletonWarriors": 2})
     engine = game(pool_2=1)
     discover(engine)
     first, second = view(engine)["entities"]
@@ -282,7 +308,7 @@ def test_the_inventory_is_the_same_after_many_discoveries():
         engine.apply("pass_turn", {})
 
     assert sorted((e.entity_id, e.definition_id) for e in engine._entities) == registered
-    assert len(engine._entities.at(InSupply())) == 36 - 7 == view(engine)["entity_pool"]
+    assert len(engine._entities.at(InSupply())) == 22 - 7 == view(engine)["entity_pool"]
     assert len({e["entity_id"] for e in view(engine)["entities"]}) == 7
 
 
@@ -327,5 +353,5 @@ def test_games_from_one_source_have_their_own_entities():
     untouched = second._entities
     discover(first, 0, 1)
 
-    assert second._entities is untouched and view(second)["entity_pool"] == 36
+    assert second._entities is untouched and view(second)["entity_pool"] == 22
     assert not {e.entity_id for e in first._entities} & {e.entity_id for e in second._entities}

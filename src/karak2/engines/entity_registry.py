@@ -1,51 +1,19 @@
-"""The entity registry: every monster army token of each content set. Data only.
+"""Which monster armies each game mode adds, and how many. Data only.
 
-Maintained by hand, as the tile registry is. ``strength`` is the front of the token, ``loot_id``
-the item on its back; ``count`` in a content set says how many tokens that set adds, and the
-enabled sets add up. Checked when loaded (``karak2.engine.population``). The vocabulary (entity,
-entity pool, population, strength, loot_id) is Karak 1's.
-
-Sources: names and counts KR2-BASE PDF p. 2 and KR2-IMP PDF p. 2; strengths and loot KR2-BASE
-PDF p. 13 (Bestiary) and KR2-IMP PDF p. 3. The five Dark Dryad tokens carry five different
-amulets (confirmed by the Project Owner as physical content), hence one entry each.
-``chaos`` and ``inferno`` are not entered yet.
-
-Reference totals: ``base`` 36, ``imperium`` 4.
+Maintained by hand, as the tile registry is, and keyed by the same content sets. A count is
+the only thing about an entity that depends on the mode; everything else is its definition
+in ``content/entities.yaml``. The enabled sets add up, so a mode can bring a new kind or
+more of one that another mode already has.
 """
-
-ENTITIES = {
-    "SkeletonWarrior":      {"name": "Skeleton Warrior", "strength": 1, "loot_id": "sword"},
-    "FireEater":            {"name": "Fire Eater", "strength": 1, "loot_id": "fireball"},
-    "ShadowEater":          {"name": "Shadow Eater", "strength": 2, "loot_id": "pickpocket"},
-    "SkeletalHulk":         {"name": "Skeletal Hulk", "strength": 2, "loot_id": "resource_cart"},
-    "HammerFollower":       {"name": "Hammer Follower", "strength": 3, "loot_id": "hammer"},
-    "DarkDryadResources":   {"name": "Dark Dryad", "strength": 3, "loot_id": "amulet_resources"},
-    "DarkDryadGlory":       {"name": "Dark Dryad", "strength": 3, "loot_id": "amulet_glory"},
-    "DarkDryadAction":      {"name": "Dark Dryad", "strength": 3, "loot_id": "amulet_action"},
-    "DarkDryadProtection":  {"name": "Dark Dryad", "strength": 3, "loot_id": "amulet_protection"},
-    "DarkDryadTitan":       {"name": "Dark Dryad", "strength": 3, "loot_id": "amulet_titan"},
-    "SkeletonRider":        {"name": "Skeleton Rider", "strength": 4, "loot_id": "soul_stone_small"},
-    "EnvoyOfDeath":         {"name": "Envoy of Death", "strength": 6, "loot_id": "soul_stone_large"},
-    "Ghost":                {"name": "Ghost", "strength": 2, "loot_id": "blessing"},
-    "LordOfTime":           {"name": "Lord of Time", "strength": 3, "loot_id": "crystal_of_time"},
-}
 
 CONTENT_SETS = {
     "base": {
-        "SkeletonWarrior": 7,
-        "FireEater": 6,
-        "ShadowEater": 5,
-        "SkeletalHulk": 3,
-        "HammerFollower": 1,
-        "DarkDryadResources": 1,
-        "DarkDryadGlory": 1,
-        "DarkDryadAction": 1,
-        "DarkDryadProtection": 1,
-        "DarkDryadTitan": 1,
-        "SkeletonRider": 5,
+        "SkeletonWarriors": 7,
+        "FireEaters": 6,
+        "ShadowEaters": 5,
         "EnvoyOfDeath": 4,
     },
-    "imperium": {"Ghost": 3, "LordOfTime": 1},
+    "imperium": {},
     "chaos": {},
     "inferno": {},
 }

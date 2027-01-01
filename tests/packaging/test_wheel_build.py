@@ -47,6 +47,7 @@ def test_wheel_contains_only_the_karak2_namespace(wheel):
     assert top_level == {"karak2", next(n for n in top_level if n.endswith(".dist-info"))}
     assert not any(name.startswith(("tests/", "app/", "config/", "docs/")) for name in names)
     assert "karak2/app.py" in names and "karak2/cli.py" in names
+    assert {"karak2/content/entities.yaml", "karak2/content/items.yaml"} <= set(names)
 
 
 def test_wheel_ships_the_runtime_engine_contract_and_placeholder_engine(wheel):
@@ -73,7 +74,7 @@ def test_wheel_metadata_declares_minimal_runtime_dependencies(wheel):
     assert "Requires-Python: >=3.10" in metadata
     assert "License-Expression: MIT" in metadata
     runtime = [line for line in metadata.splitlines() if line.startswith("Requires-Dist:") and "extra ==" not in line]
-    assert sorted(line.split()[1].split(">")[0].split("<")[0] for line in runtime) == ["fastapi", "uvicorn"]
+    assert sorted(line.split()[1].split(">")[0].split("<")[0] for line in runtime) == ["PyYAML", "fastapi", "uvicorn"]
 
 
 def test_wheel_declares_console_script_and_ships_the_licence(wheel):

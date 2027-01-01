@@ -18,6 +18,7 @@ from karak2.engine.rules import Ruleset
 from karak2.engine.tiles import TileSetup, load_layout, load_registry, set_up
 from karak2.engines import entity_registry, tile_registry
 from karak2.engines.board_source import PreparedBoard
+from karak2.engines.content_loader import load_content
 from karak2.engines.starting_layout import START_POSITION, STARTING_LAYOUT
 
 DISPLAY_RADIUS = 4
@@ -40,7 +41,11 @@ class RegistryBoard:
         self._registry = load_registry(tiles, content_sets)
         self._layout = load_layout(layout, start_position, self._registry)
         self._rng = rng
-        self._entities = load_entity_registry(entity_registry.ENTITIES, entity_registry.CONTENT_SETS)
+        definitions, _ = load_content()
+        self._entities = load_entity_registry(
+            {k: {f: v[f] for f in ("name", "strength", "loot_id")} for k, v in definitions.items()},
+            entity_registry.CONTENT_SETS,
+        )
         self._per_pool = load_per_pool(entity_registry.ENTITIES_PER_POOL)
 
     def _population(self, rules: Ruleset) -> Population:
