@@ -237,9 +237,18 @@ definition.
 token totals, which change with the counts.
 
 Item fields::
-`item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`), `mobile`, `str_mod`, `effect`,
+`name` (shown to players), `item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`), `mobile`, `str_mod`, `effect`,
 `value`, `price` (`null`, or positive `food`, `wood`, `stone`), `active`, `consumed`, `desc`, `img_file`. `effect`
-names a future behaviour; no code acts on it yet. Pictures are local and never committed.
+names a future behaviour; no code acts on it yet. Pictures are local and never committed. The Owner adds items as their pictures
+arrive; each change is checked for spelling and against the rulebooks (Project Owner, 2 January 2027).
+
+Names (Project Owner, 2 January 2027)::
+In ids and file names `_` separates a subclass (`amulet_titan`), while `-` only separates words or parts visually
+(`crystal-of-time.png`).
+
+Scores (Project Owner, 2 January 2027)::
+`value` is for private scoring and ranking, with each class an order of magnitude below the one above: Soul Stones ten
+times their points (10, 20, 40 and so on), a weapon its strength (a single digit), an amulet 0.2, a spell 0.1.
 
 One item, several ways to get it (Project Owner, 1 January 2027)::
 An item that can both be dropped and bought is one definition with a price. Whatever it states applies however it was
@@ -411,9 +420,22 @@ Derived, not stated: a hero has at most five lives (30 life tokens, 5 of them sp
 No step includes combat, rolling, buying or item effects.
 
 Step 1 as built (https://github.com/sziller-eu/_game_karak-2/issues/66[issue 66], Owner's go-ahead, 1 January 2027):: `Player` holds the five values; the ruleset holds the limits
-and starting values: five lives, glory 1 of at most 10, no resources. Starting glory is a placeholder that no rulebook
-page was found to confirm. Every participant sees every player's values (`player_values`). The scaffold command
+and starting values: five lives, glory 0 of at most 10 (`KR2-BASE`, PDF p. 6; set by the Owner on 2 January 2027),
+no resources. Every participant sees every player's values (`player_values`). The scaffold command
 `test_adjust` lets the turn owner change their own by one.
+
+[[loot-and-fight]]
+==== Loot, fights and step 2 (Project Owner, 2 January 2027)
+
+* A tile can hold several monsters, and monsters and items together.
+* A defeated monster's token is never handed to the player. It stays on the tile as its item. The one exception is the
+  Lord of Time: the player receives the die.
+* After a fight the player *may* pick items up. Managing the inventory is still possible although the fight otherwise
+  ends the turn. Karak 1's pick-up-after-fight is the model, extended for a fight of several sub-rounds.
+* When glory drops below the number of army dice, the player is made to choose dice to return until within the limit.
+
+Consequences for step 2 (derived, not yet authorized): a token must record whether its monster or item side is up,
+and picking up into a full slot swaps with the tile. Sub-rounds belong to combat, which is not designed.
 
 ==== Ideas and later directions
 

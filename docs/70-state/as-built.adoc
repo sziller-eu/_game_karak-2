@@ -56,10 +56,10 @@ https://github.com/sziller-eu/_game_karak-2/pull/60[PR 60]. Later documentation-
 Stages committed: 01B-0 (`440eb88`), 01B-1 (`9987961`), 01B-2 (`550cfe5`), 01B-3 (`1bff73b`), then 01C-1 (https://github.com/sziller-eu/_game_karak-2/pull/4[#4]), the board prototype (https://github.com/sziller-eu/_game_karak-2/pull/11[#11]) and the minimum Lobby of 01C-2 (https://github.com/sziller-eu/_game_karak-2/pull/12[#12]). The 01B commits were rebuilt on top of `main` before first publication, so their identifiers differ from any earlier local ones.
 
 [[built-unmerged]]
-== Built, awaiting review (not on `development`)
+== Merged on 2 January 2027
 
-Observed 2027-01-02. Stacked pull requests, to be merged in this order. Each later one contains the earlier
-commits. The test counts are `pytest` with the JavaScript suite on a clean export of the branch tip, Python 3.10.
+Merged into `development` at `b80bcb7`, on the Project Owner's instruction. The sections above still describe
+`44f4d00`. The test counts are `pytest` with the JavaScript suite on a clean export of the branch tip, Python 3.10.
 
 [cols="2,5,2",options="header"]
 |===
@@ -69,7 +69,7 @@ commits. The test counts are `pytest` with the JavaScript suite on a clean expor
 |https://github.com/sziller-eu/_game_karak-2/pull/67[#67] (`c6581d3`) |Tiles, monsters and items in YAML, item prices, Merchant stock (link:../20-architecture/domain-catalogue.adoc#content-management[content]). Nothing can be bought. |1443 passed
 |https://github.com/sziller-eu/_game_karak-2/pull/68[#68] (`1355177`) |Player, city and dice plan. Documentation only. |1443 passed
 |https://github.com/sziller-eu/_game_karak-2/pull/69[#69] (`d7f4d2d`) |Player lives, glory and resources; "Player info" panel in the Game Room; prototype `test_adjust`; army dice supply (unused). |1466 passed
-|For https://github.com/sziller-eu/_game_karak-2/issues/70[issue 70] (branch `issue/70-handoff-docs`) |Seat limit of five; this record. |1466 passed
+|https://github.com/sziller-eu/_game_karak-2/pull/71[#71] (`8d5af9f`) |Seat limit of five; this record. |1466 passed
 |===
 
 The panel was tried in headless Chromium as a two-player Hotseat game, not in Multiplayer. PyYAML is a new runtime

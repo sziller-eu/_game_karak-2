@@ -40,7 +40,7 @@ class Ruleset:
     content_sets: tuple[str, ...] = ("base",)
     # A player starts with all lives, this glory and these resources.
     max_lives: int = 5
-    start_glory: int = 1
+    start_glory: int = 0
     max_glory: int = 10
     start_resources: Mapping[str, int] = field(default_factory=dict)
     # end::ruleset[]
