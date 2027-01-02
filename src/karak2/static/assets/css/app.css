@@ -190,6 +190,16 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 /* The Move row takes its place from the board, so that it stays in the window. */
 @media (min-width: 52.01rem) { .game-main:has(.move-bar:not([hidden])) .board-viewport { height: max(22rem, calc(100vh - 23rem)); } }
 
+.player-card { border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.4rem 0.5rem; margin-top: 0.5rem; }
+.player-card.on-turn { border-color: var(--accent); border-width: 2px; }
+.player-card h3 { margin: 0 0 0.3rem; font-size: 0.95rem; overflow-wrap: anywhere; }
+.player-card dl { margin: 0; }
+.stat { display: grid; grid-template-columns: 1fr 3rem 2rem 2rem; gap: 0.25rem; align-items: center; min-height: 2rem; }
+.stat dt { font-weight: 400; }
+.stat dd { margin: 0; font-weight: 600; text-align: right; }
+.stat button { padding: 0.15rem 0; }
+.stat button[hidden] { display: none; }
+
 .skill-owner h3 { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
 .skill-owner > ul { list-style: none; margin: 0; padding: 0; }
 .skill { border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.4rem 0.5rem; margin-bottom: 0.4rem; overflow-wrap: anywhere; }

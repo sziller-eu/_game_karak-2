@@ -1,6 +1,7 @@
 // What the Game Room sidebar shows, built either from a server state projection or from
 // fixed sample data for the preview page. Pure functions; no DOM.
 
+import { playerCards } from "../player-model.js";
 import { skillGroups } from "../skill-model.js";
 import { playerTokens } from "./tokens.js";
 
@@ -48,6 +49,7 @@ export function roomModel(state) {
       ...(pools ? [["Draw pool 1", pools.pool_1], ["Draw pool 2", pools.pool_2]] : []),
     ],
     players,
+    cards: playerCards(state.game?.player_values, players),
     skills: skillGroups(state.game?.skills, players),
   };
 }

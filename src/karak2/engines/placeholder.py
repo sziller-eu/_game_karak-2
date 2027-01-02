@@ -56,6 +56,12 @@ seat order. They are shown with their state and none of them does anything.
 ``test_suppress``
     Prototype: the turn owner blocks, or restores, one of their own skills.
 
+Each player has lives, glory and resources, starting and limited as the ruleset says. No rule
+changes them yet.
+
+``test_adjust``
+    Prototype: the turn owner raises or lowers one of their own values by one.
+
 A combination left unfinished is discarded when the turn ends. An exhausted
 allowance ends nothing: only ``pass_turn`` ends a turn.
 
@@ -96,7 +102,7 @@ from karak2.engine.discovery import (
     widened,
 )
 from karak2.engine.entities import Entities, InSupply
-from karak2.engine.player import Players
+from karak2.engine.player import VALUE_NAMES, Players
 from karak2.engine.population import describe_entities, populate
 from karak2.engine.rules import Ruleset
 from karak2.engine.skills import SkillRegistry, Situation
@@ -107,7 +113,7 @@ from karak2.engines.gameplay_config import PROTOTYPE
 
 SCAFFOLD_COMMANDS: frozenset[str] = frozenset(
     {"pass_turn", "test_request", "test_response", "test_mark", "move", "skip_movement"}
-    | {"test_action", "skip_action", "test_resolve", "test_extra", "test_suppress"}
+    | {"test_action", "skip_action", "test_resolve", "test_extra", "test_suppress", "test_adjust"}
 )
 
 DISCOVERY_COMMANDS: frozenset[str] = frozenset({"discover", "rotate_placement", "confirm_placement"})
@@ -171,6 +177,13 @@ def _own_skill(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {"skill_id": skill_id}
 
 
+def _adjustment(payload: Mapping[str, Any]) -> dict[str, Any]:
+    name, delta = payload.get("value"), payload.get("delta")
+    if set(payload) != {"value", "delta"} or name not in VALUE_NAMES or type(delta) is not int or delta not in (1, -1):
+        raise ValueError("this command takes exactly a value name and delta 1 or -1.")
+    return {"value": name, "delta": delta}
+
+
 class PlaceholderEngine:
     engine_id = "placeholder"
 
@@ -216,6 +229,9 @@ class PlaceholderEngine:
             ),
             "test_suppress": CommandSpec(
                 "test_suppress", "Prototype: block or restore one of your own skills.", _own_skill
+            ),
+            "test_adjust": CommandSpec(
+                "test_adjust", "Prototype: change one of your own values by one.", _adjustment
             ),
             "test_response": CommandSpec(
                 "test_response", "Prototype: answer a request.", _no_payload
@@ -265,7 +281,10 @@ class PlaceholderEngine:
         if not seats:
             raise CommandRejected("At least one seat is required.", code="no_seats")
         self._players = Players.create(
-            (seat.player_id for seat in seats), self._registry, self._rules.template_ids
+            (seat.player_id for seat in seats),
+            self._registry,
+            self._rules.template_ids,
+            self._rules.starting_values(),
         ).require_known(self._registry)
         self._names = {seat.player_id: seat.display_name for seat in seats}
         self._responder = None
@@ -300,6 +319,35 @@ class PlaceholderEngine:
             Choice("move", f"Move to ({q},{r})", {"instance_id": instance_id})
             for instance_id, (q, r) in self._board.destinations(player_id).items()
         )
+
+    # -- player values ---------------------------------------------------------
+
+    def _within_limits(self, value_name: str, value: int) -> bool:
+        highest = self._rules.highest(value_name)
+        return value >= 0 and (highest is None or value <= highest)
+
+    def _adjust_choices(self, player_id: str) -> tuple[Choice, ...]:
+        player = self._players[player_id]
+        return tuple(
+            Choice("test_adjust", f"Test: {name} {delta:+d}", {"value": name, "delta": delta})
+            for name in VALUE_NAMES
+            for delta in (1, -1)
+            if self._within_limits(name, getattr(player, name) + delta)
+        )
+
+    def _player_values(self) -> dict[str, dict[str, int]]:
+        # Listed one by one, so that a new field on a player is not published by default.
+        return {
+            p.player_id: {
+                "lives": p.lives,
+                "max_lives": self._rules.max_lives,
+                "glory": p.glory,
+                "food": p.food,
+                "wood": p.wood,
+                "stone": p.stone,
+            }
+            for p in self._players
+        }
 
     # -- skills ----------------------------------------------------------------
 
@@ -398,7 +446,7 @@ class PlaceholderEngine:
         others = [other for other in self._player_ids if other != active]
         discoveries = self._discover_choices(active) if may_move else ()
         prompt = "Move, discover or skip movement, or end your turn." if discoveries and phase == "movement" else _PROMPTS[phase]
-        commands = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress", *steps}
+        commands = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress", "test_adjust", *steps}
         if may_move:
             commands.add("move")
             # Not offered once nothing is left to draw. With something left but no target
@@ -424,6 +472,7 @@ class PlaceholderEngine:
                 *(self._move_choices(active) if may_move else ()),
                 *discoveries,
                 *self._suppress_choices(active),
+                *self._adjust_choices(active),
             ),
         )
 
@@ -473,6 +522,14 @@ class PlaceholderEngine:
                 "skill_id": skill_id,
                 "suppressed": skill_id in owner.suppressed,
             }
+        if command == "test_adjust":
+            owner = self._players[self._player_ids[self._active_index]]
+            name = payload["value"]
+            value = getattr(owner, name) + payload["delta"]
+            if not self._within_limits(name, value):
+                raise CommandRejected("That value cannot go further.", code="out_of_range")
+            self._players = self._players.updated(owner.with_value(name, value), self._registry)
+            return {"player_id": owner.player_id, "value": name, "now": value}
         if command == "move":
             # The mover is whoever holds control, never a player named by the client.
             mover = self.interaction().control_owner
@@ -569,6 +626,7 @@ class PlaceholderEngine:
             "turns_passed": self._turns_passed,
             "test_markers": dict(self._markers),
             "skills": self._skill_states(),
+            "player_values": self._player_values(),
             "turn_progress": {
                 "phase": self._current_phase,
                 "completed": self._completed,

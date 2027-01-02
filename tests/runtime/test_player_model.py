@@ -32,8 +32,9 @@ def test_without_templates_a_player_owns_nothing():
     assert create("p1", templates=())["p1"] == Player("p1")
 
 
-def test_the_model_holds_only_identity_provenance_ownership_and_suppression():
-    assert [f.name for f in fields(Player)] == ["player_id", "template_id", "skill_ids", "suppressed"]
+def test_the_model_holds_only_identity_provenance_ownership_suppression_and_counted_values():
+    own = ["player_id", "template_id", "skill_ids", "suppressed"]
+    assert [f.name for f in fields(Player)] == [*own, "lives", "glory", "food", "wood", "stone"]
 
 
 @pytest.mark.parametrize(

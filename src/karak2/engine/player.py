@@ -1,4 +1,4 @@
-"""The players of one game: who they are, and which skills they own.
+"""The players of one game: who they are, which skills they own, and what they count.
 
 Game-neutral and pure: immutable values holding no rules. Names and seat ownership belong
 to the session, positions to the board, and turn progress to the engine; none of them is
@@ -8,7 +8,7 @@ Documented in docs/20-architecture/domain-catalogue.adoc.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from karak2.engine.skills import SkillRegistry
@@ -23,6 +23,10 @@ def _is_id(value: object) -> bool:
     return type(value) is str and value != ""
 
 
+# The whole-number values a player has. Their limits belong to the ruleset, not here.
+VALUE_NAMES = ("lives", "glory", "food", "wood", "stone")
+
+
 # tag::player[]
 @dataclass(frozen=True)
 class Player:
@@ -31,6 +35,11 @@ class Player:
     template_id: str | None = None
     skill_ids: tuple[str, ...] = ()  # owned by this player
     suppressed: frozenset[str] = frozenset()  # owned skills that are blocked
+    lives: int = 0
+    glory: int = 0
+    food: int = 0
+    wood: int = 0
+    stone: int = 0
     # end::player[]
 
     def __post_init__(self) -> None:
@@ -46,10 +55,21 @@ class Player:
             raise PlayerError(f"Player {self.player_id!r} has a skill reference that is not an id.")
         object.__setattr__(self, "skill_ids", skill_ids)
         object.__setattr__(self, "suppressed", frozenset(suppressed))
+        for name in VALUE_NAMES:
+            value = getattr(self, name)
+            if type(value) is not int or value < 0:
+                raise PlayerError(f"Player {self.player_id!r}: {name} is a whole number, not negative.")
         if len(set(self.skill_ids)) != len(self.skill_ids):
             raise PlayerError(f"Player {self.player_id!r} owns a skill twice.")
         if not self.suppressed <= set(self.skill_ids):
             raise PlayerError(f"Player {self.player_id!r} can only have owned skills suppressed.")
+
+    def with_value(self, name: str, value: int) -> Player:
+        """The same player with one of the counted values set."""
+
+        if name not in VALUE_NAMES:
+            raise PlayerError(f"There is no player value {name!r}.")
+        return replace(self, **{name: value})
 
     def with_suppression_toggled(self, skill_id: str) -> Player:
         """The same player with an owned skill blocked, or restored."""
@@ -74,7 +94,11 @@ class Players:
 
     @classmethod
     def create(
-        cls, player_ids: Iterable[str], registry: SkillRegistry, template_ids: Sequence[str]
+        cls,
+        player_ids: Iterable[str],
+        registry: SkillRegistry,
+        template_ids: Sequence[str],
+        values: Mapping[str, int] | None = None,
     ) -> Players:
         """Players at setup: the templates in turn, in seat order, each copied once."""
 
@@ -82,13 +106,16 @@ class Players:
         if unknown:
             raise PlayerError(f"Unknown templates: {unknown}.")
         templates = [registry.templates[t] for t in template_ids]
+        values = dict(values or {})
+        if not set(values) <= set(VALUE_NAMES):
+            raise PlayerError(f"Unknown player values: {sorted(set(values) - set(VALUE_NAMES))}.")
         members = []
         for seat, player_id in enumerate(player_ids):
             if templates:
                 template = templates[seat % len(templates)]
-                members.append(Player(player_id, template.template_id, template.skill_ids))
+                members.append(Player(player_id, template.template_id, template.skill_ids, **values))
             else:
-                members.append(Player(player_id))
+                members.append(Player(player_id, **values))
         return cls(tuple(members))
 
     def require_known(self, registry: SkillRegistry) -> Players:

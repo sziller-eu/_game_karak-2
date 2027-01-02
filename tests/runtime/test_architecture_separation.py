@@ -113,7 +113,7 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in discovery if n.startswith("karak2")} == {"karak2.engine.board"}
     population = imports_of(PACKAGE / "engine" / "population.py")
     assert {n for n in population if n.startswith("karak2")} == {"karak2.engine.entities", "karak2.engine.tiles"}
-    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py", "trade_registry.py"):
+    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py", "trade_registry.py", "dice_registry.py"):
         assert imports_of(PACKAGE / "engines" / name) == set()  # data only
 
 
@@ -176,7 +176,7 @@ def test_scaffold_commands_belong_only_to_the_prototype_engines():
 
 
 def test_scaffold_command_names_appear_only_in_the_placeholder_module():
-    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra|test_suppress")
+    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra|test_suppress|test_adjust")
     offenders = [
         str(path.relative_to(PACKAGE))
         for path in sorted(PACKAGE.rglob("*.py"))
@@ -206,13 +206,16 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     board_model |= {PACKAGE / "engine" / "population.py"}
     # The entity registry is the one accepted place that names monster tokens.
     entity_model = {PACKAGE / "engines" / "entity_registry.py"}
+    # The dice supply counts the army dice.
+    dice_supply = PACKAGE / "engines" / "dice_registry.py"
+    assert _offenders(re.compile(mechanics.pattern.replace("dice|", "")), [dice_supply]) == []
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
     # The loader names the definition files and the values they may use, some of which are mechanics words.
     loader = PACKAGE / "engines" / "content_loader.py"
     without_values = re.compile(mechanics.pattern.replace("tile|", "").replace("treasure|", "").replace("combat|", "").replace("dice|", ""))
     assert _offenders(without_values, [loader]) == []
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
-    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader}]) == []
+    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader, dice_supply}]) == []
     without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))
     assert _offenders(without_tiles, sorted(board_model)) == []
     without_monsters = re.compile(mechanics.pattern.replace("tile|", "").replace("monster|", ""))
