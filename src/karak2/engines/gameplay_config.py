@@ -20,7 +20,7 @@ PROTOTYPE = Ruleset(
     content_sets=("base",),
     # A player's starting values and limits.
     max_lives=5,
-    start_glory=1,
+    start_glory=0,
     max_glory=10,
     start_resources={"food": 0, "wood": 0, "stone": 0},
 )

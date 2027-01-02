@@ -11,7 +11,7 @@ from karak2.engines.gameplay_config import PROTOTYPE
 from karak2.engines.placeholder import PlaceholderEngine
 
 SEATS = [SeatSpec("p1", "Ada"), SeatSpec("p2", "Bea")]
-START = {"lives": 5, "max_lives": 5, "glory": 1, "food": 0, "wood": 0, "stone": 0}
+START = {"lives": 5, "max_lives": 5, "glory": 0, "food": 0, "wood": 0, "stone": 0}
 
 
 def game(**rules):
@@ -66,6 +66,7 @@ def test_a_value_does_not_pass_its_limit(value, delta):
 
 def test_glory_stays_between_nothing_and_the_most():
     engine = game(max_glory=2)
+    adjust(engine, "glory", 1)
     adjust(engine, "glory", 1)
     assert ("glory", 1) not in offered(engine)
 
