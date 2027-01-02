@@ -1,0 +1,167 @@
+# The pictures of each die, by face. A die may have several picture sets (the hero die has one
+# per colour). File names only: the pictures are local and never committed.
+
+hero_black:
+  die: hero
+  faces:
+    skull_2: diceface_hero_black_skull_2.png
+    skull_1: diceface_hero_black_skull_1.png
+    skull_1_sword_1: diceface_hero_black_skull_1_sword_1.png
+    sword_1: diceface_hero_black_sword_1.png
+    sword_2: diceface_hero_black_sword_2.png
+    sword_3: diceface_hero_black_sword_3.png
+
+hero_brown:
+  die: hero
+  faces:
+    skull_2: diceface_hero_brown_skull_2.png
+    skull_1: diceface_hero_brown_skull_1.png
+    skull_1_sword_1: diceface_hero_brown_skull_1_sword_1.png
+    sword_1: diceface_hero_brown_sword_1.png
+    sword_2: diceface_hero_brown_sword_2.png
+    sword_3: diceface_hero_brown_sword_3.png
+
+hero_burgundy:
+  die: hero
+  faces:
+    skull_2: diceface_hero_burgundy_skull_2.png
+    skull_1: diceface_hero_burgundy_skull_1.png
+    skull_1_sword_1: diceface_hero_burgundy_skull_1_sword_1.png
+    sword_1: diceface_hero_burgundy_sword_1.png
+    sword_2: diceface_hero_burgundy_sword_2.png
+    sword_3: diceface_hero_burgundy_sword_3.png
+
+hero_forest:
+  die: hero
+  faces:
+    skull_2: diceface_hero_forest_skull_2.png
+    skull_1: diceface_hero_forest_skull_1.png
+    skull_1_sword_1: diceface_hero_forest_skull_1_sword_1.png
+    sword_1: diceface_hero_forest_sword_1.png
+    sword_2: diceface_hero_forest_sword_2.png
+    sword_3: diceface_hero_forest_sword_3.png
+
+hero_gold:
+  die: hero
+  faces:
+    skull_2: diceface_hero_gold_skull_2.png
+    skull_1: diceface_hero_gold_skull_1.png
+    skull_1_sword_1: diceface_hero_gold_skull_1_sword_1.png
+    sword_1: diceface_hero_gold_sword_1.png
+    sword_2: diceface_hero_gold_sword_2.png
+    sword_3: diceface_hero_gold_sword_3.png
+
+hero_ivory:
+  die: hero
+  faces:
+    skull_2: diceface_hero_ivory_skull_2.png
+    skull_1: diceface_hero_ivory_skull_1.png
+    skull_1_sword_1: diceface_hero_ivory_skull_1_sword_1.png
+    sword_1: diceface_hero_ivory_sword_1.png
+    sword_2: diceface_hero_ivory_sword_2.png
+    sword_3: diceface_hero_ivory_sword_3.png
+
+hero_lime:
+  die: hero
+  faces:
+    skull_2: diceface_hero_lime_skull_2.png
+    skull_1: diceface_hero_lime_skull_1.png
+    skull_1_sword_1: diceface_hero_lime_skull_1_sword_1.png
+    sword_1: diceface_hero_lime_sword_1.png
+    sword_2: diceface_hero_lime_sword_2.png
+    sword_3: diceface_hero_lime_sword_3.png
+
+hero_navy:
+  die: hero
+  faces:
+    skull_2: diceface_hero_navy_skull_2.png
+    skull_1: diceface_hero_navy_skull_1.png
+    skull_1_sword_1: diceface_hero_navy_skull_1_sword_1.png
+    sword_1: diceface_hero_navy_sword_1.png
+    sword_2: diceface_hero_navy_sword_2.png
+    sword_3: diceface_hero_navy_sword_3.png
+
+hero_purple:
+  die: hero
+  faces:
+    skull_2: diceface_hero_purple_skull_2.png
+    skull_1: diceface_hero_purple_skull_1.png
+    skull_1_sword_1: diceface_hero_purple_skull_1_sword_1.png
+    sword_1: diceface_hero_purple_sword_1.png
+    sword_2: diceface_hero_purple_sword_2.png
+    sword_3: diceface_hero_purple_sword_3.png
+
+hero_royal_blue:
+  die: hero
+  faces:
+    skull_2: diceface_hero_royal_blue_skull_2.png
+    skull_1: diceface_hero_royal_blue_skull_1.png
+    skull_1_sword_1: diceface_hero_royal_blue_skull_1_sword_1.png
+    sword_1: diceface_hero_royal_blue_sword_1.png
+    sword_2: diceface_hero_royal_blue_sword_2.png
+    sword_3: diceface_hero_royal_blue_sword_3.png
+
+hero_teal:
+  die: hero
+  faces:
+    skull_2: diceface_hero_teal_skull_2.png
+    skull_1: diceface_hero_teal_skull_1.png
+    skull_1_sword_1: diceface_hero_teal_skull_1_sword_1.png
+    sword_1: diceface_hero_teal_sword_1.png
+    sword_2: diceface_hero_teal_sword_2.png
+    sword_3: diceface_hero_teal_sword_3.png
+
+knight:
+  die: knight
+  faces:
+    skull: diceface_knight_skull.png
+    sword_1: diceface_knight_sword_1.png
+    sword_2: diceface_knight_sword_2.png
+
+archer:
+  die: archer
+  faces:
+    skull: diceface_archer_skull.png
+    sword_1: diceface_archer_sword_1.png
+    sword_2: diceface_archer_sword_2.png
+
+mage:
+  die: mage
+  faces:
+    skull: diceface_mage_skull.png
+    sword_1: diceface_mage_sword_1.png
+    sword_2: diceface_mage_sword_2.png
+
+bear:
+  die: bear
+  faces:
+    blank: diceface_bear_blank.png
+    sword_1: diceface_bear_sword_1.png
+
+skeleton:
+  die: skeleton
+  faces:
+    blank: diceface_skeleton_blank.png
+    skull: diceface_skeleton_skull.png
+    sword_1: diceface_skeleton_sword_1.png
+
+titan:
+  die: titan
+  faces:
+    blank: diceface_titan_blank.png
+    sword_1: diceface_titan_sword_1.png
+    sword_2: diceface_titan_sword_2.png
+
+emperor_guard:
+  die: emperor_guard
+  faces:
+    shield: diceface_emperor_guard_shield.png
+    sword_1: diceface_emperor_guard_sword_1.png
+
+lord_of_time:
+  die: lord_of_time
+  faces:
+    hourglass: diceface_lord_of_time_hourglass.png
+    x: diceface_lord_of_time_x.png
+    sword_1: diceface_lord_of_time_sword_1.png
+    sword_2: diceface_lord_of_time_sword_2.png

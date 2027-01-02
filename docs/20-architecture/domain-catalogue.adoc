@@ -221,7 +221,7 @@ registry under `src/karak2/engines/`. Tiles, monsters, items and dice follow it.
 |Tile |`content/tiles.yaml` |`engines/tile_registry.py`, per draw pool
 |Monster army |`content/entities.yaml` |`engines/entity_registry.py`
 |Item |`content/items.yaml` |`engines/trade_registry.py` (Merchant stock only; drops follow from `loot_id`)
-|Army die |No definition yet |`engines/dice_registry.py`
+|Die |`content/dice.yaml`, pictures in `content/dice_graphics.yaml` |`engines/dice_registry.py` (army dice only)
 |===
 
 The content sets are `base`, `imperium`, `chaos` and `inferno`. The enabled ones add up, and come from
@@ -236,6 +236,14 @@ definition.
 . Add its count to each content set that brings it. Edit the registries, never regenerate them.
 . Run the tests. `content_loader` refuses unknown or missing fields, repeated keys and unknown ids. Some tests state
 token totals, which change with the counts.
+
+Die fields::
+A die has a `name`, its `faces` and its `sides`. A face states `dm` (skulls shown), `at` (swords) and `effect`: `PLAGUE`
+(the hero die's two skulls), `SHIELD`, `TIMELOOP`, `BETRAYAL` or `null`. `sides` maps 1 to 6 to a face, so a fair draw
+gives the right odds; a custom die is a new entry. The hero die shows six different faces, one per side. The sides of
+the other dice were counted from the physical dice by the Project Owner (2 January 2027). `null` is allowed for a die
+not entered yet. `dice_graphics.yaml` gives a picture for every face, in one set per die and eleven colour sets for the hero die.
+Nothing rolls a die or serves a picture yet.
 
 Item fields::
 `name` (shown to players), `item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`, `cart`), `mobile`, `str_mod`, `effect`,
