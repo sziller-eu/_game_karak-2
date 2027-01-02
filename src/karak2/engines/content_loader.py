@@ -65,6 +65,7 @@ ENTITY_FIELDS: Mapping[str, Callable[[object], bool]] = {
 }
 
 ITEM_FIELDS: Mapping[str, Callable[[object], bool]] = {
+    "name": _text,
     "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture", "amulet", "dice"),
     "mobile": _flag,
     "str_mod": _whole,

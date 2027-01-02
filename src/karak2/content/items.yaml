@@ -1,6 +1,7 @@
 # What each item is. Every loot_id in entities.yaml names one of these.
 
 fireball:
+  name: Fireball
   item_type: scroll
   mobile: true
   str_mod: 1
@@ -10,9 +11,10 @@ fireball:
   active: false
   consumed: true
   desc: enchant your weapon with fire
-  img_file: firaball.png
+  img_file: fireball.png
 
 pickpocket:
+  name: Pickpocket
   item_type: scroll
   mobile: true
   str_mod: 0
@@ -25,6 +27,7 @@ pickpocket:
   img_file: pickpocket.png
 
 soulstone-2:
+  name: Large Soul Stone
   item_type: treasure
   mobile: true
   str_mod: 0
@@ -37,11 +40,12 @@ soulstone-2:
   img_file: soulstone-2.png
 
 sword:
+  name: Sword
   item_type: weapon
   mobile: true
-  str_mod: 2
+  str_mod: 1
   effect: null
-  value: 2
+  value: 1
   price: {food: 2}
   active: false
   consumed: null
@@ -49,6 +53,7 @@ sword:
   img_file: sword.png
 
 blessing:
+  name: Blessing
   item_type: scroll
   mobile: true
   str_mod: 0
@@ -61,23 +66,51 @@ blessing:
   img_file: blessing.png
 
 hammer:
+  name: Warhammer
   item_type: weapon
   mobile: true
   str_mod: 2
   effect: null
-  value: null
+  value: 2
   price: {food: 1, wood: 1, stone: 4}
   active: false
   consumed: null
   desc: adds two to your strength
   img_file: hammer.png
 
-amulet_action:
+amulet_resource:
+  name: Amulet of Resources
   item_type: amulet
   mobile: true
   str_mod: 0
   effect: null
-  value: null
+  value: 0.2
+  price: null
+  active: false
+  consumed: false
+  desc: enhance your resource-gaining abilities
+  img_file: amulet_resource.png
+
+amulet_titan:
+  name: Amulet of the Titan
+  item_type: amulet
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: 0.2
+  price: null
+  active: false
+  consumed: false
+  desc: a powerful companion
+  img_file: amulet_titan.png
+
+amulet_action:
+  name: Amulet of Action
+  item_type: amulet
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: 0.2
   price: {wood: 3, stone: 3}
   active: false
   consumed: false
@@ -85,11 +118,12 @@ amulet_action:
   img_file: amulet_action.png
 
 amulet_glory:
+  name: Amulet of Glory
   item_type: amulet
   mobile: true
   str_mod: 0
   effect: null
-  value: null
+  value: 0.2
   price: {food: 1, wood: 1, stone: 1}
   active: false
   consumed: false
@@ -97,11 +131,12 @@ amulet_glory:
   img_file: amulet_glory.png
 
 amulet_protection:
+  name: Amulet of Protection
   item_type: amulet
   mobile: true
   str_mod: 0
   effect: null
-  value: null
+  value: 0.2
   price: {food: 2, wood: 2, stone: 2}
   active: false
   consumed: false
@@ -109,6 +144,7 @@ amulet_protection:
   img_file: amulet_protection.png
 
 crystal_of_time:
+  name: Crystal of Time
   item_type: dice
   mobile: true
   str_mod: 0
@@ -118,4 +154,4 @@ crystal_of_time:
   active: false
   consumed: false
   desc: fragmented part of the demons' powers
-  img_file: crystal_of_time.png
+  img_file: crystal-of-time.png
