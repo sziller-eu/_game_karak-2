@@ -141,13 +141,14 @@ separate from what does (Project Owner, 1 January 2027):
 |===
 |File |Holds
 |`src/karak2/content/entities.yaml` |Each kind once: name, `strength`, `loot_id`, `sort` (`LIV`, `UND`, `DEM`, `ITM`), `hp`, `injury_modes`, `img_file`. No counts.
-|`src/karak2/content/items.yaml` |Each item once. Every `loot_id` must name one.
+|`src/karak2/content/items.yaml` |Each item once, with its `price` in resources, or none. Every `loot_id` must name one. An item of type `dice` (`crystal_of_time`) never enters a hero's inventory: its token is discarded and takes no slot, and what the player holds is the die it grants (Project Owner, 1 January 2027).
+|`src/karak2/engines/trade_registry.py` |How many of each item a content set puts up for sale (Merchant module, `KR2-CHA`). Data only: nothing can be bought yet.
 |`src/karak2/engines/entity_registry.py` |How many of each kind a content set adds. The sets are those of the tile registry, and the enabled ones add up.
 |===
 +
 `content_loader` stops at start-up on an unknown or missing field, a repeated key, a wrong value or an unknown item.
 No rule reads `sort`, `hp`, `injury_modes`, `img_file` or the item fields yet, and no entity or item picture is
-served. Only the four kinds the Owner has supplied pictures for are registered: `base` has 22 tokens and the other
+served. Only the kinds the Owner has entered are registered: `base` has 23 tokens, `imperium` 4 and the other
 sets none, so the pool can run out before every tile is discovered. The ruleset's content sets select the counts;
 the ruleset's `entity_counts` applies to the synthetic engine only.
 

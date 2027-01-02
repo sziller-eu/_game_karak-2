@@ -11,12 +11,14 @@ from karak2.engine import CommandRejected, SeatSpec, ViewerContext
 from karak2.engine.entities import Entities, EntityError, InSupply, OnPlace
 from karak2.engine.population import Population, load_entity_registry, load_per_pool
 from karak2.engine.tiles import TileSetupError, load_registry
-from karak2.engines import entity_registry, tile_registry
-from karak2.engines.content_loader import ENTITY_FIELDS, ITEM_FIELDS, load_content, parse, require_items
+from karak2.engines import entity_registry, tile_registry, trade_registry
+from karak2.engines.content_loader import ENTITY_FIELDS, ITEM_FIELDS, load_content, load_tiles, parse, require_items, require_stock
 from karak2.engines.gameplay_config import PROTOTYPE
 from karak2.engines.placeholder import PlaceholderEngine
 from karak2.engines.registry_board import RegistryBoard
 from karak2.engines.starting_layout import STARTING_LAYOUT
+
+MAINTAINED = load_tiles()
 
 SEATS = [SeatSpec("p1", "Ada"), SeatSpec("p2", "Bea")]
 ENTITIES, ITEMS = load_content()
@@ -32,8 +34,8 @@ def game(pool_1=0, pool_2=0, tile="open", seed=1):
     geometry = "HEX_6A"
     names = {"start", tile}
     tiles = {name: {"geometry": geometry, "artwork_id": name.lower().replace("-", "_")} for name in names}
-    if tile in tile_registry.TILES:
-        tiles[tile]["populated"] = tile_registry.TILES[tile].get("populated", True)
+    if tile in MAINTAINED:
+        tiles[tile]["populated"] = MAINTAINED[tile].get("populated", True)
     counts = {"start": (1, 0), tile: (pool_1, pool_2)}
     source = RegistryBoard(
         tiles=tiles,
@@ -56,10 +58,10 @@ def discover(engine, q=1, r=0):
     return engine.board().describe()
 
 
-def test_the_base_set_holds_the_registered_armies():
-    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4}
-    assert REGISTRY.counts(("imperium",)) == {}
-    assert set(REGISTRY.counts(("base",))) == set(ENTITIES)
+def test_each_set_holds_its_registered_armies():
+    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4, "HammerFollowers": 1}
+    assert REGISTRY.counts(("imperium",)) == {"Ghosts": 3, "LordOfTime": 1}
+    assert set(REGISTRY.counts(("base", "imperium"))) == set(ENTITIES)
 
 
 def test_entities_and_tiles_name_the_same_game_modes():
@@ -97,13 +99,25 @@ def test_a_malformed_definition_file_is_refused(text):
 
 
 def test_loot_must_name_a_defined_item():
-    assert set(ITEMS) == {e["loot_id"] for e in ENTITIES.values()}
+    assert {e["loot_id"] for e in ENTITIES.values()} <= set(ITEMS)
     assert all(set(item) == set(ITEM_FIELDS) for item in ITEMS.values())
     with pytest.raises(EntityError):
         require_items({"A": {"loot_id": "nothing"}}, ITEMS)
 
 
-SPECIAL = tuple(t for t, entry in tile_registry.TILES.items() if not entry.get("populated", True))
+def test_the_shop_stock_is_the_merchant_modules_twelve_tokens():
+    require_stock(trade_registry.CONTENT_SETS, ITEMS)
+    assert set(trade_registry.CONTENT_SETS) == set(tile_registry.CONTENT_SETS)
+    assert sum(trade_registry.CONTENT_SETS["chaos"].values()) == 12
+
+
+@pytest.mark.parametrize("stock", [{"nothing": 1}, {"pickpocket": 1}, {"sword": -1}, {"sword": True}])
+def test_a_stock_that_cannot_be_sold_is_refused(stock):
+    with pytest.raises(EntityError):
+        require_stock({"chaos": stock}, ITEMS)
+
+
+SPECIAL = tuple(t for t, entry in MAINTAINED.items() if not entry.get("populated", True))
 
 
 def test_the_tiles_that_take_no_token_are_declared_in_the_tile_registry():
@@ -130,8 +144,8 @@ def test_malformed_entries_and_counts_are_refused(entry):
 def test_a_new_game_has_everything_in_the_pool():
     engine = game(pool_1=1)
 
-    assert view(engine)["entity_pool"] == 22 and view(engine)["entities"] == []
-    assert len(engine._entities.at(InSupply())) == 22
+    assert view(engine)["entity_pool"] == 23 and view(engine)["entities"] == []
+    assert len(engine._entities.at(InSupply())) == 23
 
 
 @pytest.mark.parametrize("pools,expected", [({"pool_1": 1}, 1), ({"pool_2": 1}, 2)])
@@ -148,7 +162,7 @@ def test_a_confirmed_tile_is_populated_by_its_pool(pools, expected):
     assert [e["entity_id"] for e in view(engine)["entities"]] == [e for e in (x.entity_id for x in engine._entities) if e in next_up]
     assert {e["place_id"] for e in view(engine)["entities"]} == {place}
     assert {e.entity_id for e in engine._entities.at(OnPlace(place))} == set(next_up)
-    assert view(engine)["entity_pool"] == 22 - expected and len(engine._entities) == 22
+    assert view(engine)["entity_pool"] == 23 - expected and len(engine._entities) == 23
 
 
 @pytest.mark.parametrize("tile", SPECIAL)
@@ -156,7 +170,7 @@ def test_special_tiles_take_no_token(tile):
     engine = game(pool_2=1, tile=tile)
     discover(engine)
 
-    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 22
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 23
 
 
 def test_an_emptying_pool_gives_what_it_has_and_discovery_goes_on(monkeypatch):
@@ -198,9 +212,9 @@ def test_undrawn_loot_stays_hidden(monkeypatch):
 
     assert len(shown) == 2
     assert {e["loot_id"] for e in shown} == {LOOT[engine._entities[e["entity_id"]].definition_id] for e in shown}
-    assert len(waiting) == 2 and not any(loot in published for loot in waiting)
+    assert len(waiting) == len(LOOT) - 2 and not any(loot in published for loot in waiting)
     assert not any(e.entity_id in published for e in engine._entities.at(InSupply()))
-    assert view(engine)["entity_pool"] == 2
+    assert view(engine)["entity_pool"] == len(LOOT) - 2
 
 
 def test_every_participant_sees_the_same_monsters():
@@ -257,7 +271,7 @@ def test_zero_populates_nothing(monkeypatch):
     engine = game(pool_1=1)
     discover(engine)
 
-    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 22
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 23
 
 
 def test_changing_the_configuration_afterwards_does_not_touch_a_game(monkeypatch):
@@ -308,7 +322,7 @@ def test_the_inventory_is_the_same_after_many_discoveries():
         engine.apply("pass_turn", {})
 
     assert sorted((e.entity_id, e.definition_id) for e in engine._entities) == registered
-    assert len(engine._entities.at(InSupply())) == 22 - 7 == view(engine)["entity_pool"]
+    assert len(engine._entities.at(InSupply())) == 23 - 7 == view(engine)["entity_pool"]
     assert len({e["entity_id"] for e in view(engine)["entities"]}) == 7
 
 
@@ -353,5 +367,5 @@ def test_games_from_one_source_have_their_own_entities():
     untouched = second._entities
     discover(first, 0, 1)
 
-    assert second._entities is untouched and view(second)["entity_pool"] == 22
+    assert second._entities is untouched and view(second)["entity_pool"] == 23
     assert not {e.entity_id for e in first._entities} & {e.entity_id for e in second._entities}

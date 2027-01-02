@@ -14,6 +14,7 @@ from typing import Any
 import yaml
 
 from karak2.engine.entities import EntityError
+from karak2.engine.tiles import TileSetupError
 
 
 def _text(value: object) -> bool:
@@ -40,6 +41,19 @@ def _injuries(value: object) -> bool:
     return type(value) is list and bool(value) and all(v in ("combat", "key") for v in value)
 
 
+def _price(value: object) -> bool:
+    """``None`` for an item never sold, else whole quantities of at least 1 by resource."""
+
+    if value is None:
+        return True
+    return (
+        type(value) is dict
+        and bool(value)
+        and set(value) <= {"food", "wood", "stone"}
+        and all(map(_positive, value.values()))
+    )
+
+
 ENTITY_FIELDS: Mapping[str, Callable[[object], bool]] = {
     "name": _text,
     "strength": _positive,
@@ -51,11 +65,12 @@ ENTITY_FIELDS: Mapping[str, Callable[[object], bool]] = {
 }
 
 ITEM_FIELDS: Mapping[str, Callable[[object], bool]] = {
-    "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture"),
+    "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture", "amulet", "dice"),
     "mobile": _flag,
     "str_mod": _whole,
     "effect": lambda value: value is None or _text(value),
-    "value": lambda value: type(value) in (int, float) and value >= 0,
+    "value": lambda value: value is None or (type(value) in (int, float) and value >= 0),
+    "price": _price,
     "active": _flag,
     "consumed": lambda value: value is None or _flag(value),
     "desc": _text,
@@ -69,19 +84,26 @@ class _UniqueKeys(yaml.SafeLoader):
     def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
         keys = [self.construct_object(key, deep=deep) for key, _ in node.value]
         if len(set(map(repr, keys))) != len(keys):
-            raise EntityError(f"A key is written twice near line {node.start_mark.line + 1}.")
+            raise yaml.constructor.ConstructorError(None, None, "a key is written twice", node.start_mark)
         return super().construct_mapping(node, deep)
+
+
+def read_mapping(text: str, what: str, error: type[ValueError] = EntityError) -> dict:
+    """The mapping in ``text``, refusing anything unreadable or written twice."""
+
+    try:
+        data = yaml.load(text, Loader=_UniqueKeys)
+    except yaml.YAMLError as exc:
+        raise error(f"{what}: not readable YAML: {exc}") from exc
+    if not isinstance(data, dict):
+        raise error(f"{what}: definitions are a mapping from id to fields.")
+    return data
 
 
 def parse(text: str, fields: Mapping[str, Callable[[object], bool]], what: str) -> dict[str, dict[str, Any]]:
     """The definitions in ``text`` by id, each holding exactly ``fields``."""
 
-    try:
-        data = yaml.load(text, Loader=_UniqueKeys)
-    except yaml.YAMLError as exc:
-        raise EntityError(f"{what}: not readable YAML: {exc}") from exc
-    if not isinstance(data, dict):
-        raise EntityError(f"{what}: definitions are a mapping from id to fields.")
+    data = read_mapping(text, what)
     for definition_id, raw in data.items():
         if not _text(definition_id) or not isinstance(raw, dict) or set(raw) != set(fields):
             raise EntityError(f"{what}: {definition_id!r} takes exactly {', '.join(fields)}.")
@@ -97,6 +119,17 @@ def require_items(entities: Mapping[str, Mapping[str, Any]], items: Mapping[str,
             raise EntityError(f"{definition_id!r} names an unknown item: {entity['loot_id']!r}.")
 
 
+def require_stock(content_sets: Mapping[str, Mapping[str, int]], items: Mapping[str, Mapping[str, Any]]) -> None:
+    """Everything put up for sale is a defined item with a price, in a whole quantity."""
+
+    for set_id, counts in content_sets.items():
+        for item_id, count in counts.items():
+            if item_id not in items or items[item_id]["price"] is None:
+                raise EntityError(f"Content set {set_id!r} sells {item_id!r}, which is not an item with a price.")
+            if not _whole(count):
+                raise EntityError(f"Content set {set_id!r}: a count is a whole number, 0 or more.")
+
+
 def _read(name: str) -> str:
     return resources.files("karak2").joinpath("content", name).read_text(encoding="utf-8")
 
@@ -108,3 +141,9 @@ def load_content() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]
     items = parse(_read("items.yaml"), ITEM_FIELDS, "items.yaml")
     require_items(entities, items)
     return entities, items
+
+
+def load_tiles() -> dict[str, Any]:
+    """The packaged tile definitions. Their fields are checked by ``engine.tiles.load_registry``."""
+
+    return read_mapping(_read("tiles.yaml"), "tiles.yaml", TileSetupError)

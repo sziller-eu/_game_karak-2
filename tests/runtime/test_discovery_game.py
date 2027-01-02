@@ -15,8 +15,11 @@ from karak2.engine import CommandRejected, SeatSpec, ViewerContext
 from karak2.engine.board import DIRECTIONS, neighbor, positions_within
 from karak2.engine.discovery import check_conservation
 from karak2.engines import tile_registry
+from karak2.engines.content_loader import load_tiles
 from karak2.engines.placeholder import DISCOVERY_COMMANDS, PlaceholderEngine
 from karak2.engines.registry_board import RegistryBoard
+
+MAINTAINED = load_tiles()
 
 SEATS = [SeatSpec("p1", "Ada"), SeatSpec("p2", "Bea")]
 TILES = {name: {"geometry": geometry, "artwork_id": name} for name, geometry in
@@ -278,7 +281,7 @@ def test_nothing_undrawn_is_published():
     assert not hidden & {word for word in text.replace('"', " ").split()}
     drawn = project(engine)["pending_placement"]["tile_id"]
     on_board = {t["tile_id"] for t in engine.board().describe()["tiles"]}
-    assert all(name not in text for name in tile_registry.TILES if name not in on_board | {drawn})
+    assert all(name not in text for name in MAINTAINED if name not in on_board | {drawn})
 
 
 def test_the_synthetic_engine_has_no_discovery():

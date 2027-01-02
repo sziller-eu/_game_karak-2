@@ -19,9 +19,12 @@ import pytest
 from karak2.engine.board import GEOMETRIES, Board
 from karak2.engine.tiles import TileSetupError, load_layout, load_registry, set_up
 from karak2.engines import tile_registry
+from karak2.engines.content_loader import load_tiles, read_mapping
 from karak2.engines.starting_layout import START_POSITION, STARTING_LAYOUT
 
-REGISTRY = load_registry(tile_registry.TILES, tile_registry.CONTENT_SETS)
+MAINTAINED = load_tiles()
+
+REGISTRY = load_registry(MAINTAINED, tile_registry.CONTENT_SETS)
 LAYOUT = load_layout(STARTING_LAYOUT, START_POSITION, REGISTRY)
 OPTIONAL = ("imperium", "chaos", "inferno")
 SELECTIONS = [("base", *extra) for n in range(4) for extra in itertools.combinations(OPTIONAL, n)]
@@ -75,8 +78,14 @@ def test_the_registry_file_repeats_no_key():
             assert len(keys) == len(set(keys)), [k for k, n in Counter(keys).items() if n > 1]
 
 
+def test_a_tile_written_twice_in_the_definitions_is_refused():
+    line = "a: {geometry: HEX_6A, artwork_id: a}\n"
+    with pytest.raises(TileSetupError, match="written twice"):
+        read_mapping(line + line, "tiles.yaml", TileSetupError)
+
+
 def test_artwork_is_referred_to_by_id_only():
-    assert all(set(raw) - {"populated"} == {"geometry", "artwork_id"} for raw in tile_registry.TILES.values())
+    assert all(set(raw) - {"populated"} == {"geometry", "artwork_id"} for raw in MAINTAINED.values())
 
 
 def test_the_default_layout_is_three_connected_tiles_with_the_start_in_the_middle():
@@ -154,7 +163,7 @@ def test_a_layout_that_needs_too_many_fails_and_says_why():
 
 
 def test_a_tile_the_layout_omits_stays_in_its_pool():
-    registry = load_registry(tile_registry.TILES, tile_registry.CONTENT_SETS)
+    registry = load_registry(MAINTAINED, tile_registry.CONTENT_SETS)
     without_start = load_layout([place("HEX6A_w_terrain")], (0, 0), registry)
     setup = set_up(registry, without_start, ["base"], random.Random(0))
 
@@ -194,14 +203,14 @@ def test_without_a_given_source_games_differ():
 
 
 def test_setting_up_games_changes_neither_the_registry_nor_its_data():
-    before = copy.deepcopy((tile_registry.TILES, tile_registry.CONTENT_SETS, STARTING_LAYOUT))
+    before = copy.deepcopy((MAINTAINED, tile_registry.CONTENT_SETS, STARTING_LAYOUT))
     totals = dict(REGISTRY.totals(["base", "imperium"]))
 
     first = set_up(REGISTRY, LAYOUT, ["base", "imperium"], random.Random(1))
     second = set_up(REGISTRY, LAYOUT, ["base", "imperium"], random.Random(1))
 
     assert first is not second and first.stacks == second.stacks
-    assert (tile_registry.TILES, tile_registry.CONTENT_SETS, STARTING_LAYOUT) == before
+    assert (MAINTAINED, tile_registry.CONTENT_SETS, STARTING_LAYOUT) == before
     assert dict(REGISTRY.totals(["base", "imperium"])) == totals
 
 

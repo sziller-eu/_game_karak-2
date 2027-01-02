@@ -34,7 +34,10 @@ from karak2.engine.discovery import (
 )
 from karak2.engine.tiles import load_layout, load_registry, set_up
 from karak2.engines import tile_registry
+from karak2.engines.content_loader import load_tiles
 from karak2.engines.starting_layout import START_POSITION, STARTING_LAYOUT
+
+MAINTAINED = load_tiles()
 
 DEFINITIONS = {name: TileDefinition(name, exits) for name, exits in GEOMETRIES.items()}
 PLAYABLE = [name for name, exits in GEOMETRIES.items() if exits]
@@ -224,7 +227,7 @@ def test_the_board_grows_without_limit(direction):
 
 # -- 4: conservation, and games from the registry --------------------------------
 
-REGISTRY = load_registry(tile_registry.TILES, tile_registry.CONTENT_SETS)
+REGISTRY = load_registry(MAINTAINED, tile_registry.CONTENT_SETS)
 LAYOUT = load_layout(STARTING_LAYOUT, START_POSITION, REGISTRY)
 SELECTIONS = [("base",), ("base", "imperium"), ("base", "imperium", "chaos", "inferno")]
 

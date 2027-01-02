@@ -113,7 +113,7 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in discovery if n.startswith("karak2")} == {"karak2.engine.board"}
     population = imports_of(PACKAGE / "engine" / "population.py")
     assert {n for n in population if n.startswith("karak2")} == {"karak2.engine.entities", "karak2.engine.tiles"}
-    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py"):
+    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py", "trade_registry.py"):
         assert imports_of(PACKAGE / "engines" / name) == set()  # data only
 
 
@@ -207,9 +207,9 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     # The entity registry is the one accepted place that names monster tokens.
     entity_model = {PACKAGE / "engines" / "entity_registry.py"}
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
-    # The loader lists the values a definition file may use, two of which are mechanics words.
+    # The loader names the definition files and the values they may use, some of which are mechanics words.
     loader = PACKAGE / "engines" / "content_loader.py"
-    without_values = re.compile(mechanics.pattern.replace("treasure|", "").replace("combat|", ""))
+    without_values = re.compile(mechanics.pattern.replace("tile|", "").replace("treasure|", "").replace("combat|", "").replace("dice|", ""))
     assert _offenders(without_values, [loader]) == []
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
     assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader}]) == []
