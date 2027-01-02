@@ -114,7 +114,7 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in discovery if n.startswith("karak2")} == {"karak2.engine.board"}
     population = imports_of(PACKAGE / "engine" / "population.py")
     assert {n for n in population if n.startswith("karak2")} == {"karak2.engine.entities", "karak2.engine.tiles"}
-    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py", "trade_registry.py", "dice_registry.py"):
+    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py", "trade_registry.py", "dice_registry.py", "building_registry.py"):
         assert imports_of(PACKAGE / "engines" / name) == set()  # data only
 
 

@@ -1,0 +1,21 @@
+# What each city building is, with its price in resources. A content set that reprices one
+# says so in engines/building_registry.py; so do the numbers of each.
+# Base prices: the unbuilt side of the tokens. Others: KR2-CHA PDF pp. 2-3.
+
+stable: {name: Stable, price: {food: 2, wood: 1, stone: 1}}
+portal: {name: Portal, price: {wood: 2, stone: 2}}
+glory_banners: {name: Glory Banners, price: {food: 3, wood: 3}}
+military_camp: {name: Military Camp, price: {food: 1, wood: 1}}
+shooting_range: {name: Shooting Range, price: {food: 2, wood: 2}}
+wizard_tower: {name: Wizard Tower, price: {food: 3, stone: 3}}
+
+basilisk_lair: {name: "Basilisk's Lair", price: {stone: 4}}
+colossi_factory: {name: Colossi Factory, price: {wood: 3, stone: 2}}
+gryphon_aviary: {name: "Gryphon's Aviary", price: {food: 2, wood: 2, stone: 1}}
+minotaur_labyrinth: {name: Minotaur Labyrinth, price: {food: 5}}
+sentinel_grove: {name: Sentinel Grove, price: {wood: 5}}
+citadel: {name: Citadel, price: {stone: 5}}
+hospital: {name: Hospital, price: {food: 1, stone: 2}}
+inn: {name: Inn, price: {wood: 3}}
+monument: {name: Monument, price: {wood: 1, stone: 2}}
+trading_post: {name: Trading Post, price: {food: 1, wood: 2}}
