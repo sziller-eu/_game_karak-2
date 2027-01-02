@@ -64,7 +64,7 @@ def test_a_stale_or_repeated_confirmation_populates_once():
     for stale in (revision, done["revision"]):
         assert send(client, host, game, "confirm_placement", revision=stale).status_code == 409
     assert state(client, host).json() == done
-    assert len(done["game"]["entities"]) == 1 and done["game"]["entity_pool"] == 22
+    assert len(done["game"]["entities"]) == 1 and done["game"]["entity_pool"] == 35
     assert state(client, guest).json()["game"]["entities"] == done["game"]["entities"]
 
 

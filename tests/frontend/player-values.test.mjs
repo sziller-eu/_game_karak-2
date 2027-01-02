@@ -32,3 +32,10 @@ test("a change is found only where the server offers it", () => {
   assert.equal(adjustmentFor(offered, "food", 1), offered[0]);
   assert.equal(adjustmentFor(offered, "food", -1), null);
 });
+
+test("a card names what its player holds", () => {
+  const held = { p2: [{ name: "Sword" }, { name: "Amulet of Glory" }] };
+  const cards = roomModel(state({ player_values: { p1: values, p2: values }, player_items: held })).cards;
+
+  assert.deepEqual(cards.map((c) => c.items), [[], ["Sword", "Amulet of Glory"]]);
+});

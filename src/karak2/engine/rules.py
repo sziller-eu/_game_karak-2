@@ -43,6 +43,10 @@ class Ruleset:
     start_glory: int = 0
     max_glory: int = 10
     start_resources: Mapping[str, int] = field(default_factory=dict)
+    # How many of each item type a player holds; ``None`` is no limit. Other types are not held.
+    item_limits: Mapping[str, int | None] = field(default_factory=dict)
+    # Item types that use the slots of another type.
+    shared_slots: Mapping[str, str] = field(default_factory=dict)
     # end::ruleset[]
 
     def __post_init__(self) -> None:
@@ -69,6 +73,12 @@ class Ruleset:
             type(v) is int and v >= 0 for v in self.start_resources.values()
         ):
             raise RulesetError("Starting resources are food, wood or stone, as whole numbers, not negative.")
+        object.__setattr__(self, "item_limits", MappingProxyType(dict(self.item_limits)))
+        if not all(v is None or (type(v) is int and v >= 0) for v in self.item_limits.values()):
+            raise RulesetError("An item limit is a whole number, 0 or more, or none.")
+        object.__setattr__(self, "shared_slots", MappingProxyType(dict(self.shared_slots)))
+        if not set(self.shared_slots.values()) <= set(self.item_limits) or set(self.shared_slots) & set(self.item_limits):
+            raise RulesetError("A shared slot belongs to a type with a limit, and its user has none of its own.")
         if not self.ruleset_id:
             raise RulesetError("A ruleset needs an id.")
         if not _is_count(self.combination_allowance):

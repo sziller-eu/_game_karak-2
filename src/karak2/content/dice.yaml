@@ -1,0 +1,79 @@
+# What each die is. `faces` lists what may come up: `dm` is the skulls shown, `at` the swords,
+# `effect` anything else the face does (no code acts on it yet). `sides` says which face is on
+# each of the six sides, so a fair 1-6 draw picks a face with the right odds. `sides: null`
+# means the physical die is not entered yet: it cannot be rolled.
+# Pictures are in dice_graphics.yaml.
+
+hero:
+  name: Hero Die
+  faces:
+    skull_2: {dm: 2, at: 0, effect: PLAGUE}
+    skull_1: {dm: 1, at: 0, effect: null}
+    skull_1_sword_1: {dm: 1, at: 1, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+    sword_2: {dm: 0, at: 2, effect: null}
+    sword_3: {dm: 0, at: 3, effect: null}
+  sides: {1: skull_2, 2: skull_1, 3: skull_1_sword_1, 4: sword_1, 5: sword_2, 6: sword_3}
+
+knight:
+  name: Knight Die
+  faces:
+    skull: {dm: 1, at: 0, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+    sword_2: {dm: 0, at: 2, effect: null}
+  sides: {1: skull, 2: sword_1, 3: sword_1, 4: sword_1, 5: sword_1, 6: sword_2}
+
+archer:
+  name: Archer Die
+  faces:
+    skull: {dm: 1, at: 0, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+    sword_2: {dm: 0, at: 2, effect: null}
+  sides: {1: skull, 2: skull, 3: sword_1, 4: sword_1, 5: sword_2, 6: sword_2}
+
+mage:
+  name: Mage Die
+  faces:
+    skull: {dm: 1, at: 0, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+    sword_2: {dm: 0, at: 2, effect: null}
+  sides: {1: skull, 2: skull, 3: sword_1, 4: sword_2, 5: sword_2, 6: sword_2}
+
+bear:
+  name: Bear Die
+  faces:
+    blank: {dm: 0, at: 0, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+  sides: {1: blank, 2: blank, 3: sword_1, 4: sword_1, 5: sword_1, 6: sword_1}
+
+skeleton:
+  name: Skeleton Die
+  faces:
+    blank: {dm: 0, at: 0, effect: null}
+    skull: {dm: 1, at: 0, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+  sides: {1: blank, 2: skull, 3: skull, 4: sword_1, 5: sword_1, 6: sword_1}
+
+titan:
+  name: Titan Die
+  faces:
+    blank: {dm: 0, at: 0, effect: null}
+    sword_1: {dm: 0, at: 1, effect: null}
+    sword_2: {dm: 0, at: 2, effect: null}
+  sides: {1: blank, 2: sword_1, 3: sword_1, 4: sword_2, 5: sword_2, 6: sword_2}
+
+emperor_guard:
+  name: Emperor's Guard Die
+  faces:
+    shield: {dm: 0, at: 0, effect: SHIELD}
+    sword_1: {dm: 0, at: 1, effect: null}
+  sides: {1: shield, 2: shield, 3: sword_1, 4: sword_1, 5: sword_1, 6: sword_1}
+
+lord_of_time:
+  name: Lord of Time Die
+  faces:
+    hourglass: {dm: 0, at: 0, effect: TIMELOOP}
+    x: {dm: 0, at: 0, effect: BETRAYAL}
+    sword_1: {dm: 0, at: 1, effect: null}
+    sword_2: {dm: 0, at: 2, effect: null}
+  sides: {1: hourglass, 2: hourglass, 3: x, 4: sword_1, 5: sword_1, 6: sword_2}

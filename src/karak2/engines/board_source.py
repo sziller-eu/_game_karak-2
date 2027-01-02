@@ -5,11 +5,13 @@ The gameplay logic is in ``placeholder`` and is the same for every source.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from karak2.engine.board import BoardSnapshot
 from karak2.engine.discovery import DrawPools
+from karak2.engine.holdings import Item
 from karak2.engine.population import Population
 from karak2.engine.rules import Ruleset
 from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
@@ -26,6 +28,8 @@ class PreparedBoard:
     pools: DrawPools | None = None
     # The entities that discovered places are populated from; ``None`` for no population.
     population: Population | None = None
+    # What the item face of each token is, by item id.
+    items: Mapping[str, Item] = field(default_factory=dict)
 
 
 class BoardSource(Protocol):

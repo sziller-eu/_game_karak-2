@@ -128,11 +128,23 @@ def populate(
     return entities
 
 
-def describe_entities(entities: Entities, catalogue: EntityCatalogue) -> list[dict[str, Any]]:
-    """What everyone sees of the entities on places: both faces of each token, never the pool."""
+def describe_entities(
+    entities: Entities, catalogue: EntityCatalogue, items: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """What everyone sees of the entities on places, never the pool: both faces of a token whose
+    army stands, and the item alone once its item face is up."""
 
+    items = items or {}
     return [
         {
+            "entity_id": entity.entity_id,
+            "place_id": entity.location.place_id,
+            "name": items[catalogue[entity.definition_id].item.category].name,
+            "item_type": items[catalogue[entity.definition_id].item.category].item_type,
+            "loot_id": catalogue[entity.definition_id].item.category,
+        }
+        if entity.item_up
+        else {
             "entity_id": entity.entity_id,
             "place_id": entity.location.place_id,
             "name": catalogue[entity.definition_id].name,

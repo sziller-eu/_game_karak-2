@@ -13,6 +13,7 @@ from typing import Any
 from karak2.engine.board import Board, BoardSnapshot, Position, positions_within
 from karak2.engine.discovery import DrawPools, widened
 from karak2.engine.entities import Entities
+from karak2.engine.holdings import Item
 from karak2.engine.population import Population, entity_pool, load_entity_registry, load_per_pool
 from karak2.engine.rules import Ruleset
 from karak2.engine.tiles import TileSetup, load_layout, load_registry, set_up
@@ -43,6 +44,7 @@ class RegistryBoard:
         self._rng = rng
         definitions, items = load_content()
         require_stock(trade_registry.CONTENT_SETS, items)
+        self._items = {k: Item(k, v["name"], v["item_type"], v["mobile"]) for k, v in items.items()}
         self._entities = load_entity_registry(
             {k: {f: v[f] for f in ("name", "strength", "loot_id")} for k, v in definitions.items()},
             entity_registry.CONTENT_SETS,
@@ -77,4 +79,5 @@ class RegistryBoard:
             widened(snapshot.require_players(player_ids)),
             pools=DrawPools(*supply.stacks),
             population=self._population(rules),
+            items=self._items,
         )

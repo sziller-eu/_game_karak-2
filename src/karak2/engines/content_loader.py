@@ -66,7 +66,7 @@ ENTITY_FIELDS: Mapping[str, Callable[[object], bool]] = {
 
 ITEM_FIELDS: Mapping[str, Callable[[object], bool]] = {
     "name": _text,
-    "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture", "amulet", "dice"),
+    "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture", "amulet", "dice", "cart"),
     "mobile": _flag,
     "str_mod": _whole,
     "effect": lambda value: value is None or _text(value),
@@ -76,6 +76,15 @@ ITEM_FIELDS: Mapping[str, Callable[[object], bool]] = {
     "consumed": lambda value: value is None or _flag(value),
     "desc": _text,
     "img_file": _text,
+}
+
+
+DIE_SIDES = 6
+
+FACE_FIELDS: Mapping[str, Callable[[object], bool]] = {
+    "dm": _whole,
+    "at": _whole,
+    "effect": lambda value: value is None or _text(value),
 }
 
 
@@ -131,6 +140,49 @@ def require_stock(content_sets: Mapping[str, Mapping[str, int]], items: Mapping[
                 raise EntityError(f"Content set {set_id!r}: a count is a whole number, 0 or more.")
 
 
+def parse_dice(text: str) -> dict[str, dict[str, Any]]:
+    """The die definitions in ``text`` by id: the faces, and which face is on which side."""
+
+    data = read_mapping(text, "dice.yaml")
+    for die_id, die in data.items():
+        if not _text(die_id) or not isinstance(die, dict) or set(die) != {"name", "faces", "sides"}:
+            raise EntityError(f"dice.yaml: {die_id!r} takes exactly name, faces, sides.")
+        faces, sides = die["faces"], die["sides"]
+        if not _text(die["name"]) or not isinstance(faces, dict) or not faces:
+            raise EntityError(f"dice.yaml: {die_id!r} needs a name and faces.")
+        for face_id, face in faces.items():
+            if not _text(face_id) or not isinstance(face, dict) or set(face) != set(FACE_FIELDS):
+                raise EntityError(f"dice.yaml: {die_id!r} face {face_id!r} takes exactly {', '.join(FACE_FIELDS)}.")
+            if not all(accepts(face[name]) for name, accepts in FACE_FIELDS.items()):
+                raise EntityError(f"dice.yaml: {die_id!r} face {face_id!r} has a bad value.")
+        if sides is None:  # not entered yet
+            continue
+        numbers = range(1, DIE_SIDES + 1)
+        if not isinstance(sides, dict) or not all(map(_positive, sides)) or set(sides) != set(numbers):
+            raise EntityError(f"dice.yaml: {die_id!r} has sides 1 to {DIE_SIDES}, or null.")
+        if not all(map(_text, sides.values())) or set(sides.values()) != set(faces):
+            raise EntityError(f"dice.yaml: the sides of {die_id!r} show each of its faces and no other.")
+    return data
+
+
+def parse_dice_graphics(text: str, dice: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The picture sets in ``text`` by id, each with one picture for every face of its die."""
+
+    data = read_mapping(text, "dice_graphics.yaml")
+    for set_id, pictures in data.items():
+        if not _text(set_id) or not isinstance(pictures, dict) or set(pictures) != {"die", "faces"}:
+            raise EntityError(f"dice_graphics.yaml: {set_id!r} takes exactly die, faces.")
+        die_id, files = pictures["die"], pictures["faces"]
+        if not _text(die_id) or die_id not in dice:
+            raise EntityError(f"dice_graphics.yaml: {set_id!r} names an unknown die: {die_id!r}.")
+        if not isinstance(files, dict) or set(files) != set(dice[die_id]["faces"]) or not all(map(_text, files.values())):
+            raise EntityError(f"dice_graphics.yaml: {set_id!r} takes one picture for each face of {die_id!r}.")
+    missing = set(dice) - {pictures["die"] for pictures in data.values()}
+    if missing:
+        raise EntityError(f"dice_graphics.yaml: no pictures for {', '.join(sorted(missing))}.")
+    return data
+
+
 def _read(name: str) -> str:
     return resources.files("karak2").joinpath("content", name).read_text(encoding="utf-8")
 
@@ -148,3 +200,10 @@ def load_tiles() -> dict[str, Any]:
     """The packaged tile definitions. Their fields are checked by ``engine.tiles.load_registry``."""
 
     return read_mapping(_read("tiles.yaml"), "tiles.yaml", TileSetupError)
+
+
+def load_dice() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """The packaged die definitions and their pictures, checked against each other."""
+
+    dice = parse_dice(_read("dice.yaml"))
+    return dice, parse_dice_graphics(_read("dice_graphics.yaml"), dice)

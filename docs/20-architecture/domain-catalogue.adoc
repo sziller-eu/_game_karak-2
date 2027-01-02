@@ -148,8 +148,8 @@ separate from what does (Project Owner, 1 January 2027):
 +
 `content_loader` stops at start-up on an unknown or missing field, a repeated key, a wrong value or an unknown item.
 No rule reads `sort`, `hp`, `injury_modes`, `img_file` or the item fields yet, and no entity or item picture is
-served. Only the kinds the Owner has entered are registered: `base` has 23 tokens, `imperium` 4 and the other
-sets none, so the pool can run out before every tile is discovered. The ruleset's content sets select the counts;
+served. Only the kinds the Owner has entered are registered: `base` has all 36 tokens of `KR2-BASE` (PDF p. 2),
+`imperium` 4 and the other sets none, so the pool can run out before every tile is discovered. The ruleset's content sets select the counts;
 the ruleset's `entity_counts` applies to the synthetic engine only.
 
 Inventory::
@@ -187,7 +187,7 @@ Decisions and confirmed content (Project Owner, 31 December 2026)::
 
 |Dark Dryad rewards
 |Confirmed physical content
-|The five Dark Dryad tokens carry five different rewards. (They are not in the registered content at present.)
+|The five Dark Dryad tokens carry five different rewards, one per amulet. All five are registered, strength 3.
 
 |Dark General's tile
 |Confirmed physical content
@@ -201,7 +201,8 @@ there, for the record: `KR2-BASE` states that loot is shown on a token's back (P
 tokens (PDF p. 2) and five amulets guarded by dryads, but does not state the pairing; a local scan showed each
 amulet on a Dryad's front as well.
 +
-Entering a populated tile has no effect yet: no combat, loot or glory.
+Entering a populated tile has no effect yet: no combat or glory. Loot is handled by test commands only
+(<<player-plan,player plan>>, step 2).
 
 Not entities::
 Landscape tiles stay in the board model. Unit dice and resources are interchangeable counts. Buildings, cities, single special objects, mounts and event cards are deferred.
@@ -220,15 +221,15 @@ registry under `src/karak2/engines/`. Tiles, monsters, items and dice follow it.
 |Tile |`content/tiles.yaml` |`engines/tile_registry.py`, per draw pool
 |Monster army |`content/entities.yaml` |`engines/entity_registry.py`
 |Item |`content/items.yaml` |`engines/trade_registry.py` (Merchant stock only; drops follow from `loot_id`)
-|Army die |No definition yet |`engines/dice_registry.py`
+|Die |`content/dice.yaml`, pictures in `content/dice_graphics.yaml` |`engines/dice_registry.py` (army dice only)
 |===
 
 The content sets are `base`, `imperium`, `chaos` and `inferno`. The enabled ones add up, and come from
 `content_sets` of the ruleset in `engines/gameplay_config.py`.
 
 To add or change content::
-. Define it once under an id that is never repeated. Monster ids and names are plural, because a token stands for an
-army (`SkeletonWarriors`). Item ids are lower case and descriptive.
+. Define it once under an id that is never repeated. A monster id and name are plural where the token shows a group
+(`SkeletonWarriors`) and singular where it shows one figure (`SkeletonRider`, `EnvoyOfDeath`, the dryads). Item ids are lower case and descriptive.
 . A new monster states its own `sort` (`LIV`, `UND`, `DEM` for demons, `ITM`); nothing derives it.
 . A monster's `loot_id` must name an item. One kind always drops the same loot; a variant with other loot is another
 definition.
@@ -236,8 +237,16 @@ definition.
 . Run the tests. `content_loader` refuses unknown or missing fields, repeated keys and unknown ids. Some tests state
 token totals, which change with the counts.
 
+Die fields::
+A die has a `name`, its `faces` and its `sides`. A face states `dm` (skulls shown), `at` (swords) and `effect`: `PLAGUE`
+(the hero die's two skulls), `SHIELD`, `TIMELOOP`, `BETRAYAL` or `null`. `sides` maps 1 to 6 to a face, so a fair draw
+gives the right odds; a custom die is a new entry. The hero die shows six different faces, one per side. The sides of
+the other dice were counted from the physical dice by the Project Owner (2 January 2027). `null` is allowed for a die
+not entered yet. `dice_graphics.yaml` gives a picture for every face, in one set per die and eleven colour sets for the hero die.
+Nothing rolls a die or serves a picture yet.
+
 Item fields::
-`name` (shown to players), `item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`), `mobile`, `str_mod`, `effect`,
+`name` (shown to players), `item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`, `cart`), `mobile`, `str_mod`, `effect`,
 `value`, `price` (`null`, or positive `food`, `wood`, `stone`), `active`, `consumed`, `desc`, `img_file`. `effect`
 names a future behaviour; no code acts on it yet. Pictures are local and never committed. The Owner adds items as their pictures
 arrive; each change is checked for spelling and against the rulebooks (Project Owner, 2 January 2027).
@@ -349,8 +358,8 @@ The one-owner-per-fact table of the <<player-model,player model>> and the accept
 [[player-plan]]
 === Plan: player, city and dice
 
-https://github.com/sziller-eu/_game_karak-2/issues/65[Issue 65]. *Step 1 of the <<player-build-order,build order>> is
-implemented; no later step is authorized.* Once built, it replaces "unit dice ... are interchangeable counts" and the deferral of
+https://github.com/sziller-eu/_game_karak-2/issues/65[Issue 65]. *Step 1 of the <<player-build-order,build order>> and
+the items half of step 2 are implemented; the rest is not authorized.* Once built, it replaces "unit dice ... are interchangeable counts" and the deferral of
 cities and single special objects under <<entity-model,the entity model>>.
 
 ==== Project Owner decisions, 1 January 2027
@@ -436,6 +445,25 @@ no resources. Every participant sees every player's values (`player_values`). Th
 
 Consequences for step 2 (derived, not yet authorized): a token must record whether its monster or item side is up,
 and picking up into a full slot swaps with the tile. Sub-rounds belong to combat, which is not designed.
+
+Step 2, increment 1 as built (https://github.com/sziller-eu/_game_karak-2/issues/74[issue 74], Owner's go-ahead, 2 January 2027)::
+On `registry_board`, `karak2.engine.holdings` turns a beaten army's token item side up on its tile, and lets a player
+take an item from their own tile or put one there. An entity carries which face is up (`item_up`). A `dice` item's token
+is discarded; the die it stands for is not tracked until increment 2. Limits are `item_limits` of the ruleset: 2
+weapons, 3 scrolls, 1 amulet, Soul Stones unlimited (`KR2-BASE`, PDF p. 11); a resource cart uses a scroll slot
+(`shared_slots`). With no room, picking up names one from the same slots to leave. Held items are published to everyone (`player_items`). The commands `test_defeat`, `test_pick_up`
+and `test_drop` stand in for combat and the action economy: they cost nothing and do not end the turn. No item has an
+effect, and glory does not change.
+
+[[resource-cart]]
+Resource cart (Project Owner, 2 January 2027)::
+A consumable item of its own type, `cart`, picked up into a spell slot. This *differs from the published rule*:
+`KR2-BASE` has the player take any three resources at once and discard the token. Using a cart is not implemented.
+
+Swap action (Project Owner, 2 January 2027)::
+An inventory *swap* as in Karak 1 is needed, so that a cart can be taken up with the slots full. Increment 1 offers one
+step of it (pick up one item, leave another); Karak 1's free, reversible swapping between the slots and the tile is
+still to be built.
 
 ==== Ideas and later directions
 

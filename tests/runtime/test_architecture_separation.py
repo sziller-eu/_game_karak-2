@@ -15,7 +15,7 @@ import pytest
 
 from karak2.engine import GameEngine
 from karak2.engines import ENGINE_FACTORIES, create_engine
-from karak2.engines.placeholder import DISCOVERY_COMMANDS, SCAFFOLD_COMMANDS, PlaceholderEngine
+from karak2.engines.placeholder import DISCOVERY_COMMANDS, ITEM_COMMANDS, SCAFFOLD_COMMANDS, PlaceholderEngine
 
 PACKAGE = Path(__file__).resolve().parents[2] / "src" / "karak2"
 STDLIB = set(sys.stdlib_module_names)
@@ -86,6 +86,7 @@ def test_the_placeholder_engine_imports_only_the_contract():
         "karak2.engine",
         "karak2.engine.discovery",
         "karak2.engine.entities",
+        "karak2.engine.holdings",
         "karak2.engine.player",
         "karak2.engine.population",
         "karak2.engine.rules",
@@ -170,13 +171,13 @@ def test_scaffold_commands_belong_only_to_the_prototype_engines():
         assert engine.engine_id == engine_id
         if engine_id in SCAFFOLD_ENGINES:
             assert type(engine) is PlaceholderEngine  # one body of gameplay logic
-            assert declared == SCAFFOLD_COMMANDS | (DISCOVERY_COMMANDS if engine_id == "registry_board" else set())
+            assert declared == SCAFFOLD_COMMANDS | (DISCOVERY_COMMANDS | ITEM_COMMANDS if engine_id == "registry_board" else set())
         else:
             assert declared.isdisjoint(SCAFFOLD_COMMANDS), f"{engine_id} must not declare scaffold commands"
 
 
 def test_scaffold_command_names_appear_only_in_the_placeholder_module():
-    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra|test_suppress|test_adjust")
+    pattern = re.compile(r"pass_turn|finish_game|test_request|test_response|test_mark|skip_movement|test_action|skip_action|test_resolve|test_extra|test_suppress|test_adjust|test_defeat|test_pick_up|test_drop")
     offenders = [
         str(path.relative_to(PACKAGE))
         for path in sorted(PACKAGE.rglob("*.py"))
@@ -208,14 +209,19 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     entity_model = {PACKAGE / "engines" / "entity_registry.py"}
     # The dice supply counts the army dice.
     dice_supply = PACKAGE / "engines" / "dice_registry.py"
-    assert _offenders(re.compile(mechanics.pattern.replace("dice|", "")), [dice_supply]) == []
+    # Held items name the one item type that is never held.
+    holding_rules = PACKAGE / "engine" / "holdings.py"
+    assert _offenders(re.compile(mechanics.pattern.replace("dice|", "")), [dice_supply, holding_rules]) == []
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
     # The loader names the definition files and the values they may use, some of which are mechanics words.
     loader = PACKAGE / "engines" / "content_loader.py"
     without_values = re.compile(mechanics.pattern.replace("tile|", "").replace("treasure|", "").replace("combat|", "").replace("dice|", ""))
     assert _offenders(without_values, [loader]) == []
+    # The ruleset limits held items by type, Soul Stones among them.
+    ruleset_values = PACKAGE / "engines" / "gameplay_config.py"
+    assert _offenders(re.compile(mechanics.pattern.replace("treasure|", "")), [ruleset_values]) == []
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
-    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader, dice_supply}]) == []
+    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader, dice_supply, holding_rules, ruleset_values}]) == []
     without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))
     assert _offenders(without_tiles, sorted(board_model)) == []
     without_monsters = re.compile(mechanics.pattern.replace("tile|", "").replace("monster|", ""))

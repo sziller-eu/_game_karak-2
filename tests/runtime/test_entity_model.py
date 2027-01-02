@@ -103,7 +103,7 @@ def test_structure_is_checked_and_gameplay_legality_is_not():
 
 
 def test_the_model_stores_no_face_and_no_possession_list():
-    assert [f.name for f in fields(Entity)] == ["entity_id", "definition_id", "location"]
+    assert [f.name for f in fields(Entity)] == ["entity_id", "definition_id", "location", "item_up"]
     assert [f.name for f in fields(Entities)] == ["members"]
 
 

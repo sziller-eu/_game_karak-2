@@ -59,7 +59,7 @@ def discover(engine, q=1, r=0):
 
 
 def test_each_set_holds_its_registered_armies():
-    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4, "HammerFollowers": 1}
+    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4, "HammerFollowers": 1, "DryadOfAction": 1, "DryadOfGlory": 1, "DryadOfProtection": 1, "DryadOfResources": 1, "DryadOfTitan": 1, "SkeletalHulks": 3, "SkeletonRider": 5}
     assert REGISTRY.counts(("imperium",)) == {"Ghosts": 3, "LordOfTime": 1}
     assert set(REGISTRY.counts(("base", "imperium"))) == set(ENTITIES)
 
@@ -144,8 +144,8 @@ def test_malformed_entries_and_counts_are_refused(entry):
 def test_a_new_game_has_everything_in_the_pool():
     engine = game(pool_1=1)
 
-    assert view(engine)["entity_pool"] == 23 and view(engine)["entities"] == []
-    assert len(engine._entities.at(InSupply())) == 23
+    assert view(engine)["entity_pool"] == 36 and view(engine)["entities"] == []
+    assert len(engine._entities.at(InSupply())) == 36
 
 
 @pytest.mark.parametrize("pools,expected", [({"pool_1": 1}, 1), ({"pool_2": 1}, 2)])
@@ -162,7 +162,7 @@ def test_a_confirmed_tile_is_populated_by_its_pool(pools, expected):
     assert [e["entity_id"] for e in view(engine)["entities"]] == [e for e in (x.entity_id for x in engine._entities) if e in next_up]
     assert {e["place_id"] for e in view(engine)["entities"]} == {place}
     assert {e.entity_id for e in engine._entities.at(OnPlace(place))} == set(next_up)
-    assert view(engine)["entity_pool"] == 23 - expected and len(engine._entities) == 23
+    assert view(engine)["entity_pool"] == 36 - expected and len(engine._entities) == 36
 
 
 @pytest.mark.parametrize("tile", SPECIAL)
@@ -170,7 +170,7 @@ def test_special_tiles_take_no_token(tile):
     engine = game(pool_2=1, tile=tile)
     discover(engine)
 
-    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 23
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 36
 
 
 def test_an_emptying_pool_gives_what_it_has_and_discovery_goes_on(monkeypatch):
@@ -271,7 +271,7 @@ def test_zero_populates_nothing(monkeypatch):
     engine = game(pool_1=1)
     discover(engine)
 
-    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 23
+    assert view(engine)["entities"] == [] and view(engine)["entity_pool"] == 36
 
 
 def test_changing_the_configuration_afterwards_does_not_touch_a_game(monkeypatch):
@@ -322,7 +322,7 @@ def test_the_inventory_is_the_same_after_many_discoveries():
         engine.apply("pass_turn", {})
 
     assert sorted((e.entity_id, e.definition_id) for e in engine._entities) == registered
-    assert len(engine._entities.at(InSupply())) == 23 - 7 == view(engine)["entity_pool"]
+    assert len(engine._entities.at(InSupply())) == 36 - 7 == view(engine)["entity_pool"]
     assert len({e["entity_id"] for e in view(engine)["entities"]}) == 7
 
 
@@ -367,5 +367,5 @@ def test_games_from_one_source_have_their_own_entities():
     untouched = second._entities
     discover(first, 0, 1)
 
-    assert second._entities is untouched and view(second)["entity_pool"] == 23
+    assert second._entities is untouched and view(second)["entity_pool"] == 36
     assert not {e.entity_id for e in first._entities} & {e.entity_id for e in second._entities}
