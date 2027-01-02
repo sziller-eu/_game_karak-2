@@ -23,6 +23,10 @@ PROTOTYPE = Ruleset(
     start_glory=0,
     max_glory=10,
     start_resources={"food": 0, "wood": 0, "stone": 0},
+    # KR2-BASE PDF p. 11. Soul Stones ("treasure") take no slot.
+    item_limits={"weapon": 2, "scroll": 3, "amulet": 1, "treasure": None},
+    # A resource cart is carried in a spell slot (Project Owner, 2 January 2027).
+    shared_slots={"cart": "scroll"},
 )
 
 # Shows that values depend on the ruleset. No running game selects it yet.

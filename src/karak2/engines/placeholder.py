@@ -101,7 +101,8 @@ from karak2.engine.discovery import (
     rotate,
     widened,
 )
-from karak2.engine.entities import Entities, InSupply
+from karak2.engine.entities import Entities, InSupply, OnPlace
+from karak2.engine.holdings import HoldingError, Holdings
 from karak2.engine.player import VALUE_NAMES, Players
 from karak2.engine.population import describe_entities, populate
 from karak2.engine.rules import Ruleset
@@ -117,6 +118,8 @@ SCAFFOLD_COMMANDS: frozenset[str] = frozenset(
 )
 
 DISCOVERY_COMMANDS: frozenset[str] = frozenset({"discover", "rotate_placement", "confirm_placement"})
+# Stand-ins for beating an army and for what an action costs, on boards that are populated.
+ITEM_COMMANDS: frozenset[str] = frozenset({"test_defeat", "test_pick_up", "test_drop"})
 
 _PROMPTS = {
     "movement": "Move or skip movement, or end your turn.",
@@ -184,6 +187,18 @@ def _adjustment(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {"value": name, "delta": delta}
 
 
+def _one_entity(payload: Mapping[str, Any]) -> dict[str, Any]:
+    if set(payload) != {"entity_id"} or type(payload["entity_id"]) is not str:
+        raise ValueError("this command takes exactly an entity_id.")
+    return {"entity_id": payload["entity_id"]}
+
+
+def _pick_up(payload: Mapping[str, Any]) -> dict[str, Any]:
+    if not {"entity_id"} <= set(payload) <= {"entity_id", "drop_id"} or not all(type(v) is str for v in payload.values()):
+        raise ValueError("this command takes an entity_id and, with no room, a drop_id.")
+    return dict(payload)
+
+
 class PlaceholderEngine:
     engine_id = "placeholder"
 
@@ -244,6 +259,14 @@ class PlaceholderEngine:
                     "discover": CommandSpec("discover", "Prototype: discover a neighbouring position.", _position),
                     "rotate_placement": CommandSpec("rotate_placement", "Prototype: turn what was drawn.", _turn),
                     "confirm_placement": CommandSpec("confirm_placement", "Prototype: place what was drawn.", _no_payload),
+                }
+            )
+
+            self._commands.update(
+                {
+                    "test_defeat": CommandSpec("test_defeat", "Prototype: beat an army where you stand.", _one_entity),
+                    "test_pick_up": CommandSpec("test_pick_up", "Prototype: take up an item where you stand.", _pick_up),
+                    "test_drop": CommandSpec("test_drop", "Prototype: put down one of your items.", _one_entity),
                 }
             )
 
@@ -427,6 +450,74 @@ class PlaceholderEngine:
             for q, r in eligible_targets(self._board.board, self._pools, self._board.position_of(player_id))
         )
 
+    # -- items -----------------------------------------------------------------
+
+    def _holdings(self) -> Holdings | None:
+        population = self._prepared.population if self._prepared else None
+        if population is None:
+            return None
+        return Holdings(
+            population.catalogue,
+            self._prepared.items,
+            self._rules.item_limits,
+            self._player_ids,
+            {placed.instance_id for placed in self._board.board.tiles.values()},
+            self._rules.shared_slots,
+        )
+
+    def _place_of(self, player_id: str) -> str:
+        return self._board.board.tiles[self._board.position_of(player_id)].instance_id
+
+    def _item_choices(self, player_id: str) -> tuple[Choice, ...]:
+        holdings = self._holdings()
+        if holdings is None:
+            return ()
+        here = self._entities.at(OnPlace(self._place_of(player_id)))
+        held = self._entities.held_by(player_id)
+        choices = [
+            Choice("test_defeat", f"Test: defeat {holdings.catalogue[e.definition_id].name}", {"entity_id": e.entity_id})
+            for e in here
+            if not e.item_up
+        ]
+        for entity in (e for e in here if e.item_up):
+            item = holdings.item_of(entity)
+            if not holdings.can_hold(item):
+                continue
+            if holdings.room_for(self._entities, player_id, item):
+                choices.append(Choice("test_pick_up", f"Test: pick up {item.name}", {"entity_id": entity.entity_id}))
+                continue
+            choices += [
+                Choice(
+                    "test_pick_up",
+                    f"Test: pick up {item.name}, leave {holdings.item_of(mine).name}",
+                    {"entity_id": entity.entity_id, "drop_id": mine.entity_id},
+                )
+                for mine in held
+                if holdings.slot_of(holdings.item_of(mine)) == holdings.slot_of(item)
+            ]
+        choices += [
+            Choice("test_drop", f"Test: drop {holdings.item_of(e).name}", {"entity_id": e.entity_id}) for e in held
+        ]
+        # Tokens that read alike are offered once.
+        return tuple({choice.label: choice for choice in choices}.values())
+
+    def _apply_item(self, command: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        player_id = self._player_ids[self._active_index]
+        holdings, place = self._holdings(), self._place_of(player_id)
+        try:
+            if command == "test_defeat":
+                entities = holdings.defeat(self._entities, place, payload["entity_id"])
+            elif command == "test_pick_up":
+                entities = holdings.pick_up(
+                    self._entities, player_id, place, payload["entity_id"], payload.get("drop_id")
+                )
+            else:
+                entities = holdings.drop(self._entities, player_id, place, payload["entity_id"])
+        except HoldingError as exc:
+            raise CommandRejected(exc.message, code=exc.code) from exc
+        self._entities = entities
+        return {"player_id": player_id, **payload}
+
     def _ordinary_decision(self, active: str) -> PendingDecision:
         if self._pending is not None:
             return self._placement_decision()
@@ -447,6 +538,8 @@ class PlaceholderEngine:
         discoveries = self._discover_choices(active) if may_move else ()
         prompt = "Move, discover or skip movement, or end your turn." if discoveries and phase == "movement" else _PROMPTS[phase]
         commands = {"pass_turn", "test_request", "test_mark", "test_extra", "test_suppress", "test_adjust", *steps}
+        if self._holdings() is not None:
+            commands |= ITEM_COMMANDS
         if may_move:
             commands.add("move")
             # Not offered once nothing is left to draw. With something left but no target
@@ -473,6 +566,7 @@ class PlaceholderEngine:
                 *discoveries,
                 *self._suppress_choices(active),
                 *self._adjust_choices(active),
+                *self._item_choices(active),
             ),
         )
 
@@ -530,6 +624,8 @@ class PlaceholderEngine:
                 raise CommandRejected("That value cannot go further.", code="out_of_range")
             self._players = self._players.updated(owner.with_value(name, value), self._registry)
             return {"player_id": owner.player_id, "value": name, "now": value}
+        if command in ITEM_COMMANDS:
+            return self._apply_item(command, payload)
         if command == "move":
             # The mover is whoever holds control, never a player named by the client.
             mover = self.interaction().control_owner
@@ -610,7 +706,20 @@ class PlaceholderEngine:
             return {}
         return {
             "entity_pool": len(self._entities.at(InSupply())),
-            "entities": describe_entities(self._entities, population.catalogue),
+            "entities": describe_entities(self._entities, population.catalogue, self._prepared.items),
+            "player_items": self._player_items(),
+            "item_limits": dict(self._rules.item_limits),
+        }
+
+    def _player_items(self) -> dict[str, list[dict[str, str]]]:
+        holdings = self._holdings()
+        return {
+            player_id: [
+                {"entity_id": e.entity_id, "item_id": item.item_id, "name": item.name, "item_type": item.item_type}
+                for e in self._entities.held_by(player_id)
+                for item in (holdings.item_of(e),)
+            ]
+            for player_id in self._player_ids
         }
 
     # -- state -----------------------------------------------------------------

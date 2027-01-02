@@ -10,12 +10,13 @@ export const STATS = Object.freeze([
 ]);
 
 /** One card per seated player the server gave values for, in seat order. */
-export function playerCards(values, players) {
+export function playerCards(values, players, items) {
   return players
     .filter((player) => values?.[player.id])
     .map((player) => {
       const own = values[player.id];
       return {
+        items: (items?.[player.id] || []).map((item) => item.name),
         id: player.id,
         name: player.name,
         token: player.token,

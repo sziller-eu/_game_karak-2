@@ -131,6 +131,7 @@ class Entity:
     entity_id: str  # opaque: it says nothing about the definition
     definition_id: str
     location: Location = InSupply()
+    item_up: bool = False  # which face of a two-faced token is up
     # end::entity[]
 
     def __post_init__(self) -> None:
@@ -142,6 +143,8 @@ class Entity:
             _require_id(self.location.place_id, f"The place of {self.entity_id!r}")
         if type(self.location) is HeldBy:
             _require_id(self.location.player_id, f"The holder of {self.entity_id!r}")
+        if type(self.item_up) is not bool:
+            raise EntityError(f"{self.entity_id!r} has no proper face.")
 
 
 def _opaque_id() -> str:
@@ -214,6 +217,12 @@ class Entities:
         """What a player has: derived from the locations, never stored."""
 
         return self.at(HeldBy(player_id))
+
+    def turned(self, entity_id: str) -> Entities:
+        """The same entity with its item face up."""
+
+        changed = replace(self[entity_id], item_up=True)
+        return Entities(tuple(changed if e.entity_id == entity_id else e for e in self.members))
 
     def moved(
         self,

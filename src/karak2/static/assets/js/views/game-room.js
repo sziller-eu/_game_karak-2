@@ -190,6 +190,7 @@ export function createGameRoom({
       stats.set(key, { value, buttons });
       return h("div", { class: "stat" }, h("dt", {}, label), value, buttons.map(([, button]) => button));
     });
+    const held = h("p", { class: "held-items" });
     const element = h(
       "section",
       { class: "player-card", "data-player": card.id },
@@ -201,8 +202,9 @@ export function createGameRoom({
         card.name,
       ),
       h("dl", {}, rows),
+      held,
     );
-    return { element, stats };
+    return { element, stats, held };
   };
   const showCards = () => {
     playerPanel.hidden = !cards.length;
@@ -218,6 +220,7 @@ export function createGameRoom({
     for (const card of cards) {
       const view = cardViews.get(card.id);
       view.element.classList.toggle("on-turn", card.onTurn);
+      view.held.textContent = `Items: ${card.items.join(", ") || "none"}`;
       for (const stat of card.stats) {
         const { value, buttons } = view.stats.get(stat.key);
         value.textContent = stat.text;

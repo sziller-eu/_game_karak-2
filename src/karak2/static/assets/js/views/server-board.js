@@ -98,7 +98,7 @@ export function createServerBoard({
         "g",
         { class: "entity", "data-at": key, "data-entity": entity.entityId },
         s("rect", { x: n(x - 5.5), y: n(y - 5.5), width: 11, height: 11, rx: 2 }),
-        s("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" }, String(entity.strength)),
+        s("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" }, entity.strength === null ? entity.name.slice(0, 1) : String(entity.strength)),
       );
     });
   }
@@ -150,7 +150,7 @@ export function createServerBoard({
       const here = (model.occupants.get(hexKey(selected)) || []).map((p) => `${p.name} (${p.number})`).join(", ");
       const waiting = model.pending && hexKey(model.pending.at) === hexKey(selected) ? model.pending : null;
       const what = tile ? tile.tileId : waiting ? `${waiting.tileId}, awaiting placement` : "empty";
-      const met = (model.inhabitants.get(hexKey(selected)) || []).map((e) => `${e.name} (strength ${e.strength}, loot ${e.lootId.replaceAll("_", " ")})`).join(", ");
+      const met = (model.inhabitants.get(hexKey(selected)) || []).map((e) => (e.strength === null ? `${e.name} (item)` : `${e.name} (strength ${e.strength}, loot ${e.lootId.replaceAll("_", " ")})`)).join(", ");
       return `Selected (q ${selected.q}, r ${selected.r}) · ${what}${met ? ` · ${met}` : ""}${here ? ` · ${here}` : ""}`;
     },
     instanceAt(selected) {

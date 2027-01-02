@@ -53,8 +53,13 @@ earlier "player model reconnaissance" task. Step 3 is the city. The turn-managem
 link:../20-architecture/domain-catalogue.adoc#player-plan[the plan and its open questions],
 `karak2.engine.entities` (possession is an entity's location) and `karak2.engine.player`.
 
-*Awaiting the Owner:* whether to start step 2, as shaped by
-link:../20-architecture/domain-catalogue.adoc#loot-and-fight[the loot and fight decisions].
+*Done since:* items held by players, the first half of step 2 (https://github.com/sziller-eu/_game_karak-2/issues/74[issue 74]),
+in review. *Next:* the dice half, not yet authorized: army, Titan, Lord of Time, Emperor's Guard and hero dice, the glory
+limit, and returning dice when glory drops
+(link:../20-architecture/domain-catalogue.adoc#loot-and-fight[decisions]).
+
+*Noted for later:* the link:../20-architecture/domain-catalogue.adoc#resource-cart[inventory swap and the use of the
+resource cart].
 
 == Completed increments
 

@@ -49,7 +49,7 @@ export function roomModel(state) {
       ...(pools ? [["Draw pool 1", pools.pool_1], ["Draw pool 2", pools.pool_2]] : []),
     ],
     players,
-    cards: playerCards(state.game?.player_values, players),
+    cards: playerCards(state.game?.player_values, players, state.game?.player_items),
     skills: skillGroups(state.game?.skills, players),
   };
 }
