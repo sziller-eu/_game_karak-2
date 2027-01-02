@@ -228,8 +228,8 @@ The content sets are `base`, `imperium`, `chaos` and `inferno`. The enabled ones
 `content_sets` of the ruleset in `engines/gameplay_config.py`.
 
 To add or change content::
-. Define it once under an id that is never repeated. Monster ids and names are plural, because a token stands for an
-army (`SkeletonWarriors`). Item ids are lower case and descriptive.
+. Define it once under an id that is never repeated. A monster id and name are plural where the token shows a group
+(`SkeletonWarriors`) and singular where it shows one figure (`SkeletonRider`, `EnvoyOfDeath`, the dryads). Item ids are lower case and descriptive.
 . A new monster states its own `sort` (`LIV`, `UND`, `DEM` for demons, `ITM`); nothing derives it.
 . A monster's `loot_id` must name an item. One kind always drops the same loot; a variant with other loot is another
 definition.

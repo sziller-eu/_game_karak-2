@@ -12,7 +12,7 @@ CONTENT_SETS = {
         "FireEaters": 6,
         "ShadowEaters": 5,
         "SkeletalHulks": 3,
-        "SkeletonRiders": 5,
+        "SkeletonRider": 5,
         "EnvoyOfDeath": 4,
         "HammerFollowers": 1,
         "DryadOfAction": 1,

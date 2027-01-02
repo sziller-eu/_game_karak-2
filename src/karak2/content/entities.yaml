@@ -46,14 +46,14 @@ SkeletalHulks:
   injury_modes: [combat]
   img_file: SkeletalHulks.png
 
-SkeletonRiders:
-  name: Skeleton Riders
+SkeletonRider:
+  name: Skeleton Rider
   strength: 4
   loot_id: soulstone-1
   sort: UND
   hp: 1
   injury_modes: [combat]
-  img_file: SkeletonRiders.png
+  img_file: SkeletonRider.png
 
 Ghosts:
   name: Ghosts
@@ -74,7 +74,7 @@ HammerFollowers:
   img_file: HammerFollowers.png
 
 LordOfTime:
-  name: Lord Of Time
+  name: Lord of Time
   strength: 3
   loot_id: crystal_of_time
   sort: DEM
@@ -89,7 +89,8 @@ DryadOfAction:
   sort: DEM
   hp: 1
   injury_modes: [combat]
-  img_file: dryad_action.png
+  img_file: Dryad_action.png
+
 
 DryadOfGlory:
   name: Dark Dryad of Glory
@@ -98,7 +99,7 @@ DryadOfGlory:
   sort: DEM
   hp: 1
   injury_modes: [combat]
-  img_file: dryad_glory.png
+  img_file: Dryad_glory.png
 
 DryadOfProtection:
   name: Dark Dryad of Protection
@@ -107,7 +108,7 @@ DryadOfProtection:
   sort: DEM
   hp: 1
   injury_modes: [combat]
-  img_file: dryad_protection.png
+  img_file: Dryad_protection.png
 
 DryadOfResources:
   name: Dark Dryad of Resources
@@ -116,7 +117,7 @@ DryadOfResources:
   sort: DEM
   hp: 1
   injury_modes: [combat]
-  img_file: dryad_resource.png
+  img_file: Dryad_resource.png
 
 DryadOfTitan:
   name: Dark Dryad of the Titan
@@ -125,4 +126,4 @@ DryadOfTitan:
   sort: DEM
   hp: 1
   injury_modes: [combat]
-  img_file: dryad_titan.png
+  img_file: Dryad_titan.png

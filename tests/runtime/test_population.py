@@ -59,7 +59,7 @@ def discover(engine, q=1, r=0):
 
 
 def test_each_set_holds_its_registered_armies():
-    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4, "HammerFollowers": 1, "DryadOfAction": 1, "DryadOfGlory": 1, "DryadOfProtection": 1, "DryadOfResources": 1, "DryadOfTitan": 1, "SkeletalHulks": 3, "SkeletonRiders": 5}
+    assert REGISTRY.counts(("base",)) == {"SkeletonWarriors": 7, "FireEaters": 6, "ShadowEaters": 5, "EnvoyOfDeath": 4, "HammerFollowers": 1, "DryadOfAction": 1, "DryadOfGlory": 1, "DryadOfProtection": 1, "DryadOfResources": 1, "DryadOfTitan": 1, "SkeletalHulks": 3, "SkeletonRider": 5}
     assert REGISTRY.counts(("imperium",)) == {"Ghosts": 3, "LordOfTime": 1}
     assert set(REGISTRY.counts(("base", "imperium"))) == set(ENTITIES)
 
