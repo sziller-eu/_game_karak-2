@@ -365,10 +365,10 @@ def test_concurrent_joins_are_all_recorded_and_the_registry_stays_consistent():
     runtime, host = new_room(registry)
     code = runtime.room_code
 
-    outcomes = run_threads(6, lambda i: registry.join_room(code, f"Guest {i}"))
+    outcomes = run_threads(4, lambda i: registry.join_room(code, f"Guest {i}"))
 
     joined = sum(1 for o in outcomes if o[0] == "ok")
-    assert joined == 6 and len(runtime.project(host.access)["participants"]) == joined + 1
+    assert joined == 4 and len(runtime.project(host.access)["participants"]) == joined + 1
     assert_consistent(registry)
 
 
@@ -387,7 +387,7 @@ def test_a_join_racing_the_game_start_is_either_admitted_or_told_the_room_is_gon
                 return runtime.start(host.access, runtime.revision)
             return registry.join_room(code, f"Guest {i}")
 
-        outcomes = run_threads(8, work)
+        outcomes = run_threads(5, work)  # the host and 4 racers fill the capacity of 5
 
         starter = outcomes[0]
         joiners = outcomes[1:]
@@ -415,7 +415,7 @@ def test_concurrent_joins_and_close_end_with_a_removed_game_and_a_released_code(
                 return registry.close_game(runtime.game_id, host.access, revision)
             return registry.join_room(code, f"Late {i}")
 
-        outcomes = run_threads(6, work)  # host + first guest + 5 racers fit in the capacity of 8
+        outcomes = run_threads(4, work)  # host + first guest + 3 racers fit in the capacity of 5
 
         closer = outcomes[0]
         if closer[0] == "ok":
