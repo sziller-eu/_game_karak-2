@@ -76,7 +76,7 @@ def test_the_registry_file_repeats_no_key():
 
 
 def test_artwork_is_referred_to_by_id_only():
-    assert all(set(raw) == {"geometry", "artwork_id"} for raw in tile_registry.TILES.values())
+    assert all(set(raw) - {"populated"} == {"geometry", "artwork_id"} for raw in tile_registry.TILES.values())
 
 
 def test_the_default_layout_is_three_connected_tiles_with_the_start_in_the_middle():

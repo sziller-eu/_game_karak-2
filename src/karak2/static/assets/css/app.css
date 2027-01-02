@@ -199,3 +199,7 @@ select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-r
 .skill-description { margin: 0.25rem 0; font-size: 0.85rem; }
 .skill-verdict { font-size: 0.85rem; }
 .skill-facts { margin: 0.15rem 0 0; padding-left: 1.1rem; }
+
+/* Strength of an entity on a tile. */
+.board-overlay .entity rect { fill: #3a1f1f; stroke: #fff; stroke-width: 1; }
+.board-overlay .entity text { font-size: 8px; font-weight: 700; fill: #fff; }

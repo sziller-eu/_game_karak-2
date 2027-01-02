@@ -1,0 +1,38 @@
+# What each monster army is. Nothing here depends on the game mode: how many of each a
+# mode adds is in engines/entity_registry.py. An id is defined once, here.
+
+EnvoyOfDeath:
+  name: Envoy of Death
+  strength: 6
+  loot_id: soulstone-2
+  sort: DEM
+  hp: 1
+  injury_modes: [combat]
+  img_file: EnvoyOfDeath.png
+
+FireEaters:
+  name: Fire Eaters
+  strength: 1
+  loot_id: fireball
+  sort: UND
+  hp: 1
+  injury_modes: [combat]
+  img_file: FireEaters.png
+
+ShadowEaters:
+  name: Shadow Eaters
+  strength: 2
+  loot_id: pickpocket
+  sort: UND
+  hp: 1
+  injury_modes: [combat]
+  img_file: ShadowEaters.png
+
+SkeletonWarriors:
+  name: Skeleton Warriors
+  strength: 1
+  loot_id: sword
+  sort: UND
+  hp: 1
+  injury_modes: [combat]
+  img_file: SkeletonWarriors.png

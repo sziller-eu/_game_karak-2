@@ -38,3 +38,17 @@ test("discovery and placement choices sit next to the board, not among the other
   const waiting = turnModel({ game: { state: some, appliedRevision: 1, receivedRevision: 1 }, pending: false });
   assert.equal(waiting.discovery, true); // something is left, only no position is offered now
 });
+
+test("entities are grouped on the tile they lie on; one without a drawn tile is left out", () => {
+  const board = { tiles: [{ instance_id: "a", tile_id: "t", q: 1, r: 0, rotation: 0, board_exits: [] }], display_positions: [] };
+  const entities = [
+    { entity_id: "1", place_id: "a", name: "Ghost", strength: 2, loot_id: "blessing" },
+    { entity_id: "2", place_id: "a", name: "Fire Eater", strength: 1 },
+    { entity_id: "3", place_id: "gone", name: "Ghost", strength: 2 },
+  ];
+  const model = boardModel(board, { entities });
+
+  assert.deepEqual([...model.inhabitants].map(([key, group]) => [key, group.map((e) => e.strength)]), [["1,0", [2, 1]]]);
+  assert.equal(model.inhabitants.get("1,0")[0].lootId, "blessing");
+  assert.equal(boardModel(board).inhabitants.size, 0);
+});

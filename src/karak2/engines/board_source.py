@@ -10,6 +10,7 @@ from typing import Protocol
 
 from karak2.engine.board import BoardSnapshot
 from karak2.engine.discovery import DrawPools
+from karak2.engine.population import Population
 from karak2.engine.rules import Ruleset
 from karak2.engines.synthetic_board import TEST_INTERACTION_AT, starting_board
 
@@ -23,6 +24,8 @@ class PreparedBoard:
     interaction_at: str | None = None
     # What is left to draw, in order; ``None`` where the board cannot grow.
     pools: DrawPools | None = None
+    # The entities that discovered places are populated from; ``None`` for no population.
+    population: Population | None = None
 
 
 class BoardSource(Protocol):

@@ -1,0 +1,45 @@
+# What each item is. Every loot_id in entities.yaml names one of these.
+
+fireball:
+  item_type: scroll
+  mobile: true
+  str_mod: 1
+  effect: null
+  value: 0.1
+  active: false
+  consumed: true
+  desc: enchant your weapon with fire
+  img_file: firaball.png
+
+pickpocket:
+  item_type: scroll
+  mobile: true
+  str_mod: 0
+  effect: RESOURCESTEAL
+  value: 0.1
+  active: true
+  consumed: true
+  desc: steal resources from a peer
+  img_file: pickpocket.png
+
+soulstone-2:
+  item_type: treasure
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: 20
+  active: false
+  consumed: false
+  desc: hoard like there's no tomorrow
+  img_file: soulstone-2.png
+
+sword:
+  item_type: weapon
+  mobile: true
+  str_mod: 2
+  effect: null
+  value: 2
+  active: false
+  consumed: null
+  desc: an elegant sword
+  img_file: sword.png

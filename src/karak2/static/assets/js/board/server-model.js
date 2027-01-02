@@ -4,7 +4,7 @@
 import { DIRECTIONS, hex, hexKey } from "./hex.js";
 import { playerTokens, tokenSpots } from "./tokens.js";
 
-export function boardModel(board, { seats = [], interaction = null, pending = null } = {}) {
+export function boardModel(board, { seats = [], interaction = null, pending = null, entities = [] } = {}) {
   const tiles = new Map();
   const byInstance = new Map();
   const entryOf = (tile, at) => ({ at, instanceId: tile.instance_id, tileId: tile.tile_id, geometry: tile.geometry, artworkId: tile.artwork_id, rotation: tile.rotation, exits: tile.board_exits });
@@ -48,6 +48,15 @@ export function boardModel(board, { seats = [], interaction = null, pending = nu
     const spots = tokenSpots(group.length);
     return group.map((player, i) => ({ ...player, at: tiles.get(key).at, offset: spots[i] }));
   });
+  // What lies on a tile, in the server's order.
+  const inhabitants = new Map();
+  for (const entity of entities) {
+    const tile = byInstance.get(entity.place_id);
+    if (tile) {
+      const key = hexKey(tile.at);
+      inhabitants.set(key, [...(inhabitants.get(key) || []), { entityId: entity.entity_id, name: entity.name, strength: entity.strength, lootId: entity.loot_id }]);
+    }
+  }
   // Drawn but not yet placed: shown at its position, and no part of the board.
   const waiting = pending ? entryOf(pending, hex(pending.q, pending.r)) : null;
   if (waiting) {
@@ -62,5 +71,5 @@ export function boardModel(board, { seats = [], interaction = null, pending = nu
     .filter((c) => c.command === "move")
     .map((c) => byInstance.get(c.payload.instance_id)?.at)
     .filter(Boolean);
-  return { positions: [...positions.values()], tiles, connections, occupants, tokens, eligible, pending: waiting, discoverable };
+  return { positions: [...positions.values()], tiles, connections, occupants, tokens, eligible, pending: waiting, discoverable, inhabitants };
 }

@@ -129,7 +129,78 @@ Visibility::
 The contents of the supply are server-private. Instance ids are random and say nothing about their definition. Nothing about entities is published yet. When state is disclosed, every participant receives the same disclosed state, and it is listed explicitly, never the whole collection.
 
 In the running game::
-The placeholder engine creates the ruleset's synthetic entities at setup, all in the supply. No command moves them.
+The synthetic `placeholder` engine creates the ruleset's synthetic entities at setup, all in the supply, and moves
+none. For `registry_board` see <<entity-registry>>.
+
+[[entity-registry]]
+Registry and population (https://github.com/sziller-eu/_game_karak-2/issues/62[issue 62])::
+On the `registry_board` engine the entities are monster army tokens. What does not depend on the game mode is
+separate from what does (Project Owner, 1 January 2027):
++
+[cols="1,2",options="header"]
+|===
+|File |Holds
+|`src/karak2/content/entities.yaml` |Each kind once: name, `strength`, `loot_id`, `sort` (`LIV`, `UND`, `DEM`, `ITM`), `hp`, `injury_modes`, `img_file`. No counts.
+|`src/karak2/content/items.yaml` |Each item once. Every `loot_id` must name one.
+|`src/karak2/engines/entity_registry.py` |How many of each kind a content set adds. The sets are those of the tile registry, and the enabled ones add up.
+|===
++
+`content_loader` stops at start-up on an unknown or missing field, a repeated key, a wrong value or an unknown item.
+No rule reads `sort`, `hp`, `injury_modes`, `img_file` or the item fields yet, and no entity or item picture is
+served. Only the four kinds the Owner has supplied pictures for are registered: `base` has 22 tokens and the other
+sets none, so the pool can run out before every tile is discovered. The ruleset's content sets select the counts;
+the ruleset's `entity_counts` applies to the synthetic engine only.
+
+Inventory::
+Each physical token is its own entity with a random instance id, so several of one kind can lie on the board at once.
+The *entity pool* is every entity still in the supply, in an order shuffled once per game. Entities only move from the
+supply to a tile; none is created or removed, and each game has its own.
++
+Population policy::
+Only confirming a discovered tile *populates* it, once, in the same step that places it. The quantity comes from the
+tile's source pool: one for `pool_1`, two for `pool_2` (`KR2-BASE`, PDF p. 5; `ENTITIES_PER_POOL`). That configuration is checked and copied before any game: exactly the pools 1 and 2, each a
+whole number of 0 or more. Whether a tile is
+populated at all is the `populated` property of its entry in `tile_registry.py` (true unless stated); no code looks at
+tile ids, artwork ids or name suffixes. Laying the starting board, rotating, moving and refused commands draw
+nothing. A short pool gives what it has; an empty one gives nothing and discovery goes on.
++
+Not populated are Goblin Cave, Stone Eater Mines and Rifts (`KR2-IMP`, PDF p. 2) and `HEX6A_x_hell`, the Dark
+General's tile (<<entity-decisions>>). The Dark General encounter itself is not implemented.
++
+Disclosure::
+Published to every participant alike: `entity_pool` (how many are left) and, for each entity on a tile, `entity_id`,
+`place_id`, `name`, `strength` and `loot_id`, before any combat. Kept by the server: `definition_id`, the identity,
+loot and order of the undrawn entities, and everything about the pool but its size. Instance ids are random and say
+nothing about the definition. Loot is fixed by the definition: nothing is assigned per instance. The Game Room shows
+strength on the tile, and name, strength and loot for a selected tile. Nothing can collect or own loot yet.
++
+[[entity-decisions]]
+Decisions and confirmed content (Project Owner, 31 December 2026)::
+[cols="2,2,3",options="header"]
+|===
+|Subject |Kind |Statement
+
+|Loot visibility
+|Current gameplay decision, revisable
+|A monster's loot is visible before combat.
+
+|Dark Dryad rewards
+|Confirmed physical content
+|The five Dark Dryad tokens carry five different rewards. (They are not in the registered content at present.)
+
+|Dark General's tile
+|Confirmed physical content
+|`HEX6A_x_hell` is the Dark General's tile, and is `populated: False`.
+|===
++
+Superseded assumptions::
+The first version of this increment (commit `49e8ff5`) published name and strength only, treating loot as hidden,
+and held the Dryad pairing and the identity of `hell` as provisional. The three rows above replace that. What led
+there, for the record: `KR2-BASE` states that loot is shown on a token's back (PDF p. 11), lists five Dark Dryad
+tokens (PDF p. 2) and five amulets guarded by dryads, but does not state the pairing; a local scan showed each
+amulet on a Dryad's front as well.
++
+Entering a populated tile has no effect yet: no combat, loot or glory.
 
 Not entities::
 Landscape tiles stay in the board model. Unit dice and resources are interchangeable counts. Buildings, cities, single special objects, mounts and event cards are deferred.

@@ -73,7 +73,9 @@ def test_the_engine_contract_imports_nothing_from_the_runtime_or_any_engine(path
 def test_engines_depend_on_the_contract_only_never_on_the_runtime(path):
     names = imports_of(path)
 
-    assert top_levels(names) <= STDLIB | {"karak2"}
+    # One module reads the YAML definitions; nothing else in the engines needs a third party.
+    allowed = {"yaml"} if path.name == "content_loader.py" else set()
+    assert top_levels(names) <= STDLIB | {"karak2"} | allowed
     assert starts_with_any(names, ("karak2.runtime", "karak2.routers", "karak2.core", "karak2.app", "karak2.cli")) == []
 
 
@@ -85,6 +87,7 @@ def test_the_placeholder_engine_imports_only_the_contract():
         "karak2.engine.discovery",
         "karak2.engine.entities",
         "karak2.engine.player",
+        "karak2.engine.population",
         "karak2.engine.rules",
         "karak2.engine.skills",
         "karak2.engines.board_source",
@@ -108,7 +111,9 @@ def test_the_placeholder_engine_imports_only_the_contract():
     assert {n for n in supply if n.startswith("karak2")} == {"karak2.engine.board"}
     discovery = imports_of(PACKAGE / "engine" / "discovery.py")
     assert {n for n in discovery if n.startswith("karak2")} == {"karak2.engine.board"}
-    for name in ("tile_registry.py", "starting_layout.py"):
+    population = imports_of(PACKAGE / "engine" / "population.py")
+    assert {n for n in population if n.startswith("karak2")} == {"karak2.engine.entities", "karak2.engine.tiles"}
+    for name in ("tile_registry.py", "starting_layout.py", "entity_registry.py"):
         assert imports_of(PACKAGE / "engines" / name) == set()  # data only
 
 
@@ -197,11 +202,21 @@ def test_no_game_mechanics_vocabulary_in_runtime_contract_or_engines():
     board_model |= {PACKAGE / "engine" / "discovery.py"}
     board_model |= {PACKAGE / "engines" / "starting_layout.py"}
     board_model |= {PACKAGE / "engines" / "board_source.py", PACKAGE / "engines" / "registry_board.py"}
+    # The population modules say which tiles get entities, and the data names Karak 1's loot.
+    board_model |= {PACKAGE / "engine" / "population.py"}
+    # The entity registry is the one accepted place that names monster tokens.
+    entity_model = {PACKAGE / "engines" / "entity_registry.py"}
     skill_model = {PACKAGE / "engine" / "skills.py", PACKAGE / "engines" / "character_catalog.py"}
+    # The loader lists the values a definition file may use, two of which are mechanics words.
+    loader = PACKAGE / "engines" / "content_loader.py"
+    without_values = re.compile(mechanics.pattern.replace("treasure|", "").replace("combat|", ""))
+    assert _offenders(without_values, [loader]) == []
     everything = [*modules("runtime"), *modules("engine"), *modules("engines")]
-    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model]) == []
+    assert _offenders(mechanics, [p for p in everything if p not in board_model | skill_model | entity_model | {loader}]) == []
     without_tiles = re.compile(mechanics.pattern.replace("tile|", ""))
     assert _offenders(without_tiles, sorted(board_model)) == []
+    without_monsters = re.compile(mechanics.pattern.replace("tile|", "").replace("monster|", ""))
+    assert _offenders(without_monsters, sorted(entity_model)) == []
     without_heroes = re.compile(mechanics.pattern.replace("hero|", ""))
     assert _offenders(without_heroes, sorted(skill_model)) == []
 

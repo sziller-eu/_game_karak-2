@@ -88,6 +88,21 @@ export function createServerBoard({
     );
   }
 
+  /** The strength of every entity on a tile, along its upper side, clear of the player tokens. */
+  function drawEntities([key, group]) {
+    const centre = layout.center(model.tiles.get(key).at);
+    return group.map((entity, i) => {
+      const x = n(centre.x + (i - (group.length - 1) / 2) * 13);
+      const y = n(centre.y - 23);
+      return s(
+        "g",
+        { class: "entity", "data-at": key, "data-entity": entity.entityId },
+        s("rect", { x: n(x - 5.5), y: n(y - 5.5), width: 11, height: 11, rx: 2 }),
+        s("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" }, String(entity.strength)),
+      );
+    });
+  }
+
   function outlineAt(name, at, scale = OUTLINE_SCALE) {
     const centre = layout.center(at);
     const points = layout.corners(scale).map((p) => `${n(centre.x + p.x)},${n(centre.y + p.y)}`).join(" ");
@@ -118,6 +133,7 @@ export function createServerBoard({
       model.pending ? outlineAt("pending-outline", model.pending.at, 0.98) : null,
       preferences.current().connections ? model.connections.map((c) => connectionBar(shape, layout.center(c.from), c.edge, BAR)) : [],
       [...model.tiles.values(), ...(model.pending ? [model.pending] : [])].flatMap(drawLabels),
+      [...model.inhabitants].flatMap(drawEntities),
       // Ringed tokens last, so that a ring is never hidden under a neighbour.
       [...model.tokens].sort((a, b) => a.onTurn + a.deciding - (b.onTurn + b.deciding)).map(drawToken),
     );
@@ -134,7 +150,8 @@ export function createServerBoard({
       const here = (model.occupants.get(hexKey(selected)) || []).map((p) => `${p.name} (${p.number})`).join(", ");
       const waiting = model.pending && hexKey(model.pending.at) === hexKey(selected) ? model.pending : null;
       const what = tile ? tile.tileId : waiting ? `${waiting.tileId}, awaiting placement` : "empty";
-      return `Selected (q ${selected.q}, r ${selected.r}) · ${what}${here ? ` · ${here}` : ""}`;
+      const met = (model.inhabitants.get(hexKey(selected)) || []).map((e) => `${e.name} (strength ${e.strength}, loot ${e.lootId.replaceAll("_", " ")})`).join(", ");
+      return `Selected (q ${selected.q}, r ${selected.r}) · ${what}${met ? ` · ${met}` : ""}${here ? ` · ${here}` : ""}`;
     },
     instanceAt(selected) {
       return model.tiles.get(hexKey(selected))?.instanceId ?? null;
@@ -161,12 +178,13 @@ export function createServerBoard({
     update({ board = null, seats = [], interaction = null, game = null }) {
       const offered = interaction?.decision?.choices.filter((c) => c.command === "move" || c.command === "discover").map((c) => c.payload);
       const pending = game?.pending_placement ?? null;
-      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner, offered, pending]);
+      const entities = game?.entities ?? [];
+      const signature = JSON.stringify([board, seats, interaction?.turn_owner, interaction?.control_owner, offered, pending, entities]);
       if (!view || signature === rendered) {
         return;
       }
       rendered = signature;
-      model = boardModel(board, { seats, interaction, pending });
+      model = boardModel(board, { seats, interaction, pending, entities });
       draw();
     },
   };

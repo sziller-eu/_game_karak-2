@@ -9,7 +9,7 @@ frontend server, no compilation or bundling, no external service, no Node.js at 
 
 Stage 01C-1 delivered the foundation and *Phase 1 (Bootstrap)*. The hexagonal board prototype added the Game
 Room, and the minimum Lobby of Stage 01C-2 connects the two. Results and "faulted" are
-placeholder views. Gameplay is limited to a prototype of turns, movement and <<game-discovery,basic discovery>>.
+placeholder views. A tile's entities show as strength badges, and selecting the tile names them. Gameplay is limited to a prototype of turns, movement and <<game-discovery,basic discovery>>.
 
 == Running it
 

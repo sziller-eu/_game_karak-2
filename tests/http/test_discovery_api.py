@@ -54,6 +54,20 @@ def test_a_repeated_or_stale_request_does_nothing():
     assert done["revision"] == drawn["revision"] + 1 and len(done["board"]["tiles"]) == 4
 
 
+def test_a_stale_or_repeated_confirmation_populates_once():
+    client, host, guest, game, target = setting()
+    assert send(client, host, game, "discover", target).status_code == 200
+    revision = state(client, host).json()["revision"]
+    assert send(client, host, game, "confirm_placement", revision=revision).status_code == 200
+    done = state(client, host).json()
+
+    for stale in (revision, done["revision"]):
+        assert send(client, host, game, "confirm_placement", revision=stale).status_code == 409
+    assert state(client, host).json() == done
+    assert len(done["game"]["entities"]) == 1 and done["game"]["entity_pool"] == 21
+    assert state(client, guest).json()["game"]["entities"] == done["game"]["entities"]
+
+
 def test_the_pending_tile_is_there_again_on_coming_back():
     client, host, guest, game, target = setting()
     send(client, host, game, "discover", target)
