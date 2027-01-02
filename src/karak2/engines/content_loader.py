@@ -66,7 +66,7 @@ ENTITY_FIELDS: Mapping[str, Callable[[object], bool]] = {
 
 ITEM_FIELDS: Mapping[str, Callable[[object], bool]] = {
     "name": _text,
-    "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture", "amulet", "dice"),
+    "item_type": _one_of("weapon", "scroll", "key", "treasure", "furniture", "amulet", "dice", "cart"),
     "mobile": _flag,
     "str_mod": _whole,
     "effect": lambda value: value is None or _text(value),

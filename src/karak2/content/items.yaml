@@ -14,7 +14,7 @@ fireball:
   img_file: fireball.png
 
 pickpocket:
-  name: Pickpocket
+  name: Resource Steal
   item_type: scroll
   mobile: true
   str_mod: 0
@@ -25,6 +25,19 @@ pickpocket:
   consumed: true
   desc: steal resources from a peer
   img_file: pickpocket.png
+
+soulstone-1:
+  name: Small Soul Stone
+  item_type: treasure
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: 10
+  price: null
+  active: false
+  consumed: false
+  desc: hoard like there's no tomorrow
+  img_file: soulstone-1.png
 
 soulstone-2:
   name: Large Soul Stone
@@ -38,6 +51,19 @@ soulstone-2:
   consumed: false
   desc: hoard like there's no tomorrow
   img_file: soulstone-2.png
+
+resource-cart:
+  name: Resource Cart
+  item_type: cart
+  mobile: true
+  str_mod: 0
+  effect: null
+  value: 0
+  price: null
+  active: false
+  consumed: true
+  desc: a pile of resources of your choice
+  img_file: resource-cart.png
 
 sword:
   name: Sword
