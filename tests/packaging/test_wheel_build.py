@@ -47,7 +47,7 @@ def test_wheel_contains_only_the_karak2_namespace(wheel):
     assert top_level == {"karak2", next(n for n in top_level if n.endswith(".dist-info"))}
     assert not any(name.startswith(("tests/", "app/", "config/", "docs/")) for name in names)
     assert "karak2/app.py" in names and "karak2/cli.py" in names
-    assert {"karak2/content/dice.yaml", "karak2/content/dice_graphics.yaml", "karak2/content/entities.yaml", "karak2/content/items.yaml", "karak2/content/tiles.yaml"} <= set(names)
+    assert {"karak2/content/buildings.yaml", "karak2/content/dice.yaml", "karak2/content/dice_graphics.yaml", "karak2/content/entities.yaml", "karak2/content/items.yaml", "karak2/content/tiles.yaml"} <= set(names)
 
 
 def test_wheel_ships_the_runtime_engine_contract_and_placeholder_engine(wheel):

@@ -88,6 +88,12 @@ FACE_FIELDS: Mapping[str, Callable[[object], bool]] = {
 }
 
 
+BUILDING_FIELDS: Mapping[str, Callable[[object], bool]] = {
+    "name": _text,
+    "price": lambda value: value is not None and _price(value),
+}
+
+
 class _UniqueKeys(yaml.SafeLoader):
     """The safe loader, refusing a key written twice instead of keeping the last one."""
 
@@ -207,3 +213,9 @@ def load_dice() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
 
     dice = parse_dice(_read("dice.yaml"))
     return dice, parse_dice_graphics(_read("dice_graphics.yaml"), dice)
+
+
+def load_buildings() -> dict[str, dict[str, Any]]:
+    """The packaged building definitions."""
+
+    return parse(_read("buildings.yaml"), BUILDING_FIELDS, "buildings.yaml")

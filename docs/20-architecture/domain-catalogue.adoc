@@ -245,6 +245,17 @@ the other dice were counted from the physical dice by the Project Owner (2 Janua
 not entered yet. `dice_graphics.yaml` gives a picture for every face, in one set per die and eleven colour sets for the hero die.
 Nothing rolls a die or serves a picture yet.
 
+Buildings::
+`content/buildings.yaml` names each building and its price; `engines/building_registry.py` holds each player's base set,
+the Chaos draft offer (15 tokens) and price changes. With Chaos, Glory Banners keep their name and cost 1 wood instead of
+3 food and 3 wood. No game builds or drafts yet.
+
+Decided for the game start (Project Owner, 2 January 2027)::
+* The Chaos building draft is picking only, with no bidding. Afterwards there is no shared building pool: every player
+has their own set.
+* Dice tied to a hero do not depend on the game mode. Dice that come from a monster or an event are accounted for with
+it, so neither kind is in `dice_registry.py`.
+
 Item fields::
 `name` (shown to players), `item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`, `cart`), `mobile`, `str_mod`, `effect`,
 `value`, `price` (`null`, or positive `food`, `wood`, `stone`), `active`, `consumed`, `desc`, `img_file`. `effect`
