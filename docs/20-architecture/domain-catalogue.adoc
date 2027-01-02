@@ -276,9 +276,9 @@ Recorded when the first increment was accepted. None is authorized.
 [[player-model-refinement]]
 == Player model refinement: next architectural objective
 
-Project Owner, 2026-12-30 (link:../10-product/goals.adoc#development-sequence[sequence], priority 1).
-*An objective, not a design and not authorization.* Review and refine the accepted <<player-model,player model>>.
-The review determines which properties are needed now and which are deferred; that has *not* been determined.
+Project Owner, 2026-12-30 (link:../10-product/goals.adoc#development-sequence[sequence], priority 1): review and
+refine the accepted <<player-model,player model>>. The plan is <<player-plan,below>>; the table shows where the
+review started.
 
 [cols="3,5",options="header"]
 |===
@@ -296,6 +296,82 @@ The review determines which properties are needed now and which are deferred; th
 
 The one-owner-per-fact table of the <<player-model,player model>> and the accepted decisions of
 <<entity-model,entities>> stay in force unless the Owner changes them.
+
+[[player-plan]]
+=== Plan: player, city and dice
+
+https://github.com/sziller-eu/_game_karak-2/issues/65[Issue 65]. *A plan for review: nothing here is implemented, and no
+build step is authorized.* Once built, it replaces "unit dice ... are interchangeable counts" and the deferral of
+cities and single special objects under <<entity-model,the entity model>>.
+
+==== Project Owner decisions, 1 January 2027
+
+* Karak 1's player is the basis: health, skills and an inventory of two weapons, three items, one amulet (in place of
+  Karak 1's key) and treasure (Soul Stones).
+* A player also has glory points, food, wood and stone as whole numbers of 0 or more, and possibly a city.
+* Dice are entities: the character die, character-related dice (bear, skeletons), special dice (Titan, Lord of Time,
+  Emperor's Guard and later ones) and army dice (Knight, Archer, Mage).
+* Only army dice depend on glory. All other dice ignore it.
+* Curse and poison are dropped, as are other states Karak 2 has no use for yet. The Plague is added.
+* A city has an owner, a location, buildings and possibly the Plague. The Plague is the player's, but is kept with the
+  city. Without a city there are no buildings.
+* A city can be moved through a skill of the Alchemist, by whoever has that skill.
+* Shrines (Minimus) come later and are independent of cities.
+* A `dice` item (the crystal) never enters the inventory (<<entity-registry,entity registry>>).
+
+==== Published rules it rests on
+
+[cols="3,1",options="header"]
+|===
+|Rule (paraphrased) |Source
+|Two weapon slots, three spell slots, one amulet slot. |KR2-BASE, PDF p. 11
+|Glory limits the number of unit dice; the highest glory is 10. |KR2-BASE, PDF p. 6
+|The Titan die does not count against that limit and leaves with its amulet. |KR2-BASE, PDF p. 12
+|The Emperor's Guard die does not count against it. |KR2-IMP, PDF p. 5
+|The Lord of Time die is exempt and can pass to another player (link:karak-2-rule-clarifications.adoc[Q3]). |KR2-IMP, PDF p. 4
+|Plague falls only on a built city, affects at most one player and can be moved. |KR2-BASE, PDF p. 12
+|A city is built on a suitable tile, one per player, and otherwise stays there. |KR2-BASE, PDF p. 8
+|Elite Units follow the rules of the base game's units. |KR2-CHA, PDF p. 2
+|===
+
+Derived, not stated: a hero has at most five lives (30 life tokens, 5 of them spare, up to five players).
+
+==== Proposed shape
+
+[cols="1,3",options="header"]
+|===
+|Owner of the fact |Facts
+|Player |Id, character template, skills and suppression (as today), lives, glory, food, wood, stone.
+|City (none until built) |Owning player, board place, buildings, whether it has the Plague.
+|`Entities` |Which items and dice exist and who holds each.
+|===
+
+* *Held, not stored.* Weapons, spells, amulet, Soul Stones and dice are derived from entity locations. Limits apply
+  per item type; there are no numbered slots. The Soul Stone total is the sum of the tokens held.
+* *Dice definitions* say whether a die counts against glory and how many exist, so a new die is a data entry.
+* *City* holds no entities. At most one city is plagued. Its place changes only through the skill named above.
+* *Publication.* Everything here is public to all participants, listed field by field as today.
+
+==== Build order
+
+. Lives, glory and resources: stored, published and shown, with test controls.
+. Items and dice held as entities, with their limits.
+. The city: building it, its buildings, the Plague and moving it.
+
+No step includes combat, rolling, buying or item effects.
+
+==== Open questions
+
+* Do Chaos Elite Units count against glory? The Owner named only Knight, Archer and Mage; `KR2-CHA` says they follow
+  the base units' rules, which reads as counting. Proposed until ruled otherwise: they count.
+* How the further Chaos dice and Inferno's unit dice count.
+* Starting values of glory and resources, and how the Emperor's Guard, bear and skeleton dice are gained and lost.
+
+==== Karak 1 as reference
+
+Read at `ad704d9`, read-only; no code or data taken. Adapted: the player's health and inventory groups. Not adopted:
+slot lists and a treasure counter on the player, image paths, curse, poison, turning evil, leaving the game and the
+scout's tile pocket.
 
 == Next
 
