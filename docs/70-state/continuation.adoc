@@ -38,46 +38,32 @@ and replacement, special tiles and other tile-entry interactions, monsters, comb
 representation and overlapping tokens are to be reviewed in a dedicated later increment.
 *Open gameplay consideration:* a board can become link:../20-architecture/board-and-tiles.adoc#tile-content-questions[unexpandable].
 
-*In review, not yet accepted:* https://github.com/sziller-eu/_game_karak-2/issues/62[issue 62], entity registry and
-population of discovered tiles (link:../20-architecture/domain-catalogue.adoc#entity-registry[record]). Assigned by
-the Owner on 31 December 2026, after the statement above. Combat, loot and injury are not authorized.
+*In review, not yet accepted* (2027-01-02): issues
+https://github.com/sziller-eu/_game_karak-2/issues/62[62],
+https://github.com/sziller-eu/_game_karak-2/issues/64[64],
+https://github.com/sziller-eu/_game_karak-2/issues/65[65],
+https://github.com/sziller-eu/_game_karak-2/issues/66[66] and
+https://github.com/sziller-eu/_game_karak-2/issues/70[70], each assigned by the Owner after the statement above. Merge
+order, content and test results: link:as-built.adoc#built-unmerged[built, awaiting review]. Combat, loot and injury
+are not authorized.
 
 [[next-task]]
-== Next in the sequence: player model and turn management, reconnaissance and proposal
+== Next: items and dice held by players
 
-*Proposed, not yet an issue and not yet assigned.* It begins with priority 1, the player domain model review and
-refinement. The Owner opens the issue and assigns it. No issue covers it
-today: https://github.com/sziller-eu/_game_karak-2/issues/39[39] (player model) is closed as delivered, and
-https://github.com/sziller-eu/_game_karak-2/issues/35[35] concerns skills.
+Step 2 of the link:../20-architecture/domain-catalogue.adoc#player-build-order[build order]. *Not authorized and no
+issue yet.* It follows the link:../20-architecture/domain-catalogue.adoc#player-plan[accepted plan], which replaces the
+earlier "player model reconnaissance" task. Step 3 is the city. The turn-management objective
+(link:../10-product/goals.adoc#development-sequence[priority 2]) has not been started.
 
-*Proposed title:* FEAT - Player model refinement and turn management: reconnaissance and architecture
+*Read first:* link:../20-architecture/domain-catalogue.adoc#content-management[game content],
+link:../20-architecture/domain-catalogue.adoc#player-plan[the plan and its open questions],
+`karak2.engine.entities` (possession is an entity's location) and `karak2.engine.player`.
 
-*Objective:* propose how priorities 1 and 2 are to be built. *No implementation*, no code or test changes.
+*Awaiting the Owner:*
 
-*Read first:*
-link:../20-architecture/domain-catalogue.adoc#player-model-refinement[player-model objective],
-link:../20-architecture/game-flow.adoc#turn-management[turn-management objective],
-link:../20-architecture/game-flow.adoc#turn-structure[accepted turn structure],
-link:../runtime-foundation.adoc#gameplay-authority[gameplay authority], and the source:
-`karak2.engine.player`, `karak2.engine.contract` and `karak2.engines.placeholder`.
-
-*Deliverables:*
-
-. A trace of how a turn and a player's state work today, from command to published state.
-. Karak 1 reconnaissance, recorded as the link:../../DEVELOPMENT_METHODOLOGY.adoc[methodology] lists.
-. For each player property: needed now or deferred, and which component owns it.
-. A turn-management design: responsibility, interface to the engine contract, per-turn state and reset points,
-and how each extension point is left open without building its effect.
-. A migration path that keeps the accepted behaviour and published state, and how that is verified.
-. An increment plan with acceptance criteria, and the decisions the Owner must take.
-
-*Questions the proposal should put to the Owner,* among others: the open
-link:../20-architecture/game-flow.adoc#turn-structure-questions[turn-structure questions] that block the design;
-the boundary between priority 4 and
-link:../20-architecture/skills.adoc#skills-sequence[skill stage 3]; and whether the turn component belongs to the
-game-neutral `karak2.engine` layer or to an engine.
-
-*Stop:* return the proposal for architectural review.
+* review and merge of the stacked pull requests;
+* the link:../20-architecture/domain-catalogue.adoc#player-plan[open questions of the plan];
+* whether to start step 2.
 
 == Completed increments
 
@@ -108,6 +94,9 @@ stage, edit, move or delete them unless asked.
 * a local change to `CONTRIBUTING.md` (a line about a start-up shortcut);
 * `RUN_API_karak2.py`;
 * three rendered `.html` copies beside documents in `docs/20-architecture/`.
+
+On 2027-01-02 also an edit to `src/karak2/content/items.yaml` adding `amulet_resource` and `amulet_titan`. The content
+loads and the 1466 tests pass with it in the working tree. No monster or Merchant stock refers to either yet.
 
 == Open gameplay decisions
 
