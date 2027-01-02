@@ -141,7 +141,7 @@ separate from what does (Project Owner, 1 January 2027):
 |===
 |File |Holds
 |`src/karak2/content/entities.yaml` |Each kind once: name, `strength`, `loot_id`, `sort` (`LIV`, `UND`, `DEM`, `ITM`), `hp`, `injury_modes`, `img_file`. No counts.
-|`src/karak2/content/items.yaml` |Each item once, with its `price` in resources, or none. Every `loot_id` must name one. An item of type `dice` (`crystal_of_time`) never enters a hero's inventory: its token is discarded and takes no slot, and what the player holds is the die it grants (Project Owner, 1 January 2027).
+|`src/karak2/content/items.yaml` |Each item once, with its `price` in resources, or none. Every `loot_id` must name one. An item of type `dice` (`crystal_of_time`) never enters a hero's inventory and takes no slot: the player receives the die it stands for (Project Owner, 1 and 2 January 2027).
 |`src/karak2/engines/trade_registry.py` |How many of each item a content set puts up for sale (Merchant module, `KR2-CHA`). Data only: nothing can be bought yet.
 |`src/karak2/engines/entity_registry.py` |How many of each kind a content set adds. The sets are those of the tile registry, and the enabled ones add up.
 |===
@@ -205,6 +205,46 @@ Entering a populated tile has no effect yet: no combat, loot or glory.
 
 Not entities::
 Landscape tiles stay in the board model. Unit dice and resources are interchangeable counts. Buildings, cities, single special objects, mounts and event cards are deferred.
+
+[[content-management]]
+== Game content: how it is organized and extended
+
+Built in #62 and #64. The principle (Project Owner, 1 January 2027): *what a thing is* does not depend on the game
+mode and stands once in `src/karak2/content/`; *how many there are* does, and stands per content set in a data-only
+registry under `src/karak2/engines/`. Tiles, monsters, items and dice follow it.
+
+[cols="2,3,3",options="header"]
+|===
+|Kind |What it is |How many, per content set
+
+|Tile |`content/tiles.yaml` |`engines/tile_registry.py`, per draw pool
+|Monster army |`content/entities.yaml` |`engines/entity_registry.py`
+|Item |`content/items.yaml` |`engines/trade_registry.py` (Merchant stock only; drops follow from `loot_id`)
+|Army die |No definition yet |`engines/dice_registry.py`
+|===
+
+The content sets are `base`, `imperium`, `chaos` and `inferno`. The enabled ones add up, and come from
+`content_sets` of the ruleset in `engines/gameplay_config.py`.
+
+To add or change content::
+. Define it once under an id that is never repeated. Monster ids and names are plural, because a token stands for an
+army (`SkeletonWarriors`). Item ids are lower case and descriptive.
+. A new monster states its own `sort` (`LIV`, `UND`, `DEM` for demons, `ITM`); nothing derives it.
+. A monster's `loot_id` must name an item. One kind always drops the same loot; a variant with other loot is another
+definition.
+. Add its count to each content set that brings it. Edit the registries, never regenerate them.
+. Run the tests. `content_loader` refuses unknown or missing fields, repeated keys and unknown ids. Some tests state
+token totals, which change with the counts.
+
+Item fields::
+`item_type` (`weapon`, `scroll`, `key`, `treasure`, `furniture`, `amulet`, `dice`), `mobile`, `str_mod`, `effect`,
+`value`, `price` (`null`, or positive `food`, `wood`, `stone`), `active`, `consumed`, `desc`, `img_file`. `effect`
+names a future behaviour; no code acts on it yet. Pictures are local and never committed.
+
+One item, several ways to get it (Project Owner, 1 January 2027)::
+An item that can both be dropped and bought is one definition with a price. Whatever it states applies however it was
+obtained. The Owner wants to keep this, as it leaves room for their own additions later: a price or stock can be given
+to any item without a second definition.
 
 == Karak 1 as reference
 
@@ -317,8 +357,14 @@ cities and single special objects under <<entity-model,the entity model>>.
   city. Without a city there are no buildings.
 * A city can be moved through a skill of the Alchemist, by whoever has that skill.
 * Shrines (Minimus) come later and are independent of cities.
-* A `dice` item (the crystal) never enters the inventory (<<entity-registry,entity registry>>).
+* A `dice` item (the crystal) never enters the inventory (<<entity-registry,entity registry>>). Its die changes
+  holder now and then, so a token left in the amulet slot would keep forcing an overfull inventory.
 
+* The seat limit is `max_seats` of the ruleset, 5 (Project Owner, 2 January 2027). It is a low-level setting and not
+  adjustable in the Lobby.
+* The crystal is not consumable, and no player picks it up: killing the monster that yields it gives the die directly.
+  The crystal's picture is decoration only (Project Owner, 2 January 2027). The `crystal_of_time` definition, with
+  `consumed: false`, stands for now as the monster's loot reference.
 * The game is meant for five players at most. The army dice are a fixed common supply of 10 each, editable in
   `karak2/engines/dice_registry.py`, which may be raised if more players are ever allowed.
 
@@ -368,6 +414,19 @@ Step 1 as built (https://github.com/sziller-eu/_game_karak-2/issues/66[issue 66]
 and starting values: five lives, glory 1 of at most 10, no resources. Starting glory is a placeholder that no rulebook
 page was found to confirm. Every participant sees every player's values (`player_values`). The scaffold command
 `test_adjust` lets the turn owner change their own by one.
+
+==== Ideas and later directions
+
+Recorded from the Project Owner on 1 January 2027 so they are not lost. None is authorized or designed.
+
+* The Lobby should let players pick the game modes (content sets). Karak 1 has no such choice; Karak 2 needs it. One choice
+  drives tiles, monsters, items and dice alike, with no separate selection for any of them.
+* Chaos brings a Merchant selling for resources, and further special dice whose counting is not yet known.
+* Shrines arrive with Minimus the pilgrim, independent of cities.
+* A city has its own contents (its buildings), apart from the player's inventory.
+* An amulet may grant a die (the Titan); the Lord of Time die moves between players (Betrayal), so holding a die must
+  be transferable.
+* Private additions built on the item definitions (<<content-management>>).
 
 ==== Open questions
 

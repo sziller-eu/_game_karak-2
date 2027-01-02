@@ -104,5 +104,5 @@ def test_a_game_is_played_with_its_rulesets_values(rules, allowance, first):
 def test_games_do_not_share_state_through_the_catalogue():
     first, second = PlaceholderEngine(), PlaceholderEngine(ruleset=PROTOTYPE_VARIANT)
 
-    assert first.seat_limits() == second.seat_limits() == (2, 8)
+    assert first.seat_limits() == second.seat_limits() == (2, 5)
     assert first._registry is not second._registry

@@ -68,7 +68,7 @@ def test_runtime_details_reach_only_verified_members():
 def test_errors_on_join_never_carry_details():
     client = local_client()
     host = create_game(client, name="Hana")
-    for i in range(7):
+    for i in range(4):
         join_game(client, host["room_code"], f"Guest {i}")
     attempts = [
         {"room_code": host["room_code"], "display_name": "Hana"},  # duplicate

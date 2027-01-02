@@ -116,7 +116,7 @@ def test_conflicts_are_409_with_stable_codes():
 def test_a_full_game_is_a_409():
     client = local_client()
     host = create_game(client)
-    for i in range(7):
+    for i in range(4):
         join_game(client, host["room_code"], f"Guest {i}")
 
     response = client.post("/api/games/join", json={"room_code": host["room_code"], "display_name": "One too many"})

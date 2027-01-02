@@ -97,8 +97,8 @@ def test_discovery_lists_open_lobbies_with_public_facts_only():
     rooms = client.get("/api/games/joinable").json()["rooms"]
 
     assert rooms == [
-        {"room_code": first["room_code"], "room_name": "Alpha", "host_display_name": "Hana", "participant_count": 1, "capacity": 8},
-        {"room_code": second["room_code"], "room_name": "Beta", "host_display_name": "Ivo", "participant_count": 2, "capacity": 8},
+        {"room_code": first["room_code"], "room_name": "Alpha", "host_display_name": "Hana", "participant_count": 1, "capacity": 5},
+        {"room_code": second["room_code"], "room_name": "Beta", "host_display_name": "Ivo", "participant_count": 2, "capacity": 5},
     ]
 
 
